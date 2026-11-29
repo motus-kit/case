@@ -7,6 +7,7 @@ Config-driven component showcase: one Bun server, a first-class CLI, and thin cl
 | Area | Choice | Why |
 |---|---|---|
 | Runtime | Bun for server + CLI, shipped as a prebuilt `bun build --compile` binary | Native TSX, `Bun.serve`, `Bun.Glob`, `Bun.build`, zlib. Users don't need Bun at all |
+| Repo tooling | pnpm workspaces (`pnpm-workspace.yaml`, `workspace:*` links); Bun runs, tests and compiles | Strict, non-hoisted `node_modules` catch undeclared deps in each package, which is what lets "minimal deps" be enforced. Publishing per package is simple |
 | Interface | JSON-RPC 2.0, one contract typed in TS, generated for Swift/Kotlin | One obvious surface for CLI, clients and agents |
 | Doc files | `.doc.tsx` (React/RN), `.doc.swift`, `.doc.kt`, matched by a user regex | Idiomatic per platform |
 | Native doc parsing | Hand-written scanner over a constrained literal shape | No Swift/Kotlin toolchain at runtime |
@@ -184,6 +185,8 @@ case doctor                                        # chrome/simctl/adb/tsgo pres
 
 ## Layout
 
+pnpm monorepo. The root holds `pnpm-workspace.yaml` (`packages/*`, `clients/*`, `examples/*`), a shared `tsconfig.base.json`, and scripts such as `pnpm -r build`, `pnpm -r test` and `pnpm gen`. The Swift and Kotlin clients live in the same repo but outside pnpm. The root `Package.swift` points SwiftPM at `clients/swift`.
+
 ```
 packages/core     defineConfig, doc(), action(), t builder, contract, TS Peer
 packages/server   discovery, eval, scanners, schema worker, RPC handlers, capture
@@ -195,7 +198,7 @@ examples/         one app per platform, also the e2e fixtures
 
 ## Phases
 
-1. Scaffold, `core` (`t` builder, contract, Peer), config loader.
+1. Scaffold the pnpm workspace, `core` (`t` builder, contract, Peer), config loader.
 2. Server: discovery, TSX eval, watch, RPC over WS + POST. CLI `start/stop/status/ls/config/show/set`.
 3. Web client, CDP capture, `case shot`, then `case build`. **First usable cut.**
 4. RN client, `simctl` capture, PNG crop.
