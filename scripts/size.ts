@@ -1,0 +1,45 @@
+// Package size budgets: source lines without blanks or comments, tests excluded.
+import { readFileSync } from "node:fs";
+import { Glob } from "bun";
+import type { Failure } from "./lint/rules";
+
+export const BUDGETS: Record<string, number> = {
+  "packages/core": 900,
+  "packages/server": 3500,
+  "packages/cli": 900,
+  "packages/gen": 500,
+  "clients/web": 1200,
+};
+
+export function countLines(text: string): number {
+  let inBlock = false;
+  return text.split("\n").filter((raw) => {
+    const l = raw.trim();
+    if (inBlock) {
+      inBlock = !l.includes("*/");
+      return false;
+    }
+    if (l.startsWith("/*")) {
+      inBlock = !l.includes("*/");
+      return false;
+    }
+    return l !== "" && !l.startsWith("//");
+  }).length;
+}
+
+export async function packageSize(dir: string): Promise<number> {
+  const files = await Array.fromAsync(new Glob(`${dir}/src/**/*.{ts,tsx}`).scan("."));
+  return files
+    .filter((f) => !/\.test\.tsx?$/.test(f))
+    .reduce((n, f) => n + countLines(readFileSync(f, "utf8")), 0);
+}
+
+export async function checkSizes(budgets = BUDGETS): Promise<Failure[]> {
+  const out: Failure[] = [];
+  for (const [dir, max] of Object.entries(budgets)) {
+    const n = await packageSize(dir);
+    if (n > max)
+      out.push({ file: `${dir}/package.json`, line: 1, rule: "size", message: `${n} lines > ${max}` });
+  }
+  return out;
+}

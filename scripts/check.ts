@@ -1,9 +1,12 @@
 // pnpm check [--changed] [--json]: format, lint, own rules, types, tests. Prints failures only, then one summary.
+import { existsSync } from "node:fs";
 import { $, Glob } from "bun";
+import { env } from "./env";
 import { type Failure, lintFile, lintPackageJson } from "./lint/rules";
+import { parseBiome, parseTests, parseTypes } from "./parse";
+import { checkSizes } from "./size";
 
 const args = new Set(process.argv.slice(2));
-const env = { ...process.env, TZ: "UTC", LC_ALL: "C", COLUMNS: "120", NO_COLOR: "1", FORCE_COLOR: "0" };
 const t0 = performance.now();
 
 async function files(): Promise<string[]> {
@@ -13,7 +16,7 @@ async function files(): Promise<string[]> {
         .quiet()
         .nothrow()
         .text();
-    return [...new Set(out.split("\n").filter(Boolean))].sort();
+    return [...new Set(out.split("\n").filter((f) => f && existsSync(f)))].sort();
   }
   const all = await Array.fromAsync(
     new Glob("{packages,clients,scripts}/**/*.{ts,tsx,json}").scan({ dot: false }),
@@ -21,40 +24,47 @@ async function files(): Promise<string[]> {
   return all.filter((f) => !f.includes("node_modules")).sort();
 }
 
-async function run(name: string, cmd: string[]): Promise<Failure[]> {
+let seed = "";
+
+async function run(name: string, cmd: string[], parse: (out: string) => Failure[]): Promise<Failure[]> {
   const p = Bun.spawn(cmd, { env, stdout: "pipe", stderr: "pipe" });
   const [out, err, code] = await Promise.all([
     new Response(p.stdout).text(),
     new Response(p.stderr).text(),
     p.exited,
   ]);
+  const text = `${out}\n${err}`;
+  seed ||= /--seed=(\d+)/.exec(text)?.[1] ?? "";
   if (code === 0) return [];
-  const text = `${out}\n${err}`.trim().split("\n").slice(-40).join("\n");
-  return [{ file: name, line: 0, rule: name, message: text }];
+  const parsed = parse(text);
+  if (parsed.length) return parsed;
+  const tail = text.trim().replace(/\s+/g, " ").slice(-400);
+  return [{ file: name, line: 0, rule: name, message: `exit ${code} ${tail}` }];
 }
 
 const list = await files();
 const own = list.flatMap((f) =>
   f.endsWith("package.json") ? lintPackageJson(f) : /\.tsx?$/.test(f) ? lintFile(f) : [],
 );
+const changed = args.has("--changed");
+const bin = "node_modules/.bin";
+const biome = ["check", "--reporter=github", "--max-diagnostics=200", "--no-errors-on-unmatched"];
 const results = await Promise.all([
-  run("biome", [
-    "node_modules/.bin/biome",
-    "check",
-    "--no-errors-on-unmatched",
-    ...(args.has("--changed") ? list : ["."]),
-  ]),
-  run("types", ["node_modules/.bin/tsgo", "--noEmit", "-p", "tsconfig.json"]),
-  run("test", ["bun", "test", "--randomize"]),
+  checkSizes(),
+  run("biome", [`${bin}/biome`, ...biome, ...(changed ? list : ["."])], parseBiome),
+  run("types", [`${bin}/tsgo`, "--noEmit", "--pretty", "false", "-p", "tsconfig.json"], parseTypes),
+  run("test", ["bun", "test", "--randomize"], parseTests),
 ]);
-const failures = [...own, ...results.flat()].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+const key = (f: Failure) => `${f.file}\0${String(f.line).padStart(6, "0")}\0${f.rule}\0${f.message}`;
+const failures = [...own, ...results.flat()].sort((a, b) => (key(a) < key(b) ? -1 : 1));
 const ms = Math.round(performance.now() - t0);
 
 if (args.has("--json")) {
-  console.log(JSON.stringify({ ok: failures.length === 0, failures, summary: { files: list.length, ms } }));
+  console.log(
+    JSON.stringify({ ok: failures.length === 0, failures, summary: { files: list.length, seed, ms } }),
+  );
 } else {
-  for (const f of failures)
-    console.log(f.line ? `${f.file}:${f.line} ${f.rule} ${f.message}` : `${f.rule}\n${f.message}`);
-  console.log(`summary ${failures.length} failures ${list.length} files ${ms}ms`);
+  for (const f of failures) console.log(`${f.file}${f.line ? `:${f.line}` : ""} ${f.rule} ${f.message}`);
+  console.log(`summary ${failures.length} failures ${list.length} files seed ${seed} ${ms}ms`);
 }
 process.exit(failures.length ? 1 : 0);
