@@ -18,6 +18,7 @@ Config-driven component showcase: one Bun server, a first-class CLI, and thin cl
 | Web runner | Pinned `chrome-headless-shell` (Chrome for Testing), our own ~150-line CDP client. No Playwright or Puppeteer | Lean, the same pixels on every machine |
 | Hot reload | Code + TSX docs through host HMR. Native doc props pushed live by the server | No rebuild for a Swift/Kotlin props edit |
 | Android | Compose only | |
+| Code | Less code, plain code, checked by scripts: lint, types, tests and size budgets in one `pnpm check` | Small code is easier to get right, and fast checks find a failure in seconds |
 | Interactions | Out of v1. A later round adds them as actions | |
 
 ## Files
@@ -514,11 +515,61 @@ examples/         web, expo, swiftui, compose apps; also the e2e + bench fixture
 
 Each phase ends with its exit check green in CI. Later phases don't start on a red earlier one.
 
-The web client comes first, alone. Phases 1–4 build server, CLI, web and inspect. Phase 5 is a review gate with the user. React Native, Swift and Kotlin (phases 6–9) start only after the gate passes, and they build on whatever it changes.
+The web client comes first, alone. Phase 0 sets up the checks. Phases 1–4 build server, CLI, web and inspect. Phase 5 is a review gate with the user. React Native, Swift and Kotlin (phases 6–9) start only after the gate passes, and they build on whatever it changes.
+
+### 0. Guardrails
+Before any feature code: the checks that keep the code small and catch failures fast. Everything after is built inside them.
+
+- **Code rules:**
+  - Plain functions and data. A class only for something with a lifecycle (Peer, browser, worker). No DI, no plugin system, no abstraction before its second use.
+  - Small files: ≤ 300 lines each, one job per file.
+  - Delete before adding. A change that adds code says what it couldn't reuse.
+  - Strict TS: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no `any`, no non-null `!` outside tests.
+  - Errors are values at the edges (RPC errors, CLI exit codes). Inside, throw and let one handler per boundary catch.
+- **Size budgets** (`scripts/size.ts`, source lines without blanks or comments, CI fails over):
+
+  | Package | Budget |
+  |---|---|
+  | `core` | 900 |
+  | `server` | 3,500 |
+  | `cli` | 900 |
+  | `gen` | 500 |
+  | `case-web` | 1,200 |
+
+  Raising a budget is a deliberate commit with a reason.
+- **Lint:**
+  - Biome for format + lint: one fast binary, a dev dep only, one config.
+  - `tsgo --noEmit` for types across the workspace (`typescript` as fallback).
+  - Our own rules in `scripts/lint/` (plain scripts over the file list, ~30 lines each):
+    - `no-runtime-deps`: published packages have no `dependencies` beyond `workspace:*` and declared peers.
+    - `boundaries`: clients import only `core`; `server` never imports clients; `cli` imports only `core` and its own formatters.
+    - `no-env`: no `process.env` / `Bun.env` outside tests and scripts. This keeps the no-env decision true.
+    - `no-console`: output goes through the logger or the CLI printer, so the agent-first formats can't be bypassed.
+    - `file-size`: the 300-line cap.
+    - `gen-fresh`: `CaseRPC.swift` / `CaseRPC.kt` match the contract.
+  - Every rule reports `file:line rule message`, one line per failure, like case's own output.
+- **Tests:**
+  - `bun test`, colocated `*.test.ts`, no test framework deps.
+  - Unit tests for every parser and pure function: `t` builder, arg parser, config loader, Swift/Kotlin scanners, PNG encoder, cache key.
+  - Golden tests (`*.golden`, updated with `pnpm test -u`): RPC fixtures, CLI text and `--json`, log lines, `inspect` output.
+  - Integration: a real server in a temp dir per test file, driven through the CLI binary.
+  - e2e on `examples/` and `pnpm bench` come with their phases.
+  - Write the test with the code. Parsers and scanners start from a failing test.
+- **One command:** `pnpm check` = format check, lint, own rules, types, sizes and unit + golden tests, in parallel.
+  - Budget: < 10 s on a laptop for the whole repo. `pnpm check --changed` checks only files changed since `main`, < 3 s.
+  - It prints only failures, then one summary line, so an agent can run it after every edit.
+  - `pnpm test --watch` for the inner loop.
+- **Hooks and CI:**
+  - `.githooks/pre-commit` runs `pnpm check --changed`, set up by `git config core.hooksPath .githooks` in `pnpm install`'s `prepare`. No husky.
+  - GitHub Actions on macOS and Linux: `pnpm check`, integration tests, then e2e and bench as phases add them. Cached pnpm store and browser.
+- **Exit check:**
+  - An empty workspace passes `pnpm check` in < 5 s.
+  - A deliberately broken file trips each own-lint rule, with a one-line failure.
+  - CI is green on both OSes.
 
 ### 1. Foundations
 - **Scope:**
-  - pnpm workspace, `tsconfig.base.json`, Bun test, lint, CI (macOS + Linux).
+  - pnpm workspace, `tsconfig.base.json`, package skeletons inside the Phase 0 checks.
   - `core`: the `t` builder (types, validate, a JSON-schema-ish dump for gen), `contract.ts` v1, `Peer` (WS + unix socket + POST, binary frames, timeouts), `defineConfig` + loader (`.ts`/`.tsx`, defaults, path resolution).
   - `fixtures/rpc` golden messages.
 - **Spikes (half a day each, with decision notes in `docs/spikes/`):**
@@ -793,6 +844,11 @@ Pass 4, output for agents:
 - Progress to stderr, no ANSI when piped, idempotent `start`/`stop`, no banners or tips outside `start`.
 - `same` vs `shot` vs `cached` tells the agent which images are worth reading.
 - Golden tests: phase 2 adds snapshot tests of every command's text and JSON output, so the format can't drift.
+
+Pass 5, code size and checks:
+
+- Phase 0 sets up guardrails before any feature code: code rules, size budgets per package, Biome + tsgo, our own lint scripts (no runtime deps, import boundaries, no env, no console, file size, gen freshness), Bun tests with goldens, one `pnpm check` under 10 s, a pre-commit hook and CI.
+- The decisions that are easy to erode (zero deps, no env vars, agent-first output, layer boundaries) are now enforced by scripts, not by review.
 
 ## Open
 

@@ -22,6 +22,7 @@ Every UI component, on every platform, renderable on demand from one tiny server
    - < 80 ms per warm web shot
    - < 50 MB idle
 8. **Use the user's toolchain.** case never owns Metro, Xcode or Gradle builds. The one exception is the web client, which it builds.
+9. **Less code.** Plain functions, small files, no abstraction before its second use. Lint, types, tests and size budgets run as one fast `pnpm check`, so a failure shows in seconds.
 
 ## Non-goals (for now)
 
