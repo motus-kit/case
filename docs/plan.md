@@ -16,21 +16,22 @@ Config-driven component showcase. One Bun server, a first-class CLI, thin client
 
 ## Files
 
-`case.config.tsx`
+`case.config.tsx` (every field has a default, so `defineConfig({})` works)
 ```tsx
 import { defineConfig } from "case";
 export default defineConfig({
   docs: { roots: ["src"], match: /\.doc\.(tsx|swift|kt)$/ },
   out: ".case",
   port: 4400,
-  targets: {
-    web: { kind: "web", wrapper: "./case.wrapper.tsx" },
-    ios: { kind: "ios", device: "iPhone 17 Pro", bundleId: "com.x.app" },
-    android: { kind: "android", package: "com.x.app" },
-  },
-  viewport: { width: 390, scale: 3 },
+  web: { provider: "./case.provider.tsx" },   // optional: theme, query client, etc.
 });
 ```
+No `targets` or `viewport` in the config:
+
+- Clients identify themselves in `client.hello`. iOS sends `SIMULATOR_UDID`, Android its device serial, and case starts the web client itself.
+- Launching the app is left to your own toolchain.
+- Clients measure the component's own size, and `render` returns its rect and scale. A fixed width is a per-doc `canvas: { width }`, overridable with `--width`.
+- React Native passes its provider in code: `<CaseHost provider={...} />`.
 
 `Button.doc.tsx`
 ```tsx
@@ -39,6 +40,7 @@ import { Button } from "./Button";
 export default doc(Button, {
   props: { title: "Save", variant: "primary", onPress: action("onPress") },
   variants: { disabled: { disabled: true }, long: { title: "Save all changes now" } },
+  canvas: { width: 390 },   // optional; default is the component's own size
 });
 ```
 `doc<C>()` types `props` as `Partial<ComponentProps<C>>`, so mistakes fail at author time.
@@ -126,16 +128,35 @@ case ls [--props] [--target] case config
 case show <doc>[:variant] [--target]          # push render to connected clients
 case set <doc> key=value…                     # ad-hoc props, not saved
 case shot [<doc>[:variant]…|--all] [--target ios|web|android|all] [--changed]
+case build [--out dist]                       # static web showcase, no server
 case doctor                                   # chrome/simctl/adb/tsgo present?
 ```
 
 ## Clients
 
-- `@case/web`: case builds the user's `.doc.tsx` files plus the wrapper with `Bun.build`, serves the page, and opens headless Chrome itself.
+- web: case builds the user's `.doc.tsx` files plus `web.provider` with `Bun.build`, serves the page, and opens headless Chrome itself.
+  - Static build: `case build [--out dist]` writes a self-contained site with every doc and variant prebuilt and props embedded. It needs no server, so it can be hosted anywhere for review.
+  - In static mode the same client runs, with the props panel driven locally instead of over RPC.
 - `@case/react-native`: a `<CaseHost />` screen. The server writes `.case/registry.ts` (imports of every `.doc.tsx`) so Metro bundles them.
 - `CaseKit` (SwiftPM): `CaseHost()` view. Docs are found through a `CaseDoc` registry, which a build-plugin codegen fills in.
 - `case-android` (Gradle): `CaseHost()` composable, with the same registry codegen.
 - Every client renders the component on a neutral canvas, measures it, and reports `rect`.
+
+## Packaging
+
+`@motus-kit/case` is the centre and the only required install. It holds the CLI, the server, `core` (`defineConfig`, `doc`, `action`, contract) and the static build. The bin is `case`.
+
+| Install | For |
+|---|---|
+| `npm i -D @motus-kit/case` | everyone |
+| `npm i @motus-kit/case-web` | web docs (peer deps: `react`, `react-dom`) |
+| `npm i @motus-kit/case-react-native` | RN host screen (peer dep: `react-native`) |
+| SwiftPM `github.com/motus-kit/case` (`CaseKit`) | Swift |
+| Gradle `com.motus-kit:case-android` | Kotlin |
+
+- Each client depends only on `@motus-kit/case` (types + Peer) and its own platform peers.
+- Clients are versioned in lockstep with the core. A protocol mismatch is caught at `client.hello`.
+- The CLI binary is compiled with `bun build --compile` and published as per-platform `optionalDependencies`, so users don't need Bun. The open question below is whether to require Bun instead.
 
 ## Layout
 
@@ -168,6 +189,6 @@ examples/         one app per platform, also the e2e fixtures
 
 ## Open
 
-- npm name: `case` is taken. Candidates are `@motus-kit/case` and a `case` bin.
+- CLI runtime for users: ship compiled binaries (no Bun needed) or require Bun (simpler release)?
 - Do Android docs need Compose only, or Views too?
 - Interaction (tap/scroll before a shot): leave out of v1. An adapter to agent-browser/agent-device can come later.
