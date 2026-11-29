@@ -76,7 +76,11 @@ Rules:
    - Cost: ~1 ms per file.
 3. **Swift/Kotlin scan**: tokenizer for the `Props` fields (literals, enums, optionals, arrays) and for `variants`. Anything else is an error that names the line.
 4. **Drift check**: `client.hello` carries each compiled doc id and a hash of its defaults. A mismatch with the scanned source is a warning (`case status`), which catches an app that hasn't been rebuilt.
-5. **Schema**: a tsgo worker resolves prop types for `ls --props` and validates `props.set`. It starts lazily and caches in `.case/cache/`.
+5. **Schema / inspect**: builds each doc's interface for `case inspect`, `ls --props` and `props.set` validation. It starts lazily and caches in `.case/cache/` by file hash.
+   - **TSX:** tsgo resolves the props type of the doc's component. Per prop that gives the name, type (with union literals expanded), whether it's required, the default (from the component's destructuring or the doc's `props`), the JSDoc description and `@deprecated`.
+   - **Swift/Kotlin:** the scanner reads `Props` field types, defaults, `///` / KDoc comments, and the cases of enums declared in the same module.
+   - **Per doc:** id, source paths (doc + component + line), platforms present, variants with their props, canvas, and the latest shot path per target.
+   - **Parity:** when an id has several platforms, it lists props missing, renamed or of a different type between them.
 6. **Transport**: `Bun.serve`, JSON-RPC only.
    - CLI: unix socket `.case/rpc.sock`. No port, no TCP overhead, and file permissions act as auth.
    - Clients: TCP on `127.0.0.1`.
@@ -115,6 +119,8 @@ export const contract = {
     "server.stop":   fn(t.void, t.void),
     "config.get":    fn(t.void, Config),
     "docs.list":     fn({ target: t.opt(Target), props: t.opt(t.bool) }, t.array(DocInfo)),
+    "docs.inspect":  fn({ ref: DocRef, platform: t.opt(Platform) }, DocInterface),
+    "docs.tree":     fn({ ref: DocRef, client: t.opt(ClientSel), depth: t.opt(t.int) }, ElementNode), // later
     "docs.show":     fn({ ref: DocRef, client: t.opt(ClientSel) }, t.void),
     "props.set":     fn({ ref: DocRef, props: t.record(Json) }, t.void),
     "shot.capture":  fn({ refs: t.array(DocRef), client: ClientSel, width: t.opt(t.number) }, t.array(Shot)),
@@ -126,6 +132,7 @@ export const contract = {
   client: {                                   // called by server on a connected client
     "render":        fn({ ref: DocRef, props: t.record(Json), width: t.opt(t.number) },
                         { rect: Rect, scale: t.number, rev: t.string, error: t.opt(RenderError) }),
+    "tree":          fn({ depth: t.opt(t.int) }, ElementNode),  // later: rendered element tree
     "snapshot":      fn({ rect: Rect, maxEdge: t.number }, Bin),  // only if native capture goes client-side
     "docs.changed":  note({ ids: t.array(t.string) }),
   },
@@ -155,13 +162,41 @@ Every command takes `--json`, with stable shapes and meaningful exit codes. The 
 
 ```
 case start [--detach]        case stop        case status
-case ls [--props] [--target] case config
+case ls [--props] [--target] [--grep <text>]      # find docs by id, prop name or description
+case config
+case inspect <doc> [--platform web|react-native|ios|android]  # interface, defaults, variants, sources, parity
+case tree <doc>[:variant] [--target] [--depth n]   # later: rendered element tree
 case show <doc>[:variant] [--target|--client]      # push render to clients
 case set <doc> key=value…                          # ad-hoc props, not saved
 case shot [<doc>[:variant]…|--all] [--target ios|web|android|react-native|all] [--width n]
 case build [--out dist]                            # static web showcase, no server
 case doctor                                        # chrome/simctl/adb/tsgo present?
 ```
+
+### Inspect
+
+`case inspect` lets an agent learn a component's interface without opening its source.
+
+By default it prints a compact, TS-like summary, which costs few tokens:
+```
+components/Button  web · react-native · ios
+  src/components/Button.tsx:12   Button.doc.tsx   ios/Case/Button.doc.swift
+  title: string                         = "Save"     Label text
+  variant?: "primary" | "ghost" | "danger" = "primary"
+  disabled?: boolean                    = false
+  onPress?: () => void                  action
+  @deprecated size?: "s" | "m"                       Use density
+  variants: disabled { disabled: true } · long { title: "Save all…" }
+  parity: ios missing `variant: "danger"`; ios `enabled` ↔ web `disabled`
+  shots: .case/shots/web/components/Button/default.png (2m ago)
+```
+- `--json` gives the full `DocInterface` shape.
+- `ls --grep` searches ids, prop names and descriptions. For example, `case ls --grep onPress` finds every pressable.
+- **Later:** `case tree` asks a connected client for the rendered tree, giving per node the component/element name, props in effect, layout rect, accessibility role/label, and text. It answers "why is this cut off" questions without a screenshot. Clients get it from:
+  - web: the React fiber tree and the DOM
+  - RN: the fiber tree and `measure`
+  - SwiftUI: the accessibility tree
+  - Compose: the semantics tree
 
 ## Clients
 
@@ -210,8 +245,9 @@ examples/         one app per platform, also the e2e fixtures
 4. RN client, `simctl` capture, PNG crop.
 5. `gen` for Swift, then the Swift scanner, drift check, CaseKit.
 6. `gen` for Kotlin, then the Kotlin scanner, case-android, `adb`.
-7. tsgo schema worker, `--props`, `set` validation, `doctor`.
-8. Release: per-platform binaries, npm publish, SwiftPM tag, Maven.
+7. tsgo schema worker, `case inspect` (TSX + native + parity), `ls --props/--grep`, `set` validation, `doctor`.
+8. Later: `case tree` in each client.
+9. Release: per-platform binaries, npm publish, SwiftPM tag, Maven.
 
 ## Performance
 
@@ -306,6 +342,8 @@ Warm and end to end, from `case shot X` to the JSON on stdout:
 | Path | Budget |
 |---|---|
 | Cache hit | < 20 ms |
+| `case inspect`, warm (cached by hash) | < 30 ms |
+| `case inspect`, first TSX call (tsgo loads the project) | < 1.5 s on a mid-size app |
 | Web, single shot | < 80 ms |
 | Web, 100 shots (4 pages) | < 2 s |
 | Native, client-side snapshot | < 100 ms |
