@@ -559,12 +559,23 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Budget: < 10 s on a laptop for the whole repo. `pnpm check --changed` checks only files changed since `main`, < 3 s.
   - It prints only failures, then one summary line, so an agent can run it after every edit.
   - `pnpm test --watch` for the inner loop.
+- **Deterministic and scripted.** An agent runs the same script and gets the same result, every time, on every machine.
+  - **Few entry points, no flags needed:** `pnpm check` (everything), `pnpm fix` (format + autofixable lint, then check), `pnpm test -u` (update goldens), `pnpm bench`, `pnpm e2e`. Each is one script in `scripts/`, never a chain in `package.json`.
+  - **Pinned tools:** exact versions for every dev dep, a committed `pnpm-lock.yaml`, installs with `--frozen-lockfile`, `packageManager` pins pnpm, `.bun-version` pins Bun, and CI reads the same files. The browser comes from the pinned manifest.
+  - **Fixed inputs:** the scripts set `TZ=UTC`, `LC_ALL=C` and a fixed `COLUMNS` for every child process. Tests get time through an injected clock and randomness through a seeded source. No test touches the network: browser downloads are faked in unit tests and cached in CI.
+  - **Stable output:** files are walked in sorted order, failures print sorted by file then line, and nothing but the summary line carries a duration. Two runs of `pnpm check` on the same tree print the same bytes before the summary.
+  - **No flakes allowed:** no test retries. Tests run with `--randomize` and the seed is printed, so a failing order can be replayed. A test that fails once in CI is a bug to fix, not to re-run.
+  - **Isolated:** each integration test gets its own temp dir and an OS-assigned port, and cleans up its server and browser. Tests run in parallel without sharing state.
+  - **Idempotent:** `pnpm fix` twice gives no diff the second time. `pnpm gen` twice gives no diff.
+  - **Machine output:** `pnpm check --json` gives `{ ok, failures: [{ file, line, rule, message }], summary }`, for agents that prefer to parse.
 - **Hooks and CI:**
   - `.githooks/pre-commit` runs `pnpm check --changed`, set up by `git config core.hooksPath .githooks` in `pnpm install`'s `prepare`. No husky.
   - GitHub Actions on macOS and Linux: `pnpm check`, integration tests, then e2e and bench as phases add them. Cached pnpm store and browser.
 - **Exit check:**
   - An empty workspace passes `pnpm check` in < 5 s.
   - A deliberately broken file trips each own-lint rule, with a one-line failure.
+  - `pnpm check` run twice prints identical output before the summary. `pnpm fix` and `pnpm gen` run twice leave no diff.
+  - The test suite passes 20 runs in a row with random seeds.
   - CI is green on both OSes.
 
 ### 1. Foundations
@@ -848,6 +859,7 @@ Pass 4, output for agents:
 Pass 5, code size and checks:
 
 - Phase 0 sets up guardrails before any feature code: code rules, size budgets per package, Biome + tsgo, our own lint scripts (no runtime deps, import boundaries, no env, no console, file size, gen freshness), Bun tests with goldens, one `pnpm check` under 10 s, a pre-commit hook and CI.
+- Checks are deterministic: pinned tools and lockfile, fixed TZ/locale, injected clock and seeds, no network, sorted output, no retries, one script per task. Agents get the same answer from the same tree.
 - The decisions that are easy to erode (zero deps, no env vars, agent-first output, layer boundaries) are now enforced by scripts, not by review.
 
 ## Open
