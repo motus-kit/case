@@ -36,6 +36,10 @@ export class Docs {
     return entry;
   }
 
+  async refreshAll(files: string[]): Promise<void> {
+    await Promise.all([...new Set(files)].map((f) => this.refresh(f)));
+  }
+
   remove(file: string): void {
     this.entries.delete(file);
   }
