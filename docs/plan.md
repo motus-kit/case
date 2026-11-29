@@ -125,11 +125,13 @@ Rules:
    - When the CLI and server versions differ, the CLI restarts the server.
 10. **Overrides**: `case set` overrides live in server memory per doc + variant until `case set <doc> --reset`, a server stop, or a doc file change. Every shot reports `overrides: true|false`.
 11. **Logging**: the server logs everything it does, whoever asked (CLI, agent, client, watcher).
-    - **Start banner:** version, project root, config path, URL, socket, docs found (per platform), browser (pinned version, cached or downloading), prewarm progress, and time to listening.
+    - **Start banner:** plain `key value` lines, the same on a TTY and in a file:
       ```
-      case 0.1.0  ~/app  case.config.tsx
-      ➜ http://127.0.0.1:41377   .case/rpc.sock
-      docs 42 (web 30 · react-native 8 · ios 4)   browser 131.0 cached   ready in 84 ms
+      case 0.1.0 root ~/app config case.config.tsx
+      listen http://127.0.0.1:41377 sock .case/rpc.sock
+      docs 42 web 30 react-native 8 ios 4
+      browser chrome-headless-shell 131.0 cached
+      ready 84ms
       ```
     - **Events, one line each:**
       - docs: added, changed (with which props changed), removed, eval errors with file and line
@@ -140,8 +142,18 @@ Rules:
       - capture: browser launch, page crash and recovery, `adb reverse`, device queue waits
       - lifecycle: idle shutdown countdown, version restart, stale `server.json` cleanup
       - client output: `client.log` and `client.action` are printed under the client's tag
-    - **Format:** `HH:MM:SS.mmm tag message`, coloured on a TTY. `--log json` writes NDJSON with the same fields. `--log-level error|warn|info|debug` (default `info`; `debug` adds RPC payloads and per-step timings).
-    - **Where:** stdout in the foreground. Detached (or auto-started), the same lines go to `.case/server.log`, capped at 5 MB with one rotation. `case logs [-f] [--json] [--since 5m] [--grep text]` reads it from any terminal.
+    - **Format:** `HH:MM:SS.mmm <verb> <fields…> [r<req>]`, the same line grammar as CLI output (see [Output](#output-agent-first)), so a log line and a CLI line about one shot read the same:
+      ```
+      12:03:04.101 change src/Button.tsx → web react-native
+      12:03:04.139 reload web-1 rev 7 38ms after save
+      12:03:04.201 shot web Button:disabled .case/shots/web/Button/disabled.png 128x44 62ms r42
+      12:03:05.010 error web Card -32007 TypeError: Cannot read properties of undefined (reading 'title') at src/Card.tsx:14:7 r43
+      12:03:09.400 connect ios-1 ios iPhone 17 protocol 1
+      ```
+      - Repeats within 1 s collapse to one line with `×N`.
+      - Colour only on a TTY, never in `.case/server.log`.
+      - `--log json` writes NDJSON with the same fields. `--log-level error|warn|info|debug` (default `info`; `debug` adds RPC payloads and per-step timings).
+    - **Where:** stdout in the foreground. Detached (or auto-started), the same lines go to `.case/server.log`, capped at 5 MB with one rotation. `case logs` reads it from any terminal: the last 50 lines by default, filtered by `--since 5m`, `--level warn`, `--grep text` or `--req r42`, followed with `-f`.
     - **Cost:** lines are buffered and written off the request path, never per frame, so logging never shows up in the budgets.
 
 ## Interface (JSON-RPC 2.0)
@@ -214,14 +226,14 @@ Notes:
 
 ## CLI (`case`)
 
-Every command takes `--json`, with stable shapes. The same binary is the server.
+Every command takes `--json`. The same binary is the server. Output rules: [Output](#output-agent-first).
 
 ```
 case init                                          # config stub, .gitignore entry, provider stub
 case start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
            [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
            [--log text|json] [--log-level info]
-case logs [-f] [--json] [--since 5m] [--grep text] # server log, from any terminal
+case logs [-f] [--json] [--since 5m] [--level l] [--grep text] [--req id]  # server log
 case stop        case status
 case ls [--props] [--target] [--grep <text>]       # find docs by id, prop name or description
 case config
@@ -250,6 +262,66 @@ case doctor [--install]                            # browser/simctl/adb/tsgo, fo
 | 5 | not fresh or schema stale |
 
 A partial `--target all` (some targets connected) still exits 0. The missing targets appear in the JSON as `skipped`.
+
+### Output (agent first)
+
+An agent reads every byte case prints, and pays for it in tokens and in turns. The output should answer the question in one read and say what to do next when something is wrong.
+
+**Rules (CLI output and server log alike):**
+
+1. **stdout is the answer, stderr is everything else.** Progress (browser download, waiting for a client or HMR) and warnings go to stderr. Spinners and progress bars only on a TTY. Piped or captured output never has ANSI codes; `--no-color` forces it off on a TTY.
+2. **One line per item, verb first.** Each line starts with a fixed word from a small set, so an agent can grep or split on spaces:
+   `ready running stopped` · `shot same cached skip error` · `set reset show` · `doc change reload connect disconnect stale` · `warn`
+3. **Units are fixed.** Paths are relative to the project root. Sizes are `WxH`. Durations are `ms`. Times in text are local `HH:MM:SS`; in JSON, ISO 8601.
+4. **Errors are self-contained.** `error <target> <ref> <code> <message> at <first user frame>`, then one `hint:` line with the exact next command. The user frame skips `node_modules` and case's own frames. The full stack is in `--json` and in the log under the request id.
+5. **Every result names its request** (`r42`). `case logs --req r42` gives the detail, so a terse first answer is never a dead end.
+6. **`--json` is the RPC result, unchanged.** No separate CLI shape. One compact document per command (lists are arrays). Keys are stable and documented by the contract; empty and default-valued fields are omitted.
+7. **Deterministic order:** id, then variant, then target. Two identical runs print identical text (except durations).
+8. **Idempotent and quiet.** Repeating a command is never an error: `start` on a running server prints `running`, `stop` on a stopped one prints `stopped` (exit 0). No banners on commands other than `start`, no tips, no update nags, no telemetry.
+9. **Short values.** Text output elides values over 80 chars with `…`. `--json` is always complete.
+10. **Help is short.** `case help` fits in 30 lines. `case help <cmd>` gives flags and one example. The release ships an `AGENTS.md` snippet with the five commands an agent needs.
+
+**What each command prints (text mode):**
+```
+$ case start --detach
+ready http://127.0.0.1:41377 docs 42 84ms
+$ case start --detach
+running http://127.0.0.1:41377 pid 4812 up 12m
+
+$ case status
+case 0.1.0 http://127.0.0.1:41377 up 12m
+client web-1..4 web
+client rn-1 react-native iPhone 17 Pro rev 12
+client ios-1 ios iPhone 17 rev a3f
+stale ios Button  hint: rebuild the iOS app
+
+$ case ls
+Button web react-native ios variants default disabled long
+Card web variants default
+$ case ls --grep onPress
+Button onPress?: () => void
+IconButton onPress: () => void
+
+$ case shot Button --target all
+shot web Button .case/shots/web/Button/default.png 128x44 62ms r42
+same react-native Button .case/shots/react-native/Button/default.png 132x48 210ms r42
+skip ios Button no client
+$ case shot Card
+error web Card -32007 TypeError: Cannot read properties of undefined (reading 'title') at src/Card.tsx:14:7 r43
+hint: fix src/Card.tsx, then case shot Card; full stack: case logs --req r43
+$ case shot Button:disabled
+error web Button:disabled -32005 not fresh: src/Button.tsx saved 2.0s ago, no reload from web-1 r44
+hint: check the dev server log (case logs --since 1m), or case shot --no-fresh
+
+$ case set Button title="Delete all"
+set Button title="Delete all"
+$ case set Button --reset
+reset Button
+$ case stop
+stopped pid 4812 up 12m
+```
+- `shot` means a new image that differs from the last one, `same` means it was captured again and matched, `cached` means no capture was needed. With `--changed-only` only `shot` lines print.
+- `case inspect` keeps its own compact block below, the one multi-line text output.
 
 ### Inspect
 
@@ -311,10 +383,10 @@ npx case shot Button --json        # no start step needed
 1. `case shot` finds no `.case/server.json`, so it starts the server detached and waits for it to listen (< 100 ms).
 2. The server scans the docs, then prewarms: it downloads the pinned headless shell on first use (once per machine), launches it and loads 4 capture pages from the Bun dev server.
 3. Each page says `client.hello { target: "web" }`. The server sends `render` for `Button`, crops and encodes the shot.
-4. The CLI prints the JSON and exits:
+4. The CLI prints the JSON and exits. Without `--json` it is one line: `shot web Button .case/shots/web/Button/default.png 128x44 62ms r1`.
 ```json
 [{ "ref": "Button", "target": "web", "client": "web-1", "path": ".case/shots/web/Button/default.png",
-   "size": [128, 44], "changed": true, "fresh": true, "overrides": false,
+   "size": [128, 44], "changed": true, "req": "r1",
    "timing": { "wait": 0, "render": 9, "settle": 18, "capture": 21, "crop": 1, "encode": 3 } }]
 ```
 Then the loop:
@@ -343,9 +415,10 @@ open ios/App.xcodeproj             # run the app in a second simulator; CaseHost
 case status
 ```
 ```
-case 0.1.0 · 127.0.0.1:41377 · .case/rpc.sock
-clients  web-1..4 (web)  rn-1 (react-native, iPhone 17 Pro)  ios-1 (ios, iPhone 17)
-docs     Button  web · react-native · ios
+case 0.1.0 http://127.0.0.1:41377 up 3m
+client web-1..4 web
+client rn-1 react-native iPhone 17 Pro rev 12
+client ios-1 ios iPhone 17 rev a3f
 ```
 ```sh
 case shot Button --target all      # web, RN and iOS in parallel, one result each
@@ -437,6 +510,7 @@ The web client comes first, alone. Phases 1–4 build server, CLI, web and inspe
 - **Exit check:**
   - On `examples/web`: `case ls --json` lists every doc with props. Editing a doc updates `ls` within 20 ms.
   - Cold `case status` takes < 15 ms when the server is up, and < 150 ms including auto-start.
+  - Golden snapshots of every command's text and `--json` output, and of the server log lines, pass. Piped output has no ANSI.
   - A doc that imports a 500-file barrel evals in < 5 ms.
 
 ### 3. Web client + capture: **first usable cut**
@@ -678,6 +752,15 @@ Pass 2, holes found:
 Pass 3, settings:
 
 - **No env vars.** case reads none. Everything is a `case start` flag or a config field (flag wins), and clients take `url` in code. Apps that want env-driven settings read their own env and pass the value in. This keeps one place to look and makes every run reproducible from its command line.
+
+Pass 4, output for agents:
+
+- CLI text and log lines share one grammar: verb first, fixed units, root-relative paths, request ids.
+- `--json` is the RPC result itself, so there's one shape to document and test.
+- Errors carry the first user frame and a `hint:` with the next command, which saves the agent a turn.
+- Progress to stderr, no ANSI when piped, idempotent `start`/`stop`, no banners or tips outside `start`.
+- `same` vs `shot` vs `cached` tells the agent which images are worth reading.
+- Golden tests: phase 2 adds snapshot tests of every command's text and JSON output, so the format can't drift.
 
 ## Open
 
