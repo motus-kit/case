@@ -1,0 +1,163 @@
+// Sockets and routes: RPC over WS, POST and the unix socket; the viewer, capture page and built files over GET.
+import { chmodSync, existsSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, normalize } from "node:path";
+import { contract, dispatch, type RpcError } from "@motus-kit/case";
+import type { Server, ServerWebSocket } from "bun";
+import { App, type Conn, type Ctx } from "./app";
+import { autoPort, type Config } from "./config";
+import type { Log } from "./log";
+import { hash } from "./util";
+import { page } from "./web";
+
+type Data = { conn?: Conn };
+type Message = { id?: number; method?: string; params?: unknown };
+export type Running = { app: App; port: number; socket: string; stop(): Promise<void> };
+
+const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/;
+
+/** A web page from elsewhere must not drive the server; tools send no Origin. */
+export function allowed(h: Headers): boolean {
+  const host = h.get("host") ?? "";
+  if (!LOCAL.test(host)) return false;
+  const origin = h.get("origin");
+  return !origin || origin === `http://${host}`;
+}
+
+/** macOS caps socket paths at 104 bytes. */
+export function socketPath(root: string): string {
+  const path = join(root, ".case/rpc.sock");
+  return path.length < 100 ? path : join(tmpdir(), `case-${hash(root).slice(0, 12)}.sock`);
+}
+
+const json = (v: unknown, status = 200) => Response.json(v, { status });
+
+async function rpc(app: App, req: Request, touch: () => void): Promise<Response> {
+  touch();
+  let msg: Message;
+  try {
+    msg = (await req.json()) as Message;
+  } catch {
+    return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "not JSON" } });
+  }
+  const ctx: Ctx = { req: app.nextReq() };
+  const t = performance.now();
+  const run = async () => {
+    const reply = await dispatch(contract.server, app.handlers, msg, ctx);
+    const error = reply?.error as RpcError | undefined;
+    const took = `${Math.round(performance.now() - t)}ms`;
+    if (error) app.log.warn("rpc", `${msg.method} ${error.code} ${error.message} ${took}`, ctx.req);
+    else app.log.write("debug", "rpc", `${msg.method} ${JSON.stringify(msg.params ?? {})} ${took}`, ctx.req);
+    touch();
+    return reply;
+  };
+  if (!req.headers.get("accept")?.includes("ndjson")) return json(await run());
+  // One line per shot as it finishes, then the reply.
+  const stream = new ReadableStream({
+    async start(c) {
+      const line = (v: unknown) => c.enqueue(`${JSON.stringify(v)}\n`);
+      ctx.onShot = (shot, req) => line({ jsonrpc: "2.0", method: "shot.done", params: { shot, req } });
+      line(await run());
+      c.close();
+    },
+  });
+  return new Response(stream, { headers: { "content-type": "application/x-ndjson" } });
+}
+
+async function get(app: App, path: string): Promise<Response> {
+  const html = (text: string) => new Response(text, { headers: { "content-type": "text/html" } });
+  if (path === "/") {
+    const { js, css } = await app.web.viewer();
+    return html(page("case", js, css));
+  }
+  if (path === "/frame.html" || path === "/manifest.json") {
+    await app.sync();
+    const m = app.web.manifest;
+    if (path === "/manifest.json") return json(m);
+    return m.main
+      ? html(page("case frame", m.main, m.css))
+      : html(`<pre>${Bun.escapeHTML(m.error ?? "")}</pre>`);
+  }
+  const built = app.web.file(path.slice(1));
+  if (built) return new Response(built, { headers: { "cache-control": "max-age=31536000, immutable" } });
+  const clean = normalize(path);
+  const dir = clean.startsWith("/shots/") ? app.config.out : join(app.config.root, "public");
+  const file = Bun.file(join(dir, clean));
+  return (await file.exists()) ? new Response(file) : new Response("not found", { status: 404 });
+}
+
+export async function serve(config: Config, log: Log): Promise<Running> {
+  const app = new App(config, log);
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const touch = () => {
+    clearTimeout(idle);
+    if (!Number.isFinite(config.idle.server)) return;
+    idle = setTimeout(() => {
+      if ([...app.conns].some((c) => c.info?.role === "viewer")) return touch();
+      log.info("stop", "idle");
+      app.onStop();
+    }, config.idle.server);
+  };
+  const route = async (req: Request, server: Server<Data>): Promise<Response | undefined> => {
+    const { pathname } = new URL(req.url);
+    if (pathname === "/rpc" && server.upgrade(req, { data: {} })) return undefined;
+    if (pathname === "/rpc" && req.method === "POST") return rpc(app, req, touch);
+    if (req.method !== "GET") return new Response("not found", { status: 404 });
+    return get(app, decodeURIComponent(pathname)).catch(
+      (e: Error) => new Response(e.message, { status: 500, headers: { "content-type": "text/plain" } }),
+    );
+  };
+  const websocket = {
+    perMessageDeflate: false,
+    maxPayloadLength: 64 * 1024 * 1024,
+    open(ws: ServerWebSocket<Data>) {
+      ws.data.conn = app.connect((d) => ws.send(d as string));
+      touch();
+    },
+    message(ws: ServerWebSocket<Data>, data: string | Buffer) {
+      void ws.data.conn?.peer?.receive(typeof data === "string" ? data : new Uint8Array(data));
+    },
+    close(ws: ServerWebSocket<Data>) {
+      if (ws.data.conn) app.disconnect(ws.data.conn);
+      touch();
+    },
+  };
+  const tcp = listen(config, (port) =>
+    Bun.serve<Data>({
+      port,
+      hostname: "127.0.0.1",
+      idleTimeout: 0,
+      websocket,
+      fetch: (req, s) => (allowed(req.headers) ? route(req, s) : new Response("forbidden", { status: 403 })),
+    }),
+  );
+  const socket = socketPath(config.root);
+  if (existsSync(socket)) rmSync(socket);
+  // Bun's types leave idleTimeout out for unix sockets, but it applies: a long batch must not be cut off.
+  const options = { unix: socket, idleTimeout: 0, websocket, fetch: route };
+  const unix = Bun.serve<Data>(options as Parameters<typeof Bun.serve<Data>>[0]);
+  chmodSync(socket, 0o600);
+  app.url = `http://127.0.0.1:${tcp.port}`;
+  touch();
+  const stop = async () => {
+    clearTimeout(idle);
+    await app.close();
+    await Promise.all([tcp.stop(true), unix.stop(true)]);
+    rmSync(socket, { force: true });
+  };
+  return { app, port: tcp.port ?? 0, socket, stop };
+}
+
+/** The auto port is stable per project; a clash moves to the next one. */
+function listen(config: Config, open: (port: number) => Server<Data>): Server<Data> {
+  if (config.port !== "auto") return open(config.port);
+  const first = autoPort(config.root);
+  for (let i = 0; i < 50; i++) {
+    try {
+      return open(first + i);
+    } catch (e) {
+      if ((e as { code?: string }).code !== "EADDRINUSE") throw e;
+    }
+  }
+  throw new Error(`no free port from ${first} to ${first + 49}`);
+}

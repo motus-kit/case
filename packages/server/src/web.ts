@@ -1,0 +1,217 @@
+// The browser bundle: one entry per doc plus a main entry, so a doc's rev is the hash of what it loads.
+import { existsSync, statSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
+import type { Infer, Manifest } from "@motus-kit/case";
+import type { BuildOutput, BunPlugin } from "bun";
+import { buildError, displayPath } from "./bundle";
+import type { Config } from "./config";
+import { hash } from "./util";
+
+export type ManifestData = Infer<typeof Manifest>;
+export type WebEntry = { id: string; file: string };
+type Built = { files: Map<string, Blob>; manifest: ManifestData; inputs: Map<string, number> };
+type Outputs = NonNullable<BuildOutput["metafile"]>["outputs"];
+
+const MAIN = "case:main";
+const find = (spec: string, from: string): string => {
+  try {
+    return Bun.resolveSync(spec, from);
+  } catch {
+    throw new Error(`cannot find ${spec.split("/").slice(0, 2).join("/")} from ${from}; install it there`);
+  }
+};
+
+/** One React and one case core, whoever imports them. */
+function singletons(config: Config, main: string): BunPlugin {
+  const web = find("@motus-kit/case-web/frame", config.root);
+  return {
+    name: "case-web",
+    setup(b) {
+      b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (a) => ({ path: find(a.path, config.root) }));
+      b.onResolve({ filter: /^@motus-kit\/case$/ }, (a) => ({ path: find(a.path, dirname(web)) }));
+      b.onResolve({ filter: /^case:main$/ }, () => ({ path: "main", namespace: "case" }));
+      b.onLoad({ filter: /.*/, namespace: "case" }, () => ({
+        contents: main,
+        loader: "js",
+        resolveDir: config.root,
+      }));
+    },
+  };
+}
+
+const naming = {
+  entry: "[name]-[hash].[ext]",
+  chunk: "chunk-[hash].[ext]",
+  asset: "[name]-[hash].[ext]",
+};
+
+async function run(config: Config, entries: string[], prod: boolean, main = ""): Promise<BuildOutput> {
+  return Bun.build({
+    entrypoints: entries,
+    target: "browser",
+    splitting: true,
+    metafile: true,
+    throw: false,
+    minify: prod,
+    sourcemap: prod ? "none" : "external",
+    root: config.root,
+    naming,
+    define: { "process.env.NODE_ENV": JSON.stringify(prod ? "production" : "development") },
+    plugins: [singletons(config, main)],
+  });
+}
+
+const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+
+function outputs(r: BuildOutput): { files: Map<string, Blob>; meta: Outputs } {
+  return { files: new Map(r.outputs.map((o) => [base(o.path), o])), meta: r.metafile?.outputs ?? {} };
+}
+
+/** metafile paths are relative to cwd; absolute ones survive resolve(). */
+const inputFiles = (r: BuildOutput) =>
+  Object.keys(r.metafile?.inputs ?? {})
+    .map((f) => resolve(process.cwd(), f))
+    .filter((f) => !f.includes("/node_modules/") && existsSync(f));
+
+const mtime = (f: string): number => {
+  try {
+    return statSync(f).mtimeMs;
+  } catch {
+    return -1;
+  }
+};
+
+export class Web {
+  #current: Built | undefined;
+  #previous: Built | undefined;
+  #viewer: { files: Map<string, Blob>; js: string; css?: string } | undefined;
+  #rev = 0;
+
+  constructor(
+    private readonly config: Config,
+    private readonly prod = false,
+  ) {}
+
+  get manifest(): ManifestData {
+    return this.#current?.manifest ?? { rev: "0", main: "", docs: {} };
+  }
+
+  file(name: string): Blob | undefined {
+    // One build back, so a page that is mid-swap still finds its files.
+    return this.#current?.files.get(name) ?? this.#previous?.files.get(name) ?? this.#viewer?.files.get(name);
+  }
+
+  files(): Map<string, Blob> {
+    return new Map([...(this.#viewer?.files ?? []), ...(this.#current?.files ?? [])]);
+  }
+
+  uses(file: string): boolean {
+    return this.#current?.inputs.has(file) ?? false;
+  }
+
+  /** Source files that changed on disk since the last build. A failed build is always dirty. */
+  dirty(): string[] {
+    if (!this.#current) return ["(no build)"];
+    const m = this.#current.manifest;
+    const failed = m.error || Object.values(m.docs).some((d) => d.error);
+    const changed = [...this.#current.inputs].filter(([f, at]) => mtime(f) !== at).map(([f]) => f);
+    return changed.length || !failed ? changed : ["(failed build)"];
+  }
+
+  /** True when the result differs from the last build. */
+  async build(docs: WebEntry[]): Promise<boolean> {
+    const started = Date.now();
+    const next = await this.#bundle(docs).catch((e: Error): Built => {
+      const manifest = { ...this.manifest, error: e.message };
+      return { files: new Map(this.#current?.files), manifest, inputs: new Map(this.#current?.inputs) };
+    });
+    for (const f of next.inputs.keys()) {
+      const at = mtime(f);
+      // Saved while building: we can't tell which text was read, so it stays dirty.
+      next.inputs.set(f, at >= started ? -2 : at);
+    }
+    const same = JSON.stringify({ ...next.manifest, rev: "" });
+    if (this.#current && same === JSON.stringify({ ...this.manifest, rev: "" })) {
+      this.#current = { ...next, manifest: this.manifest };
+      return false;
+    }
+    next.manifest.rev = String(++this.#rev);
+    this.#previous = this.#current;
+    this.#current = next;
+    return true;
+  }
+
+  async #bundle(docs: WebEntry[]): Promise<Built> {
+    const { provider, root } = this.config;
+    const frame = find("@motus-kit/case-web/frame", root);
+    const main = provider
+      ? `import { boot } from ${JSON.stringify(frame)}; import P from ${JSON.stringify(provider)}; boot(P);`
+      : `import { boot } from ${JSON.stringify(frame)}; boot();`;
+    const go = (d: WebEntry[]) => run(this.config, [MAIN, ...d.map((x) => x.file)], this.prod, main);
+    const failed: ManifestData["docs"] = {};
+    let r = await go(docs);
+    if (!r.success) {
+      const alone = await run(this.config, [MAIN], this.prod, main);
+      if (!alone.success) throw new Error(this.#message(alone));
+      // Find the docs that fail on their own, and build the rest.
+      const each = await Promise.all(docs.map((d) => run(this.config, [d.file], this.prod)));
+      each.forEach((x, i) => {
+        const id = docs[i]?.id;
+        if (!x.success && id) failed[id] = { rev: "error", error: this.#message(x) };
+      });
+      r = await go(docs.filter((d) => !failed[d.id]));
+      if (!r.success) throw new Error(this.#message(r));
+    }
+    return this.#collect(r, docs, failed);
+  }
+
+  #collect(r: BuildOutput, docs: WebEntry[], failed: ManifestData["docs"]): Built {
+    const { files, meta } = outputs(r);
+    const manifest: ManifestData = { rev: "0", main: "", docs: { ...failed } };
+    const byFile = new Map(docs.map((d) => [d.file, d.id]));
+    const entries: [string, { js: string; css?: string }][] = [];
+    for (const [path, o] of Object.entries(meta)) {
+      if (!o.entryPoint || !path.endsWith(".js")) continue;
+      const out = { js: base(path), ...(o.cssBundle ? { css: base(o.cssBundle) } : {}) };
+      if (o.entryPoint.startsWith("case:")) {
+        manifest.main = out.js;
+        if (out.css) manifest.css = out.css;
+      } else entries.push([byFile.get(resolve(process.cwd(), o.entryPoint)) ?? "", out]);
+    }
+    for (const [id, out] of entries.sort(([a], [b]) => (a < b ? -1 : 1))) {
+      if (!id) continue;
+      const rev = hash([out.js, out.css ?? "", manifest.main, manifest.css ?? ""].join()).slice(0, 8);
+      manifest.docs[id] = { rev, ...out };
+    }
+    const inputs = new Map(inputFiles(r).map((f) => [f, 0]));
+    // Files of failed docs aren't in this build; watch at least the docs themselves.
+    for (const d of docs) if (failed[d.id]) inputs.set(d.file, 0);
+    return { files, manifest, inputs };
+  }
+
+  #message(r: BuildOutput): string {
+    return buildError(r.logs).replaceAll(`${this.config.root}/`, "");
+  }
+
+  /** The viewer app is ours, so it is built once per server. */
+  async viewer(): Promise<{ js: string; css?: string }> {
+    if (this.#viewer) return this.#viewer;
+    const r = await run(this.config, [find("@motus-kit/case-web/viewer", this.config.root)], true);
+    if (!r.success) throw new Error(this.#message(r));
+    const { files, meta } = outputs(r);
+    const entry = Object.entries(meta).find(([p, o]) => o.entryPoint && p.endsWith(".js"));
+    const css = entry?.[1].cssBundle;
+    this.#viewer = { files, js: base(entry?.[0] ?? ""), ...(css ? { css: base(css) } : {}) };
+    return this.#viewer;
+  }
+
+  relative(file: string): string {
+    const p = displayPath(this.config.root, file);
+    return p.startsWith("/") ? relative(this.config.root, file) : p;
+  }
+}
+
+export const page = (title: string, js: string, css?: string): string =>
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>${
+    css ? `<link rel="stylesheet" href="./${css}">` : ""
+  }<body><script type="module" src="./${js}"></script></body></html>`;

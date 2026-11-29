@@ -1,0 +1,76 @@
+// The page that renders one doc: a capture page (driven over RPC) or a viewer frame (driven by its parent).
+import { action, type Json } from "@motus-kit/case";
+import { Host, type Outcome, type Provider, type Target } from "./host";
+import { connect } from "./socket";
+
+export type ToFrame = { case: "render"; target: Target } | { case: "reload" };
+export type FromFrame =
+  | { case: "ready" }
+  | ({ case: "done" } & Outcome)
+  | { case: "action"; name: string; args: Json[] };
+
+/** Events and elements can't cross the wire; keep what is data. */
+function plain(v: unknown): Json {
+  if (v instanceof Event) return { $event: v.type };
+  if (v instanceof Node) return { $node: v.nodeName };
+  const e = v as { nativeEvent?: Event } | null;
+  if (e?.nativeEvent instanceof Event) return { $event: e.nativeEvent.type };
+  try {
+    return (JSON.parse(JSON.stringify(v) ?? "null") as Json) ?? null;
+  } catch {
+    return { $value: String(v) };
+  }
+}
+
+export function boot(provider?: Provider): void {
+  const page = new URLSearchParams(location.search).get("capture");
+  if (page) capture(new Host(provider, true), page);
+  else embedded(new Host(provider, false));
+}
+
+function capture(host: Host, device: string): void {
+  let current = "";
+  let ready: Promise<unknown> = Promise.resolve();
+  connect(
+    "capture",
+    {
+      render: async ({ ref, props, width }) => {
+        await ready;
+        current = ref.id;
+        const target = { ...ref, ...(props ? { props } : {}), ...(width ? { width } : {}) };
+        return { ...(await host.render(target, true)), scale: devicePixelRatio, rev: await host.rev() };
+      },
+      reload: () => {
+        ready = host.reload();
+      },
+    },
+    {
+      rev: () => host.rev(),
+      open(peer) {
+        action.report = (name, args) =>
+          peer.notify("client.action", { ref: { id: current }, name, args: args.map(plain) });
+        const log = (level: "error" | "warn", msg: string) => peer.notify("client.log", { level, msg });
+        window.addEventListener("error", (e) => log("error", e.message));
+        window.addEventListener("unhandledrejection", (e) => log("error", String(e.reason)));
+      },
+    },
+    device,
+  );
+}
+
+function embedded(host: Host): void {
+  const send = (m: FromFrame) => parent.postMessage(m, location.origin);
+  let target: Target | undefined;
+  const render = async () => {
+    if (target) send({ case: "done", ...(await host.render(target, false)) });
+  };
+  action.report = (name, args) => send({ case: "action", name, args: args.map(plain) });
+  addEventListener("message", async (e: MessageEvent<ToFrame>) => {
+    if (e.source !== parent) return;
+    if (e.data.case === "reload") await host.reload();
+    else if (e.data.case === "render") target = e.data.target;
+    else return;
+    await render();
+  });
+  send({ case: "ready" });
+}

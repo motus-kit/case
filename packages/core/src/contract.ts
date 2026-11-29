@@ -106,10 +106,29 @@ export const LogLine = t.object({
   count: t.opt(t.int),
 });
 
+/** What a web page needs to load docs. Served at /manifest.json, not over RPC. */
+export const Manifest = t.object({
+  rev: t.string,
+  main: t.string,
+  css: t.opt(t.string),
+  error: t.opt(t.string),
+  static: t.opt(t.bool),
+  docs: t.record(
+    t.object({
+      rev: t.string,
+      js: t.opt(t.string),
+      css: t.opt(t.string),
+      error: t.opt(t.string),
+    }),
+  ),
+});
+
 export type Fn<P extends Shape, R> = { params: P; result: Schema<R>; note?: false };
 export type Note<P extends Shape> = { params: P; note: true };
 const fn = <P extends Shape, R>(params: P, result: Schema<R>): Fn<P, R> => ({ params, result });
 const note = <P extends Shape>(params: P): Note<P> => ({ params, note: true });
+
+export const VERSION = "0.1.0";
 
 export const contract = {
   protocol: 1,
@@ -174,7 +193,7 @@ export const contract = {
     show: note({ ref: DocRef }),
     "docs.changed": note({ ids: t.array(t.string) }),
     "props.changed": note({ ref: DocRef, props: Props }),
-    "shot.done": note({ shot: Shot }),
+    "shot.done": note({ shot: Shot, req: t.string }),
     log: note({ line: LogLine }),
   },
 };
