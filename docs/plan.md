@@ -14,6 +14,7 @@ Config-driven component showcase: one Bun server, a first-class CLI, and thin cl
 | Prop types | tsgo (`@typescript/native-preview`, optional peer), lazy, in a worker, cached | Only a type checker resolves imported `Props`. Kept off the hot path |
 | Bundling | User's toolchain. case builds only the web client | No Metro/Xcode/Gradle ownership |
 | Capture | Server side, direct: CDP (web), `simctl` (iOS), `adb` (Android) | Persistent connections, no vendored CLIs |
+| Web runner | Pinned `chrome-headless-shell` (Chrome for Testing), our own ~150-line CDP client. No Playwright or Puppeteer | Lean, the same pixels on every machine, starts in ~100 ms |
 | Hot reload | Props live from `.doc` edits. Component code reloads through host HMR | Re-parse one file, push JSON |
 | Android | Compose only | |
 | Interactions | Out of v1. A later round adds them as actions | |
@@ -82,7 +83,7 @@ Rules:
    - Browser requests from any other origin are rejected (`Origin` check), so a web page can't drive `/rpc`.
    - Android reaches the server via `adb reverse`, which case sets up when it sees a device.
 7. **Capture**:
-   - Web: CDP `Page.captureScreenshot` with a clip from `rect`, over one held socket.
+   - Web: CDP `Page.captureScreenshot` with a clip from `rect`, over the held pipe to the pinned headless shell (see [Web runner](#web-runner)).
    - iOS: `xcrun simctl io <udid> screenshot -`, cropped to `rect × scale`.
    - Android: `adb -s <serial> exec-out screencap -p`, cropped the same way.
    - The PNG crop is our own code (`Bun.inflateSync`/`deflateSync`, ~150 lines).
@@ -242,13 +243,47 @@ The agent loop is: edit → `case shot` → read PNG → edit. Every saved milli
 
 12. **Never navigate on web.** One long-lived page per pool slot. `render` swaps the component in React state, then two `requestAnimationFrame`s plus `document.fonts.ready` (instant once loaded) mark it settled.
 13. **CDP fast path:** `Page.captureScreenshot { clip, optimizeForSpeed: true, captureBeyondViewport: false }`.
-14. **Prewarm** after `listen`: launch Chrome, load the bundle, and set up `adb reverse`, all in the background, so the first shot isn't a cold start (~500 ms saved).
+14. **Prewarm** after `listen`: make sure the pinned headless shell is cached, launch it, load the client into the page pool, and set up `adb reverse`, all in the background, so the first shot isn't a cold start (~500 ms saved).
 15. **Raw native frames, then crop, then encode the small crop.**
    - `simctl io screenshot --type=bmp` and `adb exec-out screencap` (no `-p`) return uncompressed pixels.
    - That skips decoding a ~3 MP full-screen PNG (~30 ms) before cropping.
    - Only the cropped component is PNG-encoded.
 16. **Fast PNG encode:** deflate level 1–3. Files are a little bigger and encoding is 3–5× faster. Agents don't care about bytes on disk.
 17. **Cap the long edge by default** (`maxEdge: 1568`, overridable). Vision models downscale beyond that anyway. Fewer pixels means faster capture, crop, encode and agent read, and fewer image tokens.
+
+### Web runner
+
+The goal is one lean browser with the same version and the same flags on every machine, kept alive for the life of the server and hot-reloaded, never relaunched.
+
+- **Binary: `chrome-headless-shell`**, the standalone headless build from Chrome for Testing.
+  - It has no browser UI, sync, extensions or updater: about a quarter of the size of full Chrome or a Playwright Chromium, and it starts faster.
+  - Its version is pinned in `@motus-kit/case` (`browser.json`: version + sha256 per platform), so shots match across machines and CI.
+  - Bumping the pin is a deliberate commit.
+- **Why not the others:**
+  - Playwright and Puppeteer: heavy installs, a browser per library version, a driver layer we don't need.
+  - System Chrome: its version drifts, so pixels drift.
+  - Lightpanda and similar: no real rendering or screenshots.
+  - WebKit: no lean standalone build.
+- **Install and cache:**
+  - The browser is downloaded once into a global cache (`~/.cache/case/browsers/<version>/`), shared by every project and checksum-verified.
+  - There's no postinstall script: pnpm blocks those by default and they slow installs. The download happens on the first `case start`, in the background during prewarm, or ahead of time with `case doctor --install` (for CI images).
+  - `browser: "system"` in the config is an escape hatch, with a warning that pixels may differ.
+- **Transport:** CDP over `--remote-debugging-pipe` (fd 3/4 via `Bun.spawn`). That means no port, no WS handshake, and no other local process can attach. WS is the fallback.
+- **Fixed flags for deterministic, unthrottled pages:**
+  - `--force-device-scale-factor`, `--force-color-profile=srgb`, `--font-render-hinting=none`
+  - `--disable-lcd-text`, `--hide-scrollbars`, `--mute-audio`
+  - `--disable-background-timer-throttling`, `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows`: without these, idle pool pages get throttled and the first render is slow.
+  - `--no-first-run`, `--disable-extensions`, `--disable-sync`
+- **Warm profile:** `--user-data-dir=.case/browser-profile` persists across restarts, keeping the HTTP, font and shader caches warm.
+- **Process lifecycle:**
+  - One browser process per server, with a pool of K pages (default 4).
+  - Pages load the client once and never navigate after that.
+  - A crashed page is recreated in the background. A crashed browser is relaunched and the in-flight shot retried once.
+- **Hot reload in the runner:**
+  - The page subscribes to Bun's dev-server HMR, so a code edit swaps modules in place and the page reports `client.reloaded{rev}`.
+  - Props arrive over RPC and re-render in place.
+  - If HMR can't apply a change, the page does a full reload (~100 ms), says `client.hello` again with the new rev, and the freshness barrier still holds.
+- **Fonts:** Mac and Linux CI have different system fonts. The docs recommend loading web fonts through `web.provider`, and `case doctor` warns when a doc falls back to a system font.
 
 ### Client
 
