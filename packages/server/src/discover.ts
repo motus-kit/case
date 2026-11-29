@@ -1,0 +1,45 @@
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
+import type { Platform } from "@motus-kit/case";
+import { $, Glob } from "bun";
+import type { Config } from "./config";
+
+/** Files under `roots`, minus `ignore` and .gitignore (through git, when there is a repo). */
+export async function listFiles(config: Config): Promise<string[]> {
+  const found = new Set<string>();
+  for (const dir of config.roots) {
+    const git = await $`git -C ${dir} ls-files -z --cached --others --exclude-standard`.quiet().nothrow();
+    const files =
+      git.exitCode === 0
+        ? git.stdout.toString().split("\0").filter(Boolean)
+        : await Array.fromAsync(new Glob("**/*").scan({ cwd: dir, onlyFiles: true }));
+    for (const f of files) found.add(join(dir, f));
+  }
+  return [...found].filter((f) => !ignored(config, f) && existsSync(f)).sort();
+}
+
+export function ignored(config: Config, file: string): boolean {
+  const parts = relative(config.root, file).split("/");
+  return parts.some((p) => config.ignore.includes(p));
+}
+
+// Swift and Kotlin docs arrive with their clients (phases 7 and 8).
+export const isDoc = (config: Config, file: string): boolean =>
+  config.match.test(file) && file.endsWith(".tsx");
+
+export const stem = (file: string): string => basename(file).replace(/\.doc\.[^.]+$/, "");
+
+/** The nearest package.json decides which React platforms a doc runs on. */
+export function platformsOf(file: string, root: string): Platform[] {
+  for (let dir = dirname(file); dir.length >= root.length; dir = dirname(dir)) {
+    const path = join(dir, "package.json");
+    if (!existsSync(path)) continue;
+    const pkg = JSON.parse(readFileSync(path, "utf8")) as Record<string, Record<string, string>>;
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
+    const out: Platform[] = [];
+    if ("react-dom" in deps) out.push("web");
+    if ("react-native" in deps) out.push("react-native");
+    return out.length ? out : ["web"];
+  }
+  return ["web"];
+}

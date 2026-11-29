@@ -25,16 +25,14 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
   - `scripts/size.ts` budgets, run by check. `scripts/parse.ts`: biome, tsgo and test failures as `file:line rule message`.
   - `scripts/golden.ts` (`expectGolden(import.meta.dir, name, text)`), `pnpm test [-u]`, fixed env in `scripts/env.ts`. Test seed is on the summary line.
 
+- Phase 0 exit checks (verified 2026-11-29): every own rule trips with a one-line failure (size by unit test); clean and broken trees give identical bytes before the summary; `pnpm fix` twice, no diff; 20/20 seeded test runs; CI green on `feat/phase-0`, both OSes. `gen-fresh` still waits for `gen`.
+- Phase 1: spikes (`docs/spikes/`, tried on macOS arm64 only), `core` (`t`, contract, `Peer`, doc API, `fixtures/rpc`), config loader (`packages/server/src/config.ts`, in the server because browsers import core).
+- Phase 2, part 1: doc bundling/eval (`bundle`, `evaluate`, `eval.worker`), discovery, `docs.ts` (ids, refs, overrides), `log.ts`.
+
 ## Next
 
-Phase 0, remaining (see plan § Phases → 0):
-
-1. **Next step:** exit checks. Break a file per own rule (and size, biome, types, test) and confirm one-line failures; run `pnpm check` twice on a clean and a broken tree and diff the bytes before the summary; `pnpm fix` twice, no diff; 20 seeded `pnpm test` runs. Record results here.
-2. Confirm CI is green on `feat/phase-0` (`gh run list --branch feat/phase-0`).
-
-`gen-fresh` waits until `gen` exists.
-
-Then phase 1 (Foundations): the three spikes first (compiled binary runs `Bun.plugin` on user `.tsx`; `Bun.spawn` extra fds for `--remote-debugging-pipe`; tsgo API resolves `ComponentProps`), with notes in `docs/spikes/`. Then `core`: `t` builder, `contract.ts` v1, `Peer`, `defineConfig` + loader, `fixtures/rpc`.
+1. **Next step:** phase 2 server (`web.ts` build, `server.ts`, daemon, watch), then the CLI, then phase 3 (web client, browser, capture).
+2. `examples/`, unstyled viewer, three styled mockups for the user to pick from. Then stop and wait for the pick.
 
 ## Notes
 
@@ -42,3 +40,5 @@ Then phase 1 (Foundations): the three spikes first (compiled binary runs `Bun.pl
 - tsconfig `include` needs `**/*` globs (`packages/*/src` alone matched no files with tsgo).
 - The Stride repo's worktree guard blocks compound shell commands touching this repo from that session. Use plain commands or `git -C`.
 - Open decision: native capture default (phase 9, by measurement). Recommendation: client-side snapshot, `simctl`/`adb` fallback.
+- Doc eval, warm: ~1 ms typical. A doc importing a 500-file barrel takes ~10-12 ms, over the 5 ms phase 2 target. Not fixed.
+- No persisted doc index: eval is cheap enough to rescan at start.

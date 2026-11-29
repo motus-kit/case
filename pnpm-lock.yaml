@@ -26,7 +26,11 @@ importers:
 
   packages/gen: {}
 
-  packages/server: {}
+  packages/server:
+    dependencies:
+      '@motus-kit/case':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 
