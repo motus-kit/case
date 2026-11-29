@@ -1,0 +1,186 @@
+// The one JSON-RPC contract. CLI, agents, clients and codegen all read it from here.
+import { type Infer, type InferShape, type Schema, type Shape, t } from "./t";
+
+export const Target = t.enum("web", "react-native", "ios", "android");
+export const LogLevel = t.enum("error", "warn", "info", "debug");
+export const DocRef = t.object({ id: t.string, variant: t.opt(t.string) });
+export const Rect = t.object({ x: t.number, y: t.number, width: t.number, height: t.number });
+export const Props = t.record(t.json);
+
+export const ErrorInfo = t.object({
+  code: t.int,
+  message: t.string,
+  at: t.opt(t.string),
+  stack: t.opt(t.string),
+  componentStack: t.opt(t.string),
+});
+export const RenderError = t.object({
+  message: t.string,
+  stack: t.opt(t.string),
+  componentStack: t.opt(t.string),
+});
+
+export const DocInfo = t.object({
+  id: t.string,
+  path: t.string,
+  platforms: t.array(Target),
+  variants: t.array(t.string),
+  slots: t.opt(t.array(t.string)),
+  width: t.opt(t.number),
+  props: t.opt(Props),
+  variantProps: t.opt(t.record(Props)),
+  overrides: t.opt(t.record(Props)),
+  error: t.opt(t.string),
+});
+
+export const ClientInfo = t.object({
+  id: t.string,
+  target: Target,
+  device: t.opt(t.string),
+  rev: t.string,
+  role: t.enum("capture", "viewer"),
+});
+
+export const Status = t.object({
+  version: t.string,
+  pid: t.int,
+  url: t.string,
+  root: t.string,
+  uptime: t.int,
+  docs: t.int,
+  rev: t.string,
+  browser: t.string,
+  queue: t.int,
+  clients: t.array(ClientInfo),
+  stale: t.opt(t.array(DocRef)),
+});
+
+export const Config = t.object({
+  root: t.string,
+  path: t.opt(t.string),
+  roots: t.array(t.string),
+  match: t.string,
+  ignore: t.array(t.string),
+  out: t.string,
+  port: t.json,
+  provider: t.opt(t.string),
+  idle: t.object({ server: t.string, browser: t.string }),
+  pages: t.int,
+  browser: t.string,
+  prewarm: t.bool,
+});
+
+export const Timing = t.object({
+  wait: t.int,
+  render: t.int,
+  settle: t.int,
+  capture: t.int,
+  encode: t.int,
+});
+
+export const Shot = t.object({
+  ref: t.string,
+  target: Target,
+  status: t.enum("shot", "same", "cached", "skip", "error"),
+  client: t.opt(t.string),
+  path: t.opt(t.string),
+  size: t.opt(t.array(t.int)),
+  sha: t.opt(t.string),
+  rev: t.opt(t.string),
+  overrides: t.opt(t.bool),
+  time: t.opt(t.string),
+  ms: t.opt(t.int),
+  timing: t.opt(Timing),
+  reason: t.opt(t.string),
+  error: t.opt(ErrorInfo),
+});
+
+export const Batch = t.object({ req: t.string, ms: t.int, shots: t.array(Shot) });
+
+export const LogLine = t.object({
+  time: t.string,
+  level: LogLevel,
+  verb: t.string,
+  text: t.string,
+  req: t.opt(t.string),
+  count: t.opt(t.int),
+});
+
+export type Fn<P extends Shape, R> = { params: P; result: Schema<R>; note?: false };
+export type Note<P extends Shape> = { params: P; note: true };
+const fn = <P extends Shape, R>(params: P, result: Schema<R>): Fn<P, R> => ({ params, result });
+const note = <P extends Shape>(params: P): Note<P> => ({ params, note: true });
+
+export const contract = {
+  protocol: 1,
+  /** Called by CLI, agents and clients. */
+  server: {
+    "server.status": fn({}, Status),
+    "server.stop": fn({}, t.void),
+    "config.get": fn({}, Config),
+    "docs.list": fn({ target: t.opt(Target), props: t.opt(t.bool), grep: t.opt(t.string) }, t.array(DocInfo)),
+    "docs.show": fn({ ref: DocRef, client: t.opt(t.string) }, t.void),
+    "props.set": fn({ ref: DocRef, props: t.opt(Props), reset: t.opt(t.bool) }, Props),
+    "shot.capture": fn(
+      {
+        refs: t.array(t.string),
+        all: t.opt(t.bool),
+        targets: t.opt(t.array(t.string)),
+        width: t.opt(t.number),
+        maxEdge: t.opt(t.int),
+        fresh: t.opt(t.bool),
+      },
+      Batch,
+    ),
+    "shots.list": fn({}, t.array(Shot)),
+    "logs.list": fn(
+      {
+        limit: t.opt(t.int),
+        since: t.opt(t.int),
+        level: t.opt(LogLevel),
+        grep: t.opt(t.string),
+        req: t.opt(t.string),
+      },
+      t.array(LogLine),
+    ),
+    "client.hello": fn(
+      {
+        target: Target,
+        role: t.enum("capture", "viewer"),
+        device: t.opt(t.string),
+        rev: t.string,
+        protocol: t.int,
+      },
+      t.object({ id: t.string, rev: t.string, overrides: t.record(Props) }),
+    ),
+    "client.action": note({ ref: DocRef, name: t.string, args: t.array(t.json) }),
+    "client.log": note({ level: LogLevel, msg: t.string }),
+    "client.reloaded": note({ rev: t.string }),
+  },
+  /** Called by the server on a connected client. */
+  client: {
+    render: fn(
+      { ref: DocRef, props: t.opt(Props), width: t.opt(t.number) },
+      t.object({
+        rect: Rect,
+        scale: t.number,
+        rev: t.string,
+        settle: t.int,
+        error: t.opt(RenderError),
+      }),
+    ),
+    snapshot: fn({ rect: Rect, maxEdge: t.int }, t.bin),
+    reload: note({ rev: t.string }),
+    show: note({ ref: DocRef }),
+    "docs.changed": note({ ids: t.array(t.string) }),
+    "props.changed": note({ ref: DocRef, props: Props }),
+    "shot.done": note({ shot: Shot }),
+    log: note({ line: LogLine }),
+  },
+};
+
+export type Methods = Record<string, Fn<Shape, unknown> | Note<Shape>>;
+export type ServerMethods = typeof contract.server;
+export type ClientMethods = typeof contract.client;
+export type Params<M> = M extends { params: infer P } ? InferShape<P> : never;
+export type Result<M> = M extends { result: Schema<infer R> } ? R : Infer<typeof t.void>;
