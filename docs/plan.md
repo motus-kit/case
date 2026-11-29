@@ -76,7 +76,9 @@ Rules:
 3. **Swift/Kotlin scan**: tokenizer for the `Props` fields (literals, enums, optionals, arrays) and for `variants`. Anything else is an error that names the line.
 4. **Drift check**: `client.hello` carries each compiled doc id and a hash of its defaults. A mismatch with the scanned source is a warning (`case status`), which catches an app that hasn't been rebuilt.
 5. **Schema**: a tsgo worker resolves prop types for `ls --props` and validates `props.set`. It starts lazily and caches in `.case/cache/`.
-6. **Transport**: `Bun.serve` on `127.0.0.1`, JSON-RPC only.
+6. **Transport**: `Bun.serve`, JSON-RPC only.
+   - CLI: unix socket `.case/rpc.sock`. No port, no TCP overhead, and file permissions act as auth.
+   - Clients: TCP on `127.0.0.1`.
    - Browser requests from any other origin are rejected (`Origin` check), so a web page can't drive `/rpc`.
    - Android reaches the server via `adb reverse`, which case sets up when it sees a device.
 7. **Capture**:
@@ -85,8 +87,8 @@ Rules:
    - Android: `adb -s <serial> exec-out screencap -p`, cropped the same way.
    - The PNG crop is our own code (`Bun.inflateSync`/`deflateSync`, ~150 lines).
    - Shots are serial per device and parallel across devices.
-8. **Output**: `.case/shots/<target>/<doc>/<variant>.png` and `.case/shots/index.json` (doc, variant, props, target, size, time, sha of the PNG). Every shot is always taken: component code changes don't change the props, so skipping on "unchanged props" would leave shots stale.
-9. **Daemon**: `.case/server.json` (pid, port, version). One server per project. The CLI and clients find it there.
+8. **Output**: `.case/shots/<target>/<doc>/<variant>.png` and `.case/shots/index.json` (doc, variant, props, target, rev, size, time, sha of the PNG). Shots are cached by key, see [Performance](#performance).
+9. **Daemon**: `.case/server.json` (pid, port, socket, version). One server per project. Any CLI command starts the server if it isn't running.
 
 ## Interface (JSON-RPC 2.0)
 
@@ -118,9 +120,12 @@ export const contract = {
     "client.hello":  fn({ target: Target, device: t.opt(t.string), docs: t.array(DocStamp), protocol: t.int }, { id: t.string }),
     "client.action": note({ ref: DocRef, name: t.string, args: t.array(Json) }),
     "client.log":    note({ level: LogLevel, msg: t.string }),
+    "client.reloaded": note({ rev: t.string }),  // code applied (HMR / Fast Refresh / rebuild)
   },
   client: {                                   // called by server on a connected client
-    "render":        fn({ ref: DocRef, props: t.record(Json), width: t.opt(t.number) }, { rect: Rect, scale: t.number }),
+    "render":        fn({ ref: DocRef, props: t.record(Json), width: t.opt(t.number) },
+                        { rect: Rect, scale: t.number, rev: t.string, error: t.opt(RenderError) }),
+    "snapshot":      fn({ rect: Rect, maxEdge: t.number }, Bin),  // only if native capture goes client-side
     "docs.changed":  note({ ids: t.array(t.string) }),
   },
 };
@@ -207,12 +212,74 @@ examples/         one app per platform, also the e2e fixtures
 7. tsgo schema worker, `--props`, `set` validation, `doctor`.
 8. Release: per-platform binaries, npm publish, SwiftPM tag, Maven.
 
+## Performance
+
+The agent loop is: edit → `case shot` → read PNG → edit. Every saved millisecond counts many times over, and so does every avoided wrong or stale shot, because a bad shot costs a whole extra loop.
+
+### Correctness that saves loops
+
+1. **Freshness barrier.** The server stamps every watched file change. `shot` waits until each target client has reported a `client.reloaded` rev newer than the last change, with a timeout and error `-32005`. This matters most: without it, agents add `sleep 2` or get a shot of old code.
+2. **Errors in the result.** Each client wraps the render in an error boundary or catch. `render` returns `error {message, stack, componentStack}`, and the shot JSON carries it. The agent sees the crash without a second call to fetch logs.
+3. **No motion.** In capture mode, animations and transitions are off:
+   - web: a CSS kill switch plus `prefers-reduced-motion`
+   - iOS: `UIView.setAnimationsEnabled(false)` and `.transaction { $0.disablesAnimations = true }`
+   - Compose: animation scale 0
+   - RN: Reanimated `ReduceMotion`
+   Shots come out deterministic and settle in two frames instead of waiting out a 300 ms tween.
+4. **Changed flag.** Each shot returns `changed: true|false` (the PNG sha against the previous shot). An agent only looks at images that changed, which saves image tokens and read time.
+
+### Server
+
+5. **Cached shots by key.** The key is `(doc, variant, propsHash, client rev, width, maxEdge)`. A hit returns the existing path in about 1 ms. This is correct now because `rev` changes with code. It also makes `case shot --all` cheap in a loop.
+6. **Listen first, scan after.** Glob and eval run after `listen`. The index persists in `.case/cache/index.json`, keyed by mtime, so a warm start does no eval. `docs.list` waits for the first scan only if it hasn't finished.
+7. **Doc eval in a Worker, recycled.** Re-`import()`ing a changed file with a cache-bust query leaks modules in a long-lived process. A worker per eval batch, recycled after N files, keeps memory flat and the main thread free.
+8. **Watch debounce at 5 ms**, coalescing an editor's atomic save (write tmp, rename) into one event.
+9. **tsgo held warm.** One persistent process in API mode, incremental, started on the first `--props` and never on the shot path.
+10. **Pipelined batches.** In `shot.capture`, while the server crops and encodes shot N, the client is already rendering N+1. Each device is serial, all devices run in parallel, and web runs on a pool of K pages (default 4) in parallel.
+11. **No permessage-deflate on WS.** It's local, so compression only burns CPU. Images travel as binary WS frames, never base64 in JSON (base64 is 33% bigger and costs a parse).
+
+### Capture
+
+12. **Never navigate on web.** One long-lived page per pool slot. `render` swaps the component in React state, then two `requestAnimationFrame`s plus `document.fonts.ready` (instant once loaded) mark it settled.
+13. **CDP fast path:** `Page.captureScreenshot { clip, optimizeForSpeed: true, captureBeyondViewport: false }`.
+14. **Prewarm** after `listen`: launch Chrome, load the bundle, and set up `adb reverse`, all in the background, so the first shot isn't a cold start (~500 ms saved).
+15. **Raw native frames, then crop, then encode the small crop.**
+   - `simctl io screenshot --type=bmp` and `adb exec-out screencap` (no `-p`) return uncompressed pixels.
+   - That skips decoding a ~3 MP full-screen PNG (~30 ms) before cropping.
+   - Only the cropped component is PNG-encoded.
+16. **Fast PNG encode:** deflate level 1–3. Files are a little bigger and encoding is 3–5× faster. Agents don't care about bytes on disk.
+17. **Cap the long edge by default** (`maxEdge: 1568`, overridable). Vision models downscale beyond that anyway. Fewer pixels means faster capture, crop, encode and agent read, and fewer image tokens.
+
+### Client
+
+18. **Web: Bun's dev server with HMR** (HTML routes, `development: { hmr: true }`), so case never runs a full `Bun.build` per change. Docs are lazy `import()` per doc, so a large repo loads instantly. `case build` alone does the full production build.
+19. **RN registry with lazy requires.** `.case/registry.ts` maps id → `() => require(...)`, so Metro evaluates a doc only when it's rendered. The file is rewritten only when a doc is added or removed, never on edits, which avoids full reloads. Fast Refresh covers the rest.
+20. **Native registry is codegen, not reflection.** Lookup is O(1) and nothing is scanned at app start.
+21. **Props update in place.** A props-only change re-renders the mounted component, with no remount when the doc id is the same.
+
+### CLI
+
+22. **Thin entry.** The CLI path reads `.case/server.json`, sends one request over the unix socket and prints. Server modules load only in `case start`. Target is < 15 ms from process start to request sent.
+23. **Auto-start.** If no server is running, `case shot` starts one and waits for it, so an agent never needs a separate start step.
+24. **Timings in JSON.** Every shot reports `timing {wait, render, settle, capture, crop, encode}`, so slow stages show up and agents can report them.
+25. **Bench in CI.** `pnpm bench` runs the example docs against the budgets below and fails the build on a regression.
+
 ## Budgets
 
-- Cold start to listening: < 100 ms (schema is lazy).
-- `.doc` save to client re-render: < 20 ms.
-- Web shot: < 60 ms. Simulator shot: < 400 ms.
-- Idle RSS: < 50 MB.
+Warm and end to end, from `case shot X` to the JSON on stdout:
+
+| Path | Budget |
+|---|---|
+| Cache hit | < 20 ms |
+| Web, single shot | < 80 ms |
+| Web, 100 shots (4 pages) | < 2 s |
+| Native, client-side snapshot | < 100 ms |
+| Native, `simctl` / `adb` | < 450 ms |
+| File save → HMR applied → shot (web) | < 150 ms |
+
+- Cold start to listening: < 100 ms. Prewarm continues in the background.
+- `.doc` props save → client re-render: < 20 ms.
+- Idle RSS: < 50 MB server, excluding Chrome.
 - Runtime npm deps: 0 (tsgo is an optional peer).
 
 ## Review log
@@ -221,7 +288,7 @@ Changes from the critical pass against [VISION.md](../VISION.md):
 
 - **The component never reaches the server.** The old `$ref` was dropped: clients import doc files themselves. Only package imports are stubbed now, so fixtures and helpers in docs work.
 - **Shared doc ids across platforms**, so one id gives every platform's version of a component.
-- **No skip on unchanged props.** Code changes would leave stale shots. Every shot is taken, and the index stores the PNG sha so diffs stay possible.
+- **Cache keyed by client rev.** A cache on props alone would serve stale shots after a code change. The key now includes the client's code rev.
 - **`render` waits for settle** (fonts, images, frames) with a timeout. Shots captured mid-load were the main flakiness risk.
 - **Free port by default** (`port: 0` + `.case/server.json`). Two projects no longer clash on 4400.
 - **Local-only + Origin check** on `/rpc`. Otherwise any web page could drive the server. Android connects via `adb reverse`.
@@ -231,4 +298,4 @@ Changes from the critical pass against [VISION.md](../VISION.md):
 
 ## Open
 
-- Native capture: `simctl`/`adb` grab the whole screen. That includes the dev menu, toasts, the keyboard and notification banners, and costs ~300 ms per shot. Client-side snapshots (`ImageRenderer`, `drawToBitmap`, RN view-shot) would be exact and ~10× faster, but they change the server-side capture decision.
+- Native capture, the biggest perf lever left. Recommendation: server-side for web, client-side `snapshot` for native, with `simctl`/`adb` as a fallback for docs that need system chrome. `simctl`/`adb` grab the whole screen. That includes the dev menu, toasts, the keyboard and notification banners, and costs ~300 ms per shot. Client-side snapshots (`ImageRenderer`, `drawToBitmap`, RN view-shot) would be exact and ~10× faster, but they change the server-side capture decision.
