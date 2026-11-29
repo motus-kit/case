@@ -76,7 +76,7 @@ Rules:
   - The server holds JSON, with markers for the rest: `{ $action }`, `{ $slot }`, `{ $asset }`, `{ $value }` for any other non-JSON value.
   - React clients take the real values from the doc module they imported, and the server sends only overrides (`case set`).
   - Native clients receive the full scanned props JSON, so a props edit in a `.doc.swift`/`.doc.kt` shows up without a rebuild.
-- **React platforms:** inferred from the project's `package.json` (`react-native` → RN, `react-dom` → web, both → both). A doc can override with `platforms`. A web client never receives an RN-only doc unless `react-native-web` is installed.
+- **React platforms:** inferred from the doc's nearest `package.json`, so monorepo packages differ (`react-native` → RN, `react-dom` → web, both → both). A doc can override with `platforms`. A web client never receives an RN-only doc unless `react-native-web` is installed.
 
 ## Server
 
@@ -270,6 +270,83 @@ Button  web · react-native · ios
   - Expo/CNG apps: put the docs in a local Swift package or an Expo module, because `ios/` is regenerated.
 - **Kotlin** (`case-android`, Gradle): a `CaseHost()` composable. A KSP processor builds the registry from `@CaseDoc`.
 - **Every client** renders on a neutral canvas with motion off, settles, measures, and returns `rect`. It reconnects with backoff.
+- **Finding the server URL:** the RN registry, the Swift plugin and the KSP processor all walk up from their sources to the nearest `case.config.*`. They compute the same auto port from that root, so no URL is configured by hand. `CASE_URL` overrides it, for example in the Xcode scheme environment or a Gradle property.
+
+## Example flows
+
+Three flows, from simplest to most spread out. Nothing here launches or builds an app for the user: case serves, the user runs their own apps.
+
+### 1. Web only
+
+A React web app with `Button.doc.tsx` next to `Button.tsx`.
+```sh
+npm i -D @motus-kit/case && npm i @motus-kit/case-web
+npx case init                      # case.config.tsx, case.provider.tsx stub, .case/ in .gitignore
+npx case shot Button --json        # no start step needed
+```
+1. `case shot` finds no `.case/server.json`, so it starts the server detached and waits for it to listen (< 100 ms).
+2. The server scans the docs, then prewarms: it downloads the pinned headless shell on first use (once per machine), launches it and loads 4 capture pages from the Bun dev server.
+3. Each page says `client.hello { target: "web" }`. The server sends `render` for `Button`, crops and encodes the shot.
+4. The CLI prints the JSON and exits:
+```json
+[{ "ref": "Button", "target": "web", "client": "web-1", "path": ".case/shots/web/Button/default.png",
+   "size": [128, 44], "changed": true, "fresh": true, "overrides": false,
+   "timing": { "wait": 0, "render": 9, "settle": 18, "capture": 21, "crop": 1, "encode": 3 } }]
+```
+Then the loop:
+```sh
+case inspect Button                # props, defaults, variants
+# edit Button.tsx
+case shot Button:disabled          # waits for HMR (client.reloaded), then shoots
+case set Button title="Delete all" && case shot Button
+case open                          # viewer in your own browser, live props editor
+```
+The server stops by itself after `idle.server` with no calls and no clients.
+
+### 2. One project, all three clients
+
+One repo holding a web app, an Expo app and a SwiftUI app, with one `case.config.tsx` at the root:
+```
+case.config.tsx
+web/src/Button.tsx        web/src/Button.doc.tsx
+mobile/src/Button.tsx     mobile/src/Button.doc.tsx
+ios/CaseDocs/Button.doc.swift
+```
+```sh
+case start                         # foreground, logs in this terminal; web clients come up headless
+cd mobile && npx expo run:ios      # dev build; open the app's /case route → CaseHost connects
+open ios/App.xcodeproj             # run the app in a second simulator; CaseHost() connects
+case status
+```
+```
+case 0.1.0 · 127.0.0.1:41377 · .case/rpc.sock
+clients  web-1..4 (web)  rn-1 (react-native, iPhone 17 Pro)  ios-1 (ios, iPhone 17)
+docs     Button  web · react-native · ios
+```
+```sh
+case shot Button --target all      # web, RN and iOS in parallel, one result each
+case inspect Button                # parity across the three
+```
+- A Swift `Props` edit in `Button.doc.swift` shows in the next iOS shot with no rebuild. A new `Props` field gives `-32006`: rebuild the app.
+- A `.swift` source change blocks only iOS shots until the app is rebuilt. Web and RN still shoot.
+- Two `Button.doc.tsx` files share the stem on the same platforms. Here one is web-only and one is RN-only (inferred from each folder's `package.json`), so the id is shared, not a collision.
+
+### 3. Headless server, clients started separately
+
+The server runs alone, in the background or on CI. Each client is started on its own, in a different terminal, package or machine-local process, and all of them join the one server.
+```sh
+case start --detach                # returns once listening; writes .case/server.json
+```
+- **Web:** nothing to start. The server's headless pages are the web client. `case open` adds a visible viewer, which is just another web client.
+- **React Native:** in `mobile/`, `npx expo start` and open the dev build. The registry carries the server URL. If the app starts first it retries with backoff and connects once the server is up.
+- **SwiftUI:** run the app from Xcode. The plugin baked the URL in at build time, from the root config.
+- **Android (same flow):** start the emulator. The server sees the device and runs `adb reverse tcp:<port>`, so the app reaches `127.0.0.1:<port>`.
+
+Each client can come and go. `case status` lists what's connected now, and `case shot --target all` shoots on whichever are there: missing targets are `skipped` and the exit code stays 0. If nothing for a requested target is connected, it exits 3.
+
+A part outside the config's root (another repo) joins by setting `CASE_URL=http://127.0.0.1:41377`. Its docs aren't scanned by this server, so it can only render docs the server knows by id.
+
+Stop with `case stop`, which ends the server and browser, closes client sockets (clients go back to retrying) and removes `.case/rpc.sock` and `server.json`. A stale `server.json` whose pid is dead is cleaned up by the next command.
 
 ## Packaging
 
