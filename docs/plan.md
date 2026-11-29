@@ -229,7 +229,7 @@ Notes:
 Every command takes `--json`. The same binary is the server. Output rules: [Output](#output-agent-first).
 
 ```
-case init                                          # config stub, .gitignore entry, provider stub
+case init [--web] [--react-native] [--provider]    # config stub, .gitignore entry, provider stub; never prompts
 case start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
            [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
            [--log text|json] [--log-level info]
@@ -242,7 +242,7 @@ case tree <id>[:variant] [--target] [--depth n]    # later: rendered element tre
 case show <id>[:variant] [--target|--client]       # push render to clients
 case set <id>[:variant] key=value… | --reset       # ad-hoc props, in memory only
 case shot [<id>[:variant]…|--all] [--target ios|web|android|react-native|all] [--width n]
-          [--max-edge n] [--changed-only] [--no-fresh]
+          [--max-edge n] [--no-fresh] [--verbose] [--fields path,size]
 case open [<id>]                                   # viewer in your own browser
 case build [--out dist]                            # static web showcase, no server
 case doctor [--install]                            # browser/simctl/adb/tsgo, fonts; --install fetches the browser
@@ -280,6 +280,37 @@ An agent reads every byte case prints, and pays for it in tokens and in turns. T
 8. **Idempotent and quiet.** Repeating a command is never an error: `start` on a running server prints `running`, `stop` on a stopped one prints `stopped` (exit 0). No banners on commands other than `start`, no tips, no update nags, no telemetry.
 9. **Short values.** Text output elides values over 80 chars with `…`. `--json` is always complete.
 10. **Help is short.** `case help` fits in 30 lines. `case help <cmd>` gives flags and one example. The release ships an `AGENTS.md` snippet with the five commands an agent needs.
+11. **Batches print what changed.** A batch prints only `shot`, `error` and `skip` lines, then one summary: `summary 3 shot 0 error 97 cached 1.2s r50`. Nothing changed across 100 docs is one line. `--verbose` lists every result.
+12. **Pick the fields.** `--fields path` (or `id,path,size`) prints just those, space separated, one result per line, for piping. It works in text and `--json`.
+13. **Results stream.** In text mode each line prints as its shot finishes, so an agent or a person sees the first result at first-shot latency, not batch latency. `--json` prints once at the end, as one document.
+
+### CLI design
+
+The CLI is the product's main surface, so it follows the server's rules: tiny, fast and dependency-free.
+
+- **Zero runtime deps.**
+  - Our own arg parser (~80 lines): `--flag value`, `--flag=value`, `--no-flag`, repeated flags, `--` end of flags. Unknown flags fail with exit 2 and one line: `error unknown flag --taget  hint: --target`.
+  - Colour from a handful of ANSI constants, used only on a TTY. No chalk, ora, commander, yargs, inquirer.
+  - It's the same compiled binary as the server, so there's nothing to install or resolve at run time.
+- **Never interactive.** No prompts, no "are you sure", no pagers. Everything is a flag, and `case init` takes `--web`, `--react-native` and `--provider` instead of asking. Agents can't answer prompts, and people can re-run a line.
+- **Thin and lazy.** The entry parses argv, reads `.case/server.json`, sends one RPC over the unix socket and prints. Each command's formatter is a lazy import, and server modules load only for `case start`. The CLI never loads the config or user code itself: the server already has them.
+- **One process, many refs.** `case shot Button Card Toast`, globs (`case shot 'Button*'`, `case shot 'forms/*'` by path) and `case shot -` (refs from stdin, one per line) all go in one RPC, so an agent never spawns a process per doc.
+- **Refs are short.** `Button:disabled`, globs, or `--all`. A unique prefix works for ids (`But` → `Button`). An ambiguous one is exit 2 with the candidates in one line.
+- **Formats, by cost:**
+
+  | Format | When | Cost |
+  |---|---|---|
+  | text (default) | agents and people | one short line per result, batches summarised |
+  | `--fields …` | piping, scripts, the cheapest read for agents | just the values asked for |
+  | `--json` | parsing, full detail | one compact document, defaults omitted |
+  | `--log json` / `case logs --json` | log tooling | NDJSON |
+
+  The default is already the cheapest useful read. JSON is for when the agent needs a field the text leaves out.
+- **Budgets for output size** (checked by the golden tests):
+  - `case shot --all` on 100 docs with nothing changed: 1 line.
+  - `case shot X`: 1 line, < 120 chars on success.
+  - `case inspect X`: about one line per prop, plus 4.
+  - Any error: at most 2 lines in text mode.
 
 **What each command prints (text mode):**
 ```
@@ -320,7 +351,7 @@ reset Button
 $ case stop
 stopped pid 4812 up 12m
 ```
-- `shot` means a new image that differs from the last one, `same` means it was captured again and matched, `cached` means no capture was needed. With `--changed-only` only `shot` lines print.
+- `shot` means a new image that differs from the last one, `same` means it was captured again and matched, `cached` means no capture was needed. In a batch only `shot`, `error` and `skip` lines print, then a summary line; `--verbose` prints every line. A single ref always prints its line.
 - `case inspect` keeps its own compact block below, the one multi-line text output.
 
 ### Inspect
@@ -510,7 +541,8 @@ The web client comes first, alone. Phases 1–4 build server, CLI, web and inspe
 - **Exit check:**
   - On `examples/web`: `case ls --json` lists every doc with props. Editing a doc updates `ls` within 20 ms.
   - Cold `case status` takes < 15 ms when the server is up, and < 150 ms including auto-start.
-  - Golden snapshots of every command's text and `--json` output, and of the server log lines, pass. Piped output has no ANSI.
+  - Golden snapshots of every command's text and `--json` output, and of the server log lines, pass, within the output-size budgets. Piped output has no ANSI.
+  - No runtime deps in `packages/cli` (`pnpm ls --prod` is empty). Bad flags and ambiguous refs exit 2 in one line.
   - A doc that imports a 500-file barrel evals in < 5 ms.
 
 ### 3. Web client + capture: **first usable cut**
@@ -518,7 +550,7 @@ The web client comes first, alone. Phases 1–4 build server, CLI, web and inspe
   - `case-web`: capture mode, viewer mode, provider, motion kill switch, settle, error boundary.
   - Bun dev server with HMR, plus `client.reloaded`. **Spike:** can we learn whether a changed file is in the module graph? If not, use a grace window (default 300 ms) and mark shots `fresh: "assumed"`.
   - Browser manager: pinned manifest, global cache download + sha check, pipe CDP, flags, page pool, crash recovery, prewarm, idle close.
-  - `shot.capture`: freshness barrier, pipelining, cache key, `changed` flag, `--changed-only`, timings, index.
+  - `shot.capture`: freshness barrier, pipelining, cache key, `changed` flag, batch summary, timings, index.
   - `case open`, `case build`, `case doctor --install`.
 - **Exit check:**
   - Warm web shot < 80 ms. 100 shots < 2 s. Save → HMR → shot < 150 ms.
@@ -614,7 +646,7 @@ The agent loop is: edit → `case shot` → read PNG → edit. Every saved milli
    - Compose: animation scale 0
    - RN: Reanimated `ReduceMotion`
    Shots come out deterministic and settle in two frames instead of waiting out a 300 ms tween.
-4. **Changed flag.** Each shot returns `changed: true|false` (the PNG sha against the previous shot). An agent only looks at images that changed, and `--changed-only` drops the unchanged ones from the output.
+4. **Changed flag.** Each shot returns `changed: true|false` (the PNG sha against the previous shot). An agent only looks at images that changed, and batch output drops the unchanged ones unless `--verbose`.
 
 ### Server
 
