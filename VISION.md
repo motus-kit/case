@@ -5,7 +5,7 @@ Every UI component, on every platform, renderable on demand from one tiny server
 ## Why
 
 - Agents change UI they can't see. case gives them eyes: `case shot Button --target all --json` returns PNG paths in under a second.
-- Teams ship the same component in React, React Native, SwiftUI and Compose. case shows all of them under one id, side by side.
+- Teams ship the same component in React, React Native, SwiftUI and Compose. case shows all of them under one id (the file stem), side by side, and `case inspect` flags where their interfaces drift.
 - Storybook-style tools are web-first, heavy, and built around addons. case is a protocol plus a CLI, and nothing more.
 
 ## Principles
@@ -19,7 +19,7 @@ Every UI component, on every platform, renderable on demand from one tiny server
 7. **Fast or it's wrong.** Measured budgets:
    - < 100 ms to start
    - < 20 ms from a props edit to the re-render
-   - < 60 ms per web shot
+   - < 80 ms per warm web shot
    - < 50 MB idle
 8. **Use the user's toolchain.** case never owns Metro, Xcode or Gradle builds. The one exception is the web client, which it builds.
 
