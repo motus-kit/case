@@ -309,6 +309,8 @@ examples/         web, expo, swiftui, compose apps; also the e2e + bench fixture
 
 Each phase ends with its exit check green in CI. Later phases don't start on a red earlier one.
 
+The web client comes first, alone. Phases 1–4 build server, CLI, web and inspect. Phase 5 is a review gate with the user. React Native, Swift and Kotlin (phases 6–9) start only after the gate passes, and they build on whatever it changes.
+
 ### 1. Foundations
 - **Scope:**
   - pnpm workspace, `tsconfig.base.json`, Bun test, lint, CI (macOS + Linux).
@@ -358,7 +360,15 @@ Each phase ends with its exit check green in CI. Later phases don't start on a r
   - On `examples/web`, `inspect` matches a golden summary.
   - Warm < 30 ms. First call < 1.5 s on the example.
 
-### 5. React Native
+### 5. Review gate (web)
+- **Scope:**
+  - The user tries case on a real web project: the CLI, `case shot`, `case inspect`, `case open`, `case build`.
+  - Review the doc file shape, config, CLI output (text + `--json`), viewer style and features, and the budgets measured by `pnpm bench`.
+  - Agent dry run: an agent fixes a UI bug using only `case` commands, and we note friction.
+  - Fold the changes back into `contract.ts`, the doc API and this plan before any native client is written, so the contract is settled while only one client depends on it.
+- **Exit check:** the user signs off. Open changes are listed in the review log, and the contract version bumps if the wire format changed.
+
+### 6. React Native
 - **Scope:**
   - `case-react-native`: `CaseHost`, `withCase`, the registry writer (add/remove only), Fast Refresh → `client.reloaded`, Reanimated ReduceMotion, settle, error boundary, reconnect.
   - `simctl` capture: bmp, crop, encode.
@@ -369,7 +379,7 @@ Each phase ends with its exit check green in CI. Later phases don't start on a r
   - Editing a component waits for Fast Refresh, then shoots. The shot is < 450 ms.
   - Two simulators shoot in parallel.
 
-### 6. Swift
+### 7. Swift
 - **Scope:**
   - `gen` → `CaseRPC.swift`.
   - The Swift scanner (Props, nested structs, enums, variants, id, comments).
@@ -382,20 +392,20 @@ Each phase ends with its exit check green in CI. Later phases don't start on a r
   - Every Peer passes `fixtures/rpc`.
   - Swift parity shows up in `inspect`.
 
-### 7. Kotlin / Compose
+### 8. Kotlin / Compose
 - **Scope:**
   - `gen` → `CaseRPC.kt` and the Kotlin scanner.
   - `case-android`: Peer, `CaseHost`, KSP registry, animation scale 0, settle.
   - `adb` capture (raw, crop), automatic `adb reverse`, device discovery by serial.
 - **Exit check:** same as Swift, on `examples/compose` in an emulator.
 
-### 8. Native capture decision
+### 9. Native capture decision
 - **Scope:**
   - Benchmark `simctl`/`adb` against client-side `snapshot` on the examples. Check for overlay artifacts (dev menu, keyboard, banners).
   - Pick the default and keep the other as `--capture device|client`.
 - **Exit check:** the numbers are in `docs/spikes/native-capture.md`, and the default is set.
 
-### 9. Release
+### 10. Release
 - **Scope:**
   - Per-platform binaries in CI.
   - npm publish (core + platform binaries + clients) with provenance.
@@ -566,4 +576,4 @@ Pass 2, holes found:
 
 ## Open
 
-- Native capture default. It's decided in phase 8 by measurement. Recommendation: client-side `snapshot` for native, with `simctl`/`adb` as a fallback for docs that need system UI.
+- Native capture default. It's decided in phase 9 by measurement. Recommendation: client-side `snapshot` for native, with `simctl`/`adb` as a fallback for docs that need system UI.
