@@ -1,0 +1,11 @@
+{
+  "side": "server",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "client.log",
+    "params": {
+      "level": "warn",
+      "msg": "héllo ✓"
+    }
+  }
+}

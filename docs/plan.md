@@ -87,7 +87,7 @@ Rules:
 1. **Discovery**: `Bun.Glob` over `roots`, minus `ignore` and `.gitignore`, filtered by `match`, then recursive `fs.watch`.
    - The watcher also stamps changes to component source (`.ts/.tsx/.js/.css`, `.swift`, `.kt`) for the freshness barrier.
    - A doc change re-reads that one file and pushes `docs.changed`.
-2. **TSX doc eval**: `import()` the doc inside a Worker, with a Bun plugin:
+2. **TSX doc eval**: bundle the doc in memory with `Bun.build` (CJS, stub plugin) and evaluate it inside a Worker. Runtime `Bun.plugin` fails the spike, see `docs/spikes/compiled-plugin.md`:
    - Relative `.ts/.js/.mjs/.json` load for real, so fixtures work.
    - Relative `.tsx/.jsx` (components), bare packages and assets (`.png`, `.svg`, `.css`, …) are stubbed. The component tree is never loaded, which keeps eval ~1 ms even when a doc imports a design-system barrel.
    - The stub is a callable, self-returning Proxy, with traps for `then` (returns `undefined`, so `await` never hangs), `Symbol.iterator` (empty), `Symbol.toPrimitive` and `toJSON`.
@@ -654,7 +654,7 @@ Before any feature code: the checks that keep the code small and catch failures 
 
 - **Scope:**
   - `case-web`: capture mode, viewer mode, provider, motion kill switch, settle, error boundary.
-  - Bun dev server with HMR, plus `client.reloaded`. **Spike:** can we learn whether a changed file is in the module graph? If not, use a grace window (default 300 ms) and mark shots `fresh: "assumed"`.
+  - `Bun.build` rebuild on change + `client.reloaded`. The build's metafile says whether a changed file is in the module graph.
   - Browser manager: pinned manifest, global cache download + sha check, pipe CDP, flags, page pool, crash recovery, prewarm, idle close.
   - `shot.capture`: freshness barrier, pipelining, cache key, `changed` flag, batch summary, timings, index.
   - `case open`, `case build`, `case doctor --install`.
@@ -766,7 +766,7 @@ The agent loop is: edit → `case shot` → read PNG → edit. Every saved milli
 
 5. **Cached shots by key.** The key is `(id, variant, propsHash, overridesHash, client, rev, width, maxEdge)`. A hit returns the existing path in about 1 ms. It's correct because `rev` changes with code. It also makes `case shot --all` cheap in a loop.
 6. **Listen first, scan after.** Glob and eval run after `listen`. The index persists in `.case/cache/index.json`, keyed by mtime, so a warm start does no eval. `docs.list` waits for the first scan only if it hasn't finished.
-7. **Doc eval in a recycled Worker.** Re-`import()`ing a changed file with a cache-bust query leaks modules in a long-lived process. A worker recycled after N evals keeps memory flat and the main thread free. Stubbing `.tsx` imports keeps each eval tiny.
+7. **Doc eval in a Worker.** It runs the bundled doc as a function, so nothing enters the module registry and memory stays flat. The worker is there for the timeout and to keep the main thread free. Stubbing `.tsx` imports keeps each eval tiny.
 8. **Watch debounce at 5 ms**, coalescing an editor's atomic save (write tmp, rename) into one event.
 9. **Schema worker held warm.** One persistent tsgo process, incremental, started on the first `inspect`/`--props` and never on the shot path.
 10. **Pipelined batches.** While the server crops and encodes shot N, the client renders N+1. Each device is serial, all devices run in parallel, and web runs on a pool of K pages (default 4).
@@ -816,7 +816,7 @@ The goal is one lean browser with the same version and the same flags on every m
 
 ### Client
 
-18. **Web: Bun's dev server with HMR**, so case never runs a full build per change. Docs are a lazy `import()` per doc. `case build` alone does the production build.
+18. **Web: rebuild and swap.** `Bun.build` with splitting (a lazy `import()` per doc) runs on each source change, and pages import the new entry and re-render in place. The server owns the build, so it knows the exact module graph and rev: no grace window. Dynamic HTML imports (Bun's dev server) can't load user files from a compiled binary without generated config, and HMR doesn't say whether a change applied.
 19. **RN registry with lazy requires.** Metro evaluates a doc only when it's rendered. The registry is rewritten only when a doc is added or removed, never on edits.
 20. **Native registry is codegen, not reflection.** Lookup is O(1), with no scan at app start.
 21. **Props update in place.** Overrides and native props pushes re-render the mounted component, with no remount.
@@ -913,6 +913,13 @@ Pass 5, code size and checks:
 - Phase 0 sets up guardrails before any feature code: code rules, size budgets per package, Biome + tsgo, our own lint scripts (no runtime deps, import boundaries, no env, no console, file size, gen freshness), Bun tests with goldens, one `pnpm check` under 10 s, a pre-commit hook and CI.
 - Checks are deterministic: pinned tools and lockfile, fixed TZ/locale, injected clock and seeds, no network, sorted output, no retries, one script per task. Agents get the same answer from the same tree.
 - The decisions that are easy to erode (zero deps, no env vars, agent-first output, layer boundaries) are now enforced by scripts, not by review.
+
+Pass 6, phase 1 spikes (`docs/spikes/`):
+
+- Doc eval uses `Bun.build` + `new Function`, not runtime plugins.
+- CDP over the pipe works. The tsgo async API works under Bun, the sync one doesn't.
+- The web client rebuilds with `Bun.build` and swaps the entry, instead of Bun's dev server HMR.
+- The config loader lives in `server`, because `core` is imported by browsers.
 
 ## Open
 

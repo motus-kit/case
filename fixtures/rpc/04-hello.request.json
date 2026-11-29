@@ -1,0 +1,15 @@
+{
+  "side": "server",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "client.hello",
+    "params": {
+      "target": "ios",
+      "role": "capture",
+      "device": "iPhone 17",
+      "rev": "a3f",
+      "protocol": 1
+    }
+  }
+}
