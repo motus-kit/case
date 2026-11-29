@@ -1,49 +1,53 @@
 # case: plan
 
-Config-driven component showcase. One Bun server, a first-class CLI, thin clients for React (web), React Native, Swift and Kotlin. The server never renders anything itself. Clients render, and the server captures and stores the screenshots.
+Config-driven component showcase: one Bun server, a first-class CLI, and thin clients for React (web), React Native, Swift and Kotlin. The server never renders. Clients render, and the server captures and stores screenshots. Why and principles: [VISION.md](../VISION.md).
 
 ## Decisions
 
 | Area | Choice | Why |
 |---|---|---|
-| Runtime | Bun (server + CLI), `bun build --compile` single binary | Native TSX, `Bun.serve` HTTP+WS, `Bun.Glob`, `Bun.build`, zlib built in. ~0 deps |
-| Prop types | tsgo (`@typescript/native-preview`), lazy, in a worker, cached by file hash | Only a type checker resolves imported `Props`. Kept off the hot path |
-| Doc files | `.doc.tsx` (React/RN), `.doc.swift`, `.doc.kt`; matched by a user regex | Interfaces stay idiomatic per platform |
+| Runtime | Bun for server + CLI, shipped as a prebuilt `bun build --compile` binary | Native TSX, `Bun.serve`, `Bun.Glob`, `Bun.build`, zlib. Users don't need Bun at all |
+| Interface | JSON-RPC 2.0, one contract typed in TS, generated for Swift/Kotlin | One obvious surface for CLI, clients and agents |
+| Doc files | `.doc.tsx` (React/RN), `.doc.swift`, `.doc.kt`, matched by a user regex | Idiomatic per platform |
 | Native doc parsing | Hand-written scanner over a constrained literal shape | No Swift/Kotlin toolchain at runtime |
-| Bundling | User's toolchain + case client lib | case serves the web bundle. RN uses Metro, native uses Xcode/Gradle |
-| Capture | Server side, direct: CDP WebSocket (web), `simctl` (iOS), `adb` (Android) | Persistent connections, no vendored CLIs |
+| Prop types | tsgo (`@typescript/native-preview`, optional peer), lazy, in a worker, cached | Only a type checker resolves imported `Props`. Kept off the hot path |
+| Bundling | User's toolchain. case builds only the web client | No Metro/Xcode/Gradle ownership |
+| Capture | Server side, direct: CDP (web), `simctl` (iOS), `adb` (Android) | Persistent connections, no vendored CLIs |
 | Hot reload | Props live from `.doc` edits. Component code reloads through host HMR | Re-parse one file, push JSON |
+| Android | Compose only | |
+| Interactions | Out of v1. A later round adds them as actions | |
 
 ## Files
 
-`case.config.tsx` (every field has a default, so `defineConfig({})` works)
+`case.config.tsx` (or `.ts`). Every field has a default, so `defineConfig({})` works.
 ```tsx
-import { defineConfig } from "case";
+import { defineConfig } from "@motus-kit/case";
 export default defineConfig({
   docs: { roots: ["src"], match: /\.doc\.(tsx|swift|kt)$/ },
   out: ".case",
-  port: 4400,
+  port: 0,                                    // 0 = free port, written to .case/server.json
   web: { provider: "./case.provider.tsx" },   // optional: theme, query client, etc.
 });
 ```
-No `targets` or `viewport` in the config:
+There are no `targets` or `viewport` options:
 
-- Clients identify themselves in `client.hello`. iOS sends `SIMULATOR_UDID`, Android its device serial, and case starts the web client itself.
-- Launching the app is left to your own toolchain.
-- Clients measure the component's own size, and `render` returns its rect and scale. A fixed width is a per-doc `canvas: { width }`, overridable with `--width`.
+- Clients identify themselves in `client.hello`. iOS sends `SIMULATOR_UDID`, Android its device serial.
+- Clients measure the component, and `render` returns its rect and scale.
+- A fixed width is a per-doc `canvas: { width }`, which `--width` overrides.
 - React Native passes its provider in code: `<CaseHost provider={...} />`.
 
 `Button.doc.tsx`
 ```tsx
-import { doc, action } from "case";
+import { doc, action } from "@motus-kit/case";
 import { Button } from "./Button";
+import { longTitle } from "./fixtures";     // relative imports load for real
 export default doc(Button, {
   props: { title: "Save", variant: "primary", onPress: action("onPress") },
-  variants: { disabled: { disabled: true }, long: { title: "Save all changes now" } },
-  canvas: { width: 390 },   // optional; default is the component's own size
+  variants: { disabled: { disabled: true }, long: { title: longTitle } },
+  canvas: { width: 390 },                   // optional; default is the component's own size
 });
 ```
-`doc<C>()` types `props` as `Partial<ComponentProps<C>>`, so mistakes fail at author time.
+`doc<C>()` types `props` as `Partial<ComponentProps<C>>`, so mistakes fail when the doc is written.
 
 `Button.doc.swift`
 ```swift
@@ -53,58 +57,69 @@ struct ButtonDoc: CaseDoc {
   func body(_ p: Props) -> some View { StrideButton(p.title, style: p.style).disabled(!p.enabled) }
 }
 ```
-Kotlin mirrors it: a `data class Props` with literal defaults, a `variants` map and a `@Composable` render.
+Kotlin mirrors this: a `@CaseDoc` object with a `data class Props` that has literal defaults, a `variants` map and a `@Composable` render.
 
-Rule: props are JSON. Functions become `action()` markers (the client logs them back to the server). Children and nodes become named slots the client fills.
+Rules:
+
+- Props are JSON. Functions become `action()` markers, which the client sends back as `client.action`. Nodes and children become named slots that the client fills.
+- The doc id is the path minus `.doc.<ext>`, so `components/Button` is shared across platforms. `case shot components/Button --target all` therefore gives the same component on every platform.
 
 ## Server
 
-1. **Discovery**: `Bun.Glob` over `roots`, filtered by `match`, then `fs.watch` recursive. The doc id is the path minus the suffix (`components/Button`).
-2. **TSX doc eval**: `import()` the doc with a Bun plugin that stubs every import except `case`. The component becomes `{ $ref: path#export }`, so `react-native` never loads in Bun. Cost: ~ms per file.
-3. **Swift/Kotlin scan**: tokenizer for `Props` fields (literals, enums, optionals, arrays) and `variants`. Anything else is an error that names the line.
-4. **Schema**: a tsgo worker resolves prop types for `ls --props` and to validate `set`. It starts lazily and caches in `.case/cache/`.
-5. **Transport**: `Bun.serve`, carrying JSON-RPC 2.0 only (see [Interface](#interface-json-rpc-20)).
-6. **Capture**:
+1. **Discovery**: `Bun.Glob` over `roots`, filtered by `match`, then recursive `fs.watch`. A change re-reads one file and pushes `docs.changed`.
+2. **TSX doc eval**: `import()` the doc with a Bun plugin.
+   - Bare package imports (`react`, `react-native`, …) become a callable, self-returning Proxy, so module-level `StyleSheet.create()` doesn't throw.
+   - Relative imports load for real, so fixtures work. A component's own package imports hit the Proxy.
+   - The server keeps only `props`, `variants` and `canvas`. It never needs the component, because clients import the doc file themselves.
+   - Cost: ~1 ms per file.
+3. **Swift/Kotlin scan**: tokenizer for the `Props` fields (literals, enums, optionals, arrays) and for `variants`. Anything else is an error that names the line.
+4. **Drift check**: `client.hello` carries each compiled doc id and a hash of its defaults. A mismatch with the scanned source is a warning (`case status`), which catches an app that hasn't been rebuilt.
+5. **Schema**: a tsgo worker resolves prop types for `ls --props` and validates `props.set`. It starts lazily and caches in `.case/cache/`.
+6. **Transport**: `Bun.serve` on `127.0.0.1`, JSON-RPC only.
+   - Browser requests from any other origin are rejected (`Origin` check), so a web page can't drive `/rpc`.
+   - Android reaches the server via `adb reverse`, which case sets up when it sees a device.
+7. **Capture**:
    - Web: CDP `Page.captureScreenshot` with a clip from `rect`, over one held socket.
-   - iOS: `xcrun simctl io <udid> screenshot -` cropped to `rect × scale`.
-   - Android: `adb exec-out screencap -p`, cropped the same way.
+   - iOS: `xcrun simctl io <udid> screenshot -`, cropped to `rect × scale`.
+   - Android: `adb -s <serial> exec-out screencap -p`, cropped the same way.
    - The PNG crop is our own code (`Bun.inflateSync`/`deflateSync`, ~150 lines).
-7. **Output**: `.case/shots/<target>/<doc>/<variant>.png` and `.case/shots/index.json` (doc, variant, props hash, target, size, time). Unchanged props hash means the shot is skipped.
-8. **Daemon**: `.case/server.json` (pid, port, version). Exactly one server per project.
+   - Shots are serial per device and parallel across devices.
+8. **Output**: `.case/shots/<target>/<doc>/<variant>.png` and `.case/shots/index.json` (doc, variant, props, target, size, time, sha of the PNG). Every shot is always taken: component code changes don't change the props, so skipping on "unchanged props" would leave shots stale.
+9. **Daemon**: `.case/server.json` (pid, port, version). One server per project. The CLI and clients find it there.
 
 ## Interface (JSON-RPC 2.0)
 
-One contract, one wire format, used everywhere:
+One contract and one wire format:
 
 - **Clients:** WS `/rpc`, with calls in both directions on the same socket.
-- **CLI:** POST `/rpc`, using the same server methods. Every CLI command is one RPC call.
-- **Agents:** they can call `/rpc` directly, skipping the CLI.
+- **CLI:** POST `/rpc`. Every CLI command is one RPC call.
+- **Agents:** can call `/rpc` directly.
 
-The contract lives once in `packages/core/contract.ts`. It uses a tiny type builder (`t.string()`, `t.object()`, `t.enum()`, ~100 lines, zero deps). From that one builder come:
+The contract lives once in `packages/core/contract.ts`. It uses a tiny type builder (`t.string()`, `t.object()`, `t.enum()`, ~100 lines, zero deps). From it come:
 
 - TS types, by inference
-- runtime validation on every incoming call
+- runtime validation of every incoming call
 - generated `CaseRPC.swift` (Codable) and `CaseRPC.kt` (@Serializable)
 
-`bun run gen` produces the native files, which are checked in. CI fails if they are stale.
+The native files are checked in. CI fails if they are stale.
 
 ```ts
 export const contract = {
   protocol: 1,
   server: {                                   // called by CLI + clients
-    "server.status": fn(t.void, Status),
+    "server.status": fn(t.void, Status),      // clients, drift warnings, version
     "server.stop":   fn(t.void, t.void),
     "config.get":    fn(t.void, Config),
     "docs.list":     fn({ target: t.opt(Target), props: t.opt(t.bool) }, t.array(DocInfo)),
-    "docs.show":     fn({ ref: DocRef, target: t.opt(Target) }, t.void),
+    "docs.show":     fn({ ref: DocRef, client: t.opt(ClientSel) }, t.void),
     "props.set":     fn({ ref: DocRef, props: t.record(Json) }, t.void),
-    "shot.capture":  fn({ refs: t.array(DocRef), target: Target, changed: t.opt(t.bool) }, t.array(Shot)),
-    "client.hello":  fn({ target: Target, platform: Platform, protocol: t.int }, { session: t.string }),
+    "shot.capture":  fn({ refs: t.array(DocRef), client: ClientSel, width: t.opt(t.number) }, t.array(Shot)),
+    "client.hello":  fn({ target: Target, device: t.opt(t.string), docs: t.array(DocStamp), protocol: t.int }, { id: t.string }),
     "client.action": note({ ref: DocRef, name: t.string, args: t.array(Json) }),
     "client.log":    note({ level: LogLevel, msg: t.string }),
   },
   client: {                                   // called by server on a connected client
-    "render":        fn({ ref: DocRef, props: t.record(Json) }, { rect: Rect, scale: t.number }),
+    "render":        fn({ ref: DocRef, props: t.record(Json), width: t.opt(t.number) }, { rect: Rect, scale: t.number }),
     "docs.changed":  note({ ids: t.array(t.string) }),
   },
 };
@@ -112,51 +127,60 @@ export const contract = {
 
 Notes:
 
-- `render` returns the rect as its result, so there is no separate `rendered` message. A capture is `await client.render()`, then crop. One round trip.
-- `note()` is a JSON-RPC notification (no `id`, no reply), used for fire-and-forget events.
-- Errors use standard codes plus case codes. For example, `-32001` means no client is connected for the target, and `-32002` means the doc was not found.
-- Version check: if the `protocol` in `client.hello` doesn't match, the server rejects the connection with a clear error.
-- Each language gets one small typed `Peer` helper of about 80 lines (TS, Swift, Kotlin). It handles id correlation, timeouts, a method table and validation. Nothing more.
+- `Target` is `web | react-native | ios | android`.
+- `ClientSel` is a target, or a client id when several are connected (two simulators). By default it picks the first client of that target.
+- `render` resolves only once the component has settled:
+  - web: `document.fonts.ready` and image decode
+  - native: two frames after layout, plus pending image loads
+  - a timeout gives error `-32003`
+  - This keeps shots from being flaky.
+- `note()` is a JSON-RPC notification, with no `id` and no reply.
+- Error codes:
+  - `-32001`: no client for the target
+  - `-32002`: doc not found
+  - `-32003`: render timeout
+  - `-32004`: protocol mismatch (rejected at hello)
+- Each language gets one ~80-line `Peer`: id correlation, timeouts, a method table, validation.
 
 ## CLI (`case`)
 
-Every command takes `--json` (agent mode, stable shapes). Exit codes are meaningful.
+Every command takes `--json`, with stable shapes and meaningful exit codes. The same binary is the server.
 
 ```
 case start [--detach]        case stop        case status
 case ls [--props] [--target] case config
-case show <doc>[:variant] [--target]          # push render to connected clients
-case set <doc> key=value…                     # ad-hoc props, not saved
-case shot [<doc>[:variant]…|--all] [--target ios|web|android|all] [--changed]
-case build [--out dist]                       # static web showcase, no server
-case doctor                                   # chrome/simctl/adb/tsgo present?
+case show <doc>[:variant] [--target|--client]      # push render to clients
+case set <doc> key=value…                          # ad-hoc props, not saved
+case shot [<doc>[:variant]…|--all] [--target ios|web|android|react-native|all] [--width n]
+case build [--out dist]                            # static web showcase, no server
+case doctor                                        # chrome/simctl/adb/tsgo present?
 ```
 
 ## Clients
 
-- web: case builds the user's `.doc.tsx` files plus `web.provider` with `Bun.build`, serves the page, and opens headless Chrome itself.
-  - Static build: `case build [--out dist]` writes a self-contained site with every doc and variant prebuilt and props embedded. It needs no server, so it can be hosted anywhere for review.
-  - In static mode the same client runs, with the props panel driven locally instead of over RPC.
-- `@case/react-native`: a `<CaseHost />` screen. The server writes `.case/registry.ts` (imports of every `.doc.tsx`) so Metro bundles them.
-- `CaseKit` (SwiftPM): `CaseHost()` view. Docs are found through a `CaseDoc` registry, which a build-plugin codegen fills in.
-- `case-android` (Gradle): `CaseHost()` composable, with the same registry codegen.
-- Every client renders the component on a neutral canvas, measures it, and reports `rect`.
+- **web** (`@motus-kit/case-web`): case builds the user's `.doc.tsx` files plus `web.provider` with `Bun.build`, serves the page, and launches headless Chrome itself.
+  - **Static build**: `case build` writes a self-contained site with every doc and variant prebuilt and props embedded. It needs no server and can be hosted anywhere.
+  - Static mode is the same client, with the props panel local instead of over RPC.
+  - Later: alias `react-native` → `react-native-web`, when installed, so RN docs also appear on web.
+- **React Native** (`@motus-kit/case-react-native`): a `<CaseHost />` screen. The server writes `.case/registry.ts`, which imports every `.doc.tsx`, so Metro bundles them and Fast Refresh covers code edits.
+- **Swift** (`CaseKit`, SwiftPM): a `CaseHost()` view. A SwiftPM build-tool plugin generates the registry from the `.doc.swift` files in the target.
+- **Kotlin** (`case-android`, Gradle): a `CaseHost()` composable. A KSP processor builds the registry from `@CaseDoc`.
+- Every client renders on a neutral canvas, measures, and returns `rect` once settled.
 
 ## Packaging
 
-`@motus-kit/case` is the centre and the only required install. It holds the CLI, the server, `core` (`defineConfig`, `doc`, `action`, contract) and the static build. The bin is `case`.
+`@motus-kit/case` is the centre and the one required install: CLI + server binary, `core` (`defineConfig`, `doc`, `action`, contract, Peer), and the static build. The bin is `case`.
 
 | Install | For |
 |---|---|
 | `npm i -D @motus-kit/case` | everyone |
-| `npm i @motus-kit/case-web` | web docs (peer deps: `react`, `react-dom`) |
-| `npm i @motus-kit/case-react-native` | RN host screen (peer dep: `react-native`) |
+| `npm i @motus-kit/case-web` | web docs (peers: `react`, `react-dom`) |
+| `npm i @motus-kit/case-react-native` | RN host (peer: `react-native`) |
 | SwiftPM `github.com/motus-kit/case` (`CaseKit`) | Swift |
 | Gradle `com.motus-kit:case-android` | Kotlin |
 
-- Each client depends only on `@motus-kit/case` (types + Peer) and its own platform peers.
-- Clients are versioned in lockstep with the core. A protocol mismatch is caught at `client.hello`.
-- The CLI binary is compiled with `bun build --compile` and published as per-platform `optionalDependencies`, so users don't need Bun. The open question below is whether to require Bun instead.
+- The binary comes from `bun build --compile`, published as per-platform `optionalDependencies` (`@motus-kit/case-darwin-arm64`, …), the esbuild pattern. It embeds its own Bun, so the user's Bun version (or none) doesn't matter.
+- Clients depend only on `@motus-kit/case` and their platform peers. Versions move in lockstep, and a protocol mismatch fails at `client.hello`.
 
 ## Layout
 
@@ -173,11 +197,12 @@ examples/         one app per platform, also the e2e fixtures
 
 1. Scaffold, `core` (`t` builder, contract, Peer), config loader.
 2. Server: discovery, TSX eval, watch, RPC over WS + POST. CLI `start/stop/status/ls/config/show/set`.
-3. Web client and CDP capture, giving `case shot` end to end. **First usable cut.**
+3. Web client, CDP capture, `case shot`, then `case build`. **First usable cut.**
 4. RN client, `simctl` capture, PNG crop.
-5. `gen` for Swift, then the Swift scanner and CaseKit.
-6. Kotlin scanner, case-android, `adb`.
+5. `gen` for Swift, then the Swift scanner, drift check, CaseKit.
+6. `gen` for Kotlin, then the Kotlin scanner, case-android, `adb`.
 7. tsgo schema worker, `--props`, `set` validation, `doctor`.
+8. Release: per-platform binaries, npm publish, SwiftPM tag, Maven.
 
 ## Budgets
 
@@ -187,8 +212,20 @@ examples/         one app per platform, also the e2e fixtures
 - Idle RSS: < 50 MB.
 - Runtime npm deps: 0 (tsgo is an optional peer).
 
+## Review log
+
+Changes from the critical pass against [VISION.md](../VISION.md):
+
+- **The component never reaches the server.** The old `$ref` was dropped: clients import doc files themselves. Only package imports are stubbed now, so fixtures and helpers in docs work.
+- **Shared doc ids across platforms**, so one id gives every platform's version of a component.
+- **No skip on unchanged props.** Code changes would leave stale shots. Every shot is taken, and the index stores the PNG sha so diffs stay possible.
+- **`render` waits for settle** (fonts, images, frames) with a timeout. Shots captured mid-load were the main flakiness risk.
+- **Free port by default** (`port: 0` + `.case/server.json`). Two projects no longer clash on 4400.
+- **Local-only + Origin check** on `/rpc`. Otherwise any web page could drive the server. Android connects via `adb reverse`.
+- **Several clients per target** are addressed with `--client <id>` (for example two simulators).
+- **Drift check** between scanned native docs and the compiled app, because a native doc lives in two places (source and binary).
+- **Accept `case.config.ts`** too: the config no longer needs JSX.
+
 ## Open
 
-- CLI runtime for users: ship compiled binaries (no Bun needed) or require Bun (simpler release)?
-- Do Android docs need Compose only, or Views too?
-- Interaction (tap/scroll before a shot): leave out of v1. An adapter to agent-browser/agent-device can come later.
+- Native capture: `simctl`/`adb` grab the whole screen. That includes the dev menu, toasts, the keyboard and notification banners, and costs ~300 ms per shot. Client-side snapshots (`ImageRenderer`, `drawToBitmap`, RN view-shot) would be exact and ~10× faster, but they change the server-side capture decision.
