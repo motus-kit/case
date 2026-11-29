@@ -34,12 +34,12 @@ export default defineConfig({
   out: ".case",
   port: "auto",                                     // stable per-project port, see Transport
   web: { provider: "./case.provider.tsx" },         // optional: theme, query client, etc.
-  idle: { server: "30m", browser: "5m" },           // shut down when unused
+  idle: { server: "30m", browser: "5m" },           // shut down when unused; "off" keeps running
 });
 ```
 There are no `targets` or `viewport` options:
 
-- Clients identify themselves in `client.hello`. iOS sends `SIMULATOR_UDID`, Android its device serial.
+- Clients identify themselves in `client.hello`. iOS sends its simulator UDID (set by the simulator itself, not a case setting), Android its device serial.
 - Clients measure the component, and `render` returns its rect and scale.
 - A fixed width is a per-doc `canvas: { width }`, which `--width` overrides.
 - React Native passes its provider in code: `<CaseHost provider={...} />`.
@@ -104,11 +104,10 @@ Rules:
    - Clients and agents: TCP on `127.0.0.1:<port>`.
    - `port: "auto"` is `41000 + hash(project root) % 1000`, so it is stable across restarts. A clash is retried on the next port and written to `.case/server.json`.
    - Clients find the server, in order:
-     - an explicit `url`
-     - `CASE_URL` in the environment
-     - RN: the URL in the generated registry
-     - native: the URL in the generated registry
-     - `127.0.0.1:<auto port>`
+     - an explicit `url` passed in code (`<CaseHost url=… />`, `CaseHost(url:)`, `CaseHost(url = …)`)
+     - RN: the URL in `.case/registry.ts`, written by the running server, so it always has the real port
+     - Swift/Kotlin: the auto port, computed at build time from the root config
+   - case reads no environment variables. An app that wants one reads its own and passes it as `url`, e.g. `url={process.env.EXPO_PUBLIC_CASE_URL}`.
    - Clients reconnect with backoff (100 ms → 2 s), so the app can start before the server.
    - Browser requests from another origin are rejected (`Origin` check). Requests with no `Origin` (CLI, curl, agents) are allowed.
    - Android reaches the server via `adb reverse tcp:<port>`, which case sets up when it sees a device.
@@ -200,7 +199,9 @@ Every command takes `--json`, with stable shapes. The same binary is the server.
 
 ```
 case init                                          # config stub, .gitignore entry, provider stub
-case start [--detach]        case stop        case status
+case start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
+           [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
+case stop        case status
 case ls [--props] [--target] [--grep <text>]       # find docs by id, prop name or description
 case config
 case inspect <id> [--platform web|react-native|ios|android]  # interface, defaults, variants, sources, parity
@@ -213,6 +214,8 @@ case open [<id>]                                   # viewer in your own browser
 case build [--out dist]                            # static web showcase, no server
 case doctor [--install]                            # browser/simctl/adb/tsgo, fonts; --install fetches the browser
 ```
+
+**Settings:** flag > `case.config` > default. No environment variables. Every `case start` flag maps to a config field, so a one-off run needs no config edit, and a script or CI job states everything on one line. Other commands find the server by walking up from the cwd to `.case/server.json`, or take `--config path`. An auto-start uses the config and defaults only; pass flags by running `case start` yourself.
 
 **Exit codes:**
 
@@ -270,7 +273,7 @@ Button  web · react-native · ios
   - Expo/CNG apps: put the docs in a local Swift package or an Expo module, because `ios/` is regenerated.
 - **Kotlin** (`case-android`, Gradle): a `CaseHost()` composable. A KSP processor builds the registry from `@CaseDoc`.
 - **Every client** renders on a neutral canvas with motion off, settles, measures, and returns `rect`. It reconnects with backoff.
-- **Finding the server URL:** the RN registry, the Swift plugin and the KSP processor all walk up from their sources to the nearest `case.config.*`. They compute the same auto port from that root, so no URL is configured by hand. `CASE_URL` overrides it, for example in the Xcode scheme environment or a Gradle property.
+- **Finding the server URL:** the RN registry, the Swift plugin and the KSP processor all walk up from their sources to the nearest `case.config.*`. They compute the same auto port from that root, so no URL is configured by hand. To use another port, pass it to `case start --port` and give the app the same `url` in code. Where that value comes from (a constant, the app's own env, a build setting) is the app's choice.
 
 ## Example flows
 
@@ -335,7 +338,7 @@ case inspect Button                # parity across the three
 
 The server runs alone, in the background or on CI. Each client is started on its own, in a different terminal, package or machine-local process, and all of them join the one server.
 ```sh
-case start --detach                # returns once listening; writes .case/server.json
+case start --detach --port 41377 --pages 2 --idle-server off   # returns once listening; writes .case/server.json
 ```
 - **Web:** nothing to start. The server's headless pages are the web client. `case open` adds a visible viewer, which is just another web client.
 - **React Native:** in `mobile/`, `npx expo start` and open the dev build. The registry carries the server URL. If the app starts first it retries with backoff and connects once the server is up.
@@ -344,7 +347,7 @@ case start --detach                # returns once listening; writes .case/server
 
 Each client can come and go. `case status` lists what's connected now, and `case shot --target all` shoots on whichever are there: missing targets are `skipped` and the exit code stays 0. If nothing for a requested target is connected, it exits 3.
 
-A part outside the config's root (another repo) joins by setting `CASE_URL=http://127.0.0.1:41377`. Its docs aren't scanned by this server, so it can only render docs the server knows by id.
+A part outside the config's root (another repo) joins by passing the server's URL to its `CaseHost` (`url="http://127.0.0.1:41377"`, taken from `case status`). Its docs aren't scanned by this server, so it can only render docs the server knows by id.
 
 Stop with `case stop`, which ends the server and browser, closes client sockets (clients go back to retrying) and removes `.case/rpc.sock` and `server.json`. A stale `server.json` whose pid is dead is cleaned up by the next command.
 
@@ -619,7 +622,7 @@ Pass 2, holes found:
 
 - **Doc ids:** "path minus suffix" never matched across platforms, because `src/…/Button.doc.tsx` and `ios/…/Button.doc.swift` are different paths. Ids are now the file stem, with collision errors and an `id` override.
 - **Default roots `["src"]`** missed `ios/` and `android/` docs. Now the root, minus an ignore list and `.gitignore`.
-- **`port: 0`** left native apps unable to find the server. Now a stable hashed port, a URL in the generated registries, `CASE_URL`, and reconnect with backoff.
+- **`port: 0`** left native apps unable to find the server. Now a stable hashed port, a URL in the generated registries, an explicit `url` in code, and reconnect with backoff. case reads no env vars: settings come from `case start` flags or the config.
 - **TSX eval:**
   - Loading relative component files for real would have pulled whole design systems into Bun (slow) and crashed on assets.
   - Now only `.ts/.json` load. Components and assets are stubbed.
@@ -650,6 +653,10 @@ Pass 2, holes found:
   - Inspect (TSX) moved before RN, because it's server-only and high value for agents.
   - The native capture decision is now a measured phase, not an opinion.
   - Spikes up front for the three assumptions that could change the design: compiled-binary plugins, the CDP pipe fds, the tsgo API.
+
+Pass 3, settings:
+
+- **No env vars.** case reads none. Everything is a `case start` flag or a config field (flag wins), and clients take `url` in code. Apps that want env-driven settings read their own env and pass the value in. This keeps one place to look and makes every run reproducible from its command line.
 
 ## Open
 
