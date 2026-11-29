@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["**", "!**/node_modules", "!**/dist", "!**/.case", "!**/*.golden"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": { "noExplicitAny": "error", "noConsole": "error" },
+      "style": { "noNonNullAssertion": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["scripts/**", "**/*.test.ts"],
+      "linter": {
+        "rules": { "suspicious": { "noConsole": "off" }, "style": { "noNonNullAssertion": "off" } }
+      }
+    }
+  ]
+}
