@@ -4,38 +4,39 @@ Config-driven component showcase: one Bun server, a first-class CLI, and thin cl
 
 ## Decisions
 
-| Area | Choice | Why |
-|---|---|---|
-| Runtime | Bun for server + CLI, shipped as a prebuilt `bun build --compile` binary | Native TSX, `Bun.serve`, `Bun.Glob`, `Bun.build`, zlib. Users don't need Bun at all |
-| Host OS | macOS (arm64, x64) and Linux (x64, arm64). Windows later | Unix socket, `simctl`. Linux covers CI |
-| Repo tooling | pnpm workspaces (`pnpm-workspace.yaml`, `workspace:*` links); Bun runs, tests and compiles | Strict, non-hoisted `node_modules` catch undeclared deps in each package, which is what lets "minimal deps" be enforced |
-| Interface | JSON-RPC 2.0, one contract typed in TS, generated for Swift/Kotlin | One obvious surface for CLI, clients and agents |
-| Doc files | `.doc.tsx` (React/RN), `.doc.swift`, `.doc.kt`, matched by a user regex | Idiomatic per platform |
-| Native doc parsing | Hand-written scanner over a constrained literal shape | No Swift/Kotlin toolchain at runtime |
-| Prop types | tsgo (`@typescript/native-preview`, optional peer), with the user's `typescript` as fallback. Lazy, in a worker, cached | Only a type checker resolves imported `Props`. Kept off the hot path |
-| Bundling | User's toolchain. case builds only the web client | No Metro/Xcode/Gradle ownership |
-| Capture | Server side, direct: CDP (web), `simctl` (iOS), `adb` (Android). Client-side `snapshot` is in the contract as an option | Persistent connections, no vendored CLIs |
-| Web runner | Pinned `chrome-headless-shell` (Chrome for Testing), our own ~150-line CDP client. No Playwright or Puppeteer | Lean, the same pixels on every machine |
-| Hot reload | Code + TSX docs through host HMR. Native doc props pushed live by the server | No rebuild for a Swift/Kotlin props edit |
-| Android | Compose only | |
-| Code | Less code, plain code, checked by scripts: lint, types, tests and size budgets in one `pnpm check` | Small code is easier to get right, and fast checks find a failure in seconds |
-| Interactions | Out of v1. A later round adds them as actions | |
+| Area               | Choice                                                                                                                  | Why                                                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Runtime            | Bun for server + CLI, shipped as a prebuilt `bun build --compile` binary                                                | Native TSX, `Bun.serve`, `Bun.Glob`, `Bun.build`, zlib. Users don't need Bun at all                                     |
+| Host OS            | macOS (arm64, x64) and Linux (x64, arm64). Windows later                                                                | Unix socket, `simctl`. Linux covers CI                                                                                  |
+| Repo tooling       | pnpm workspaces (`pnpm-workspace.yaml`, `workspace:*` links); Bun runs, tests and compiles                              | Strict, non-hoisted `node_modules` catch undeclared deps in each package, which is what lets "minimal deps" be enforced |
+| Interface          | JSON-RPC 2.0, one contract typed in TS, generated for Swift/Kotlin                                                      | One obvious surface for CLI, clients and agents                                                                         |
+| Doc files          | `.doc.tsx` (React/RN), `.doc.swift`, `.doc.kt`, matched by a user regex                                                 | Idiomatic per platform                                                                                                  |
+| Native doc parsing | Hand-written scanner over a constrained literal shape                                                                   | No Swift/Kotlin toolchain at runtime                                                                                    |
+| Prop types         | tsgo (`@typescript/native-preview`, optional peer), with the user's `typescript` as fallback. Lazy, in a worker, cached | Only a type checker resolves imported `Props`. Kept off the hot path                                                    |
+| Bundling           | User's toolchain. case builds only the web client                                                                       | No Metro/Xcode/Gradle ownership                                                                                         |
+| Capture            | Server side, direct: CDP (web), `simctl` (iOS), `adb` (Android). Client-side `snapshot` is in the contract as an option | Persistent connections, no vendored CLIs                                                                                |
+| Web runner         | Pinned `chrome-headless-shell` (Chrome for Testing), our own ~150-line CDP client. No Playwright or Puppeteer           | Lean, the same pixels on every machine                                                                                  |
+| Hot reload         | Code + TSX docs through host HMR. Native doc props pushed live by the server                                            | No rebuild for a Swift/Kotlin props edit                                                                                |
+| Android            | Compose only                                                                                                            |                                                                                                                         |
+| Code               | Less code, plain code, checked by scripts: lint, types, tests and size budgets in one `pnpm check`                      | Small code is easier to get right, and fast checks find a failure in seconds                                            |
+| Interactions       | Out of v1. A later round adds them as actions                                                                           |                                                                                                                         |
 
 ## Files
 
 `case.config.tsx` (or `.ts`), at the project root. Every field has a default, so `defineConfig({})` works.
+
 ```tsx
 import { defineConfig } from "@motus-kit/case";
 export default defineConfig({
   docs: {
-    roots: ["."],                                   // default: project root
+    roots: ["."], // default: project root
     match: /\.doc\.(tsx|swift|kt)$/,
-    ignore: ["node_modules", ".git", "build", "dist", "Pods", "DerivedData", ".gradle", ".case"],  // + .gitignore
+    ignore: ["node_modules", ".git", "build", "dist", "Pods", "DerivedData", ".gradle", ".case"], // + .gitignore
   },
   out: ".case",
-  port: "auto",                                     // stable per-project port, see Transport
-  web: { provider: "./case.provider.tsx" },         // optional: theme, query client, etc.
-  idle: { server: "30m", browser: "5m" },           // shut down when unused; "off" keeps running
+  port: "auto", // stable per-project port, see Transport
+  web: { provider: "./case.provider.tsx" }, // optional: theme, query client, etc.
+  idle: { server: "30m", browser: "5m" }, // shut down when unused; "off" keeps running
 });
 ```
 There are no `targets` or `viewport` options:
@@ -46,6 +47,7 @@ There are no `targets` or `viewport` options:
 - React Native passes its provider in code: `<CaseHost provider={...} />`.
 
 `Button.doc.tsx`
+
 ```tsx
 import { doc, action } from "@motus-kit/case";
 import { Button } from "./Button";
@@ -53,14 +55,15 @@ import { longTitle } from "./fixtures";
 export default doc(Button, {
   props: { title: "Save", variant: "primary", onPress: action("onPress") },
   variants: { disabled: { disabled: true }, long: { title: longTitle } },
-  slots: { icon: () => <Icon name="check" /> },     // non-JSON content, rendered by the client
-  canvas: { width: 390 },                           // optional; default is the component's own size
+  slots: { icon: () => <Icon name="check" /> }, // non-JSON content, rendered by the client
+  canvas: { width: 390 }, // optional; default is the component's own size
   // id: "Button", platforms: ["web", "react-native"]  // optional overrides
 });
 ```
 `doc<C>()` types `props` and `slots` against `ComponentProps<C>`, so mistakes fail when the doc is written.
 
 `Button.doc.swift`
+
 ```swift
 struct ButtonDoc: CaseDoc {
   struct Props: Codable { var title = "Save"; var enabled = true; var style: Style = .primary }
@@ -127,6 +130,7 @@ Rules:
 10. **Overrides**: `case set` overrides live in server memory per doc + variant until `case set <doc> --reset`, a server stop, or a doc file change. Every shot reports `overrides: true|false`.
 11. **Logging**: the server logs everything it does, whoever asked (CLI, agent, client, watcher).
     - **Start banner:** plain `key value` lines, the same on a TTY and in a file:
+
       ```
       case 0.1.0 root ~/app config case.config.tsx
       listen http://127.0.0.1:41377 sock .case/rpc.sock
@@ -144,6 +148,7 @@ Rules:
       - lifecycle: idle shutdown countdown, version restart, stale `server.json` cleanup
       - client output: `client.log` and `client.action` are printed under the client's tag
     - **Format:** `HH:MM:SS.mmm <verb> <fields…> [r<req>]`, the same line grammar as CLI output (see [Output](#output-agent-first)), so a log line and a CLI line about one shot read the same:
+
       ```
       12:03:04.101 change src/Button.tsx → web react-native
       12:03:04.139 reload web-1 rev 7 38ms after save
@@ -151,6 +156,7 @@ Rules:
       12:03:05.010 error web Card -32007 TypeError: Cannot read properties of undefined (reading 'title') at src/Card.tsx:14:7 r43
       12:03:09.400 connect ios-1 ios iPhone 17 protocol 1
       ```
+
       - Repeats within 1 s collapse to one line with `×N`.
       - Colour only on a TTY, never in `.case/server.log`.
       - `--log json` writes NDJSON with the same fields. `--log-level error|warn|info|debug` (default `info`; `debug` adds RPC payloads and per-step timings).
@@ -175,28 +181,42 @@ The native files are checked in. CI fails if they are stale.
 ```ts
 export const contract = {
   protocol: 1,
-  server: {                                   // called by CLI + agents + clients
-    "server.status": fn(t.void, Status),      // clients, schema warnings, version, queue
-    "server.stop":   fn(t.void, t.void),
-    "config.get":    fn(t.void, Config),
-    "docs.list":     fn({ target: t.opt(Target), props: t.opt(t.bool), grep: t.opt(t.string) }, t.array(DocInfo)),
-    "docs.inspect":  fn({ id: t.string, platform: t.opt(Platform) }, DocInterface),
-    "docs.tree":     fn({ ref: DocRef, client: t.opt(ClientSel), depth: t.opt(t.int) }, ElementNode), // later
-    "docs.show":     fn({ ref: DocRef, client: t.opt(ClientSel) }, t.void),
-    "props.set":     fn({ ref: DocRef, props: t.opt(t.record(Json)), reset: t.opt(t.bool) }, t.void),
-    "shot.capture":  fn({ refs: t.array(DocRef), clients: t.array(ClientSel), width: t.opt(t.number),
-                          maxEdge: t.opt(t.number), fresh: t.opt(t.bool) }, t.array(Shot)),
-    "client.hello":  fn({ target: Target, device: t.opt(t.string), rev: t.string,
-                          docs: t.array(DocStamp), protocol: t.int }, { id: t.string }),
-    "client.action":   note({ ref: DocRef, name: t.string, args: t.array(Json) }),
-    "client.log":      note({ level: LogLevel, msg: t.string }),
-    "client.reloaded": note({ rev: t.string }),  // code applied (HMR / Fast Refresh)
+  server: {
+    // called by CLI + agents + clients
+    "server.status": fn(t.void, Status), // clients, schema warnings, version, queue
+    "server.stop": fn(t.void, t.void),
+    "config.get": fn(t.void, Config),
+    "docs.list": fn({ target: t.opt(Target), props: t.opt(t.bool), grep: t.opt(t.string) }, t.array(DocInfo)),
+    "docs.inspect": fn({ id: t.string, platform: t.opt(Platform) }, DocInterface),
+    "docs.tree": fn({ ref: DocRef, client: t.opt(ClientSel), depth: t.opt(t.int) }, ElementNode), // later
+    "docs.show": fn({ ref: DocRef, client: t.opt(ClientSel) }, t.void),
+    "props.set": fn({ ref: DocRef, props: t.opt(t.record(Json)), reset: t.opt(t.bool) }, t.void),
+    "shot.capture": fn(
+      {
+        refs: t.array(DocRef),
+        clients: t.array(ClientSel),
+        width: t.opt(t.number),
+        maxEdge: t.opt(t.number),
+        fresh: t.opt(t.bool),
+      },
+      t.array(Shot),
+    ),
+    "client.hello": fn(
+      { target: Target, device: t.opt(t.string), rev: t.string, docs: t.array(DocStamp), protocol: t.int },
+      { id: t.string },
+    ),
+    "client.action": note({ ref: DocRef, name: t.string, args: t.array(Json) }),
+    "client.log": note({ level: LogLevel, msg: t.string }),
+    "client.reloaded": note({ rev: t.string }), // code applied (HMR / Fast Refresh)
   },
-  client: {                                   // called by server on a connected client
-    "render":   fn({ ref: DocRef, props: t.opt(t.record(Json)), width: t.opt(t.number) },
-                   { rect: Rect, scale: t.number, rev: t.string, error: t.opt(RenderError) }),
-    "snapshot": fn({ rect: Rect, maxEdge: t.number }, Bin),  // only if native capture goes client-side
-    "tree":     fn({ depth: t.opt(t.int) }, ElementNode),   // later
+  client: {
+    // called by server on a connected client
+    render: fn(
+      { ref: DocRef, props: t.opt(t.record(Json)), width: t.opt(t.number) },
+      { rect: Rect, scale: t.number, rev: t.string, error: t.opt(RenderError) },
+    ),
+    snapshot: fn({ rect: Rect, maxEdge: t.number }, Bin), // only if native capture goes client-side
+    tree: fn({ depth: t.opt(t.int) }, ElementNode), // later
     "docs.changed": note({ ids: t.array(t.string), props: t.opt(t.record(Json)) }),
   },
 };
@@ -253,14 +273,14 @@ case doctor [--install]                            # browser/simctl/adb/tsgo, fo
 
 **Exit codes:**
 
-| Code | Meaning |
-|---|---|
-| 0 | ok |
-| 1 | internal error |
-| 2 | usage |
-| 3 | no client for any requested target |
-| 4 | at least one render error |
-| 5 | not fresh or schema stale |
+| Code | Meaning                            |
+| ---- | ---------------------------------- |
+| 0    | ok                                 |
+| 1    | internal error                     |
+| 2    | usage                              |
+| 3    | no client for any requested target |
+| 4    | at least one render error          |
+| 5    | not fresh or schema stale          |
 
 A partial `--target all` (some targets connected) still exits 0. The missing targets appear in the JSON as `skipped`.
 
@@ -299,12 +319,12 @@ The CLI is the product's main surface, so it follows the server's rules: tiny, f
 - **Refs are short.** `Button:disabled`, globs, or `--all`. A unique prefix works for ids (`But` → `Button`). An ambiguous one is exit 2 with the candidates in one line.
 - **Formats, by cost:**
 
-  | Format | When | Cost |
-  |---|---|---|
-  | text (default) | agents and people | one short line per result, batches summarised |
-  | `--fields …` | piping, scripts, the cheapest read for agents | just the values asked for |
-  | `--json` | parsing, full detail | one compact document, defaults omitted |
-  | `--log json` / `case logs --json` | log tooling | NDJSON |
+  | Format                            | When                                          | Cost                                          |
+  | --------------------------------- | --------------------------------------------- | --------------------------------------------- |
+  | text (default)                    | agents and people                             | one short line per result, batches summarised |
+  | `--fields …`                      | piping, scripts, the cheapest read for agents | just the values asked for                     |
+  | `--json`                          | parsing, full detail                          | one compact document, defaults omitted        |
+  | `--log json` / `case logs --json` | log tooling                                   | NDJSON                                        |
 
   The default is already the cheapest useful read. JSON is for when the agent needs a field the text leaves out.
 - **Budgets for output size** (checked by the golden tests):
@@ -314,6 +334,7 @@ The CLI is the product's main surface, so it follows the server's rules: tiny, f
   - Any error: at most 2 lines in text mode.
 
 **What each command prints (text mode):**
+
 ```
 $ case start --detach
 ready http://127.0.0.1:41377 docs 42 84ms
@@ -352,6 +373,7 @@ reset Button
 $ case stop
 stopped pid 4812 up 12m
 ```
+
 - `shot` means a new image that differs from the last one, `same` means it was captured again and matched, `cached` means no capture was needed. In a batch only `shot`, `error` and `skip` lines print, then a summary line; `--verbose` prints every line. A single ref always prints its line.
 - `case inspect` keeps its own compact block below, the one multi-line text output.
 
@@ -360,6 +382,7 @@ stopped pid 4812 up 12m
 `case inspect` lets an agent learn a component's interface without opening its source.
 
 By default it prints a compact, TS-like summary, which costs few tokens:
+
 ```
 Button  web · react-native · ios
   src/components/Button.tsx:12   src/components/Button.doc.tsx   ios/CaseDocs/Button.doc.swift
@@ -373,6 +396,7 @@ Button  web · react-native · ios
   parity: ios missing `variant: "danger"`; ios `enabled` ↔ web `disabled`
   shots: .case/shots/web/Button/default.png (2m ago)
 ```
+
 - `--json` gives the full `DocInterface` shape.
 - `ls --grep` searches ids, prop names and descriptions. For example, `case ls --grep onPress` finds every pressable.
 - **Later:** `case tree` asks a connected client for the rendered tree, giving per node the component/element name, props in effect, layout rect, accessibility role/label, and text. Clients get it from:
@@ -407,21 +431,33 @@ Three flows, from simplest to most spread out. Nothing here launches or builds a
 ### 1. Web only
 
 A React web app with `Button.doc.tsx` next to `Button.tsx`.
+
 ```sh
 npm i -D @motus-kit/case && npm i @motus-kit/case-web
 npx case init                      # case.config.tsx, case.provider.tsx stub, .case/ in .gitignore
 npx case shot Button --json        # no start step needed
 ```
+
 1. `case shot` finds no `.case/server.json`, so it starts the server detached and waits for it to listen (< 100 ms).
 2. The server scans the docs, then prewarms: it downloads the pinned headless shell on first use (once per machine), launches it and loads 4 capture pages from the Bun dev server.
 3. Each page says `client.hello { target: "web" }`. The server sends `render` for `Button`, crops and encodes the shot.
 4. The CLI prints the JSON and exits. Without `--json` it is one line: `shot web Button .case/shots/web/Button/default.png 128x44 62ms r1`.
 ```json
-[{ "ref": "Button", "target": "web", "client": "web-1", "path": ".case/shots/web/Button/default.png",
-   "size": [128, 44], "changed": true, "req": "r1",
-   "timing": { "wait": 0, "render": 9, "settle": 18, "capture": 21, "crop": 1, "encode": 3 } }]
+[
+  {
+    "ref": "Button",
+    "target": "web",
+    "client": "web-1",
+    "path": ".case/shots/web/Button/default.png",
+    "size": [128, 44],
+    "changed": true,
+    "req": "r1",
+    "timing": { "wait": 0, "render": 9, "settle": 18, "capture": 21, "crop": 1, "encode": 3 }
+  }
+]
 ```
 Then the loop:
+
 ```sh
 case inspect Button                # props, defaults, variants
 # edit Button.tsx
@@ -434,6 +470,7 @@ The server stops by itself after `idle.server` with no calls and no clients.
 ### 2. One project, all three clients
 
 One repo holding a web app, an Expo app and a SwiftUI app, with one `case.config.tsx` at the root:
+
 ```
 case.config.tsx
 web/src/Button.tsx        web/src/Button.doc.tsx
@@ -456,6 +493,7 @@ client ios-1 ios iPhone 17 rev a3f
 case shot Button --target all      # web, RN and iOS in parallel, one result each
 case inspect Button                # parity across the three
 ```
+
 - A Swift `Props` edit in `Button.doc.swift` shows in the next iOS shot with no rebuild. A new `Props` field gives `-32006`: rebuild the app.
 - A `.swift` source change blocks only iOS shots until the app is rebuilt. Web and RN still shoot.
 - Two `Button.doc.tsx` files share the stem on the same platforms. Here one is web-only and one is RN-only (inferred from each folder's `package.json`), so the id is shared, not a collision.
@@ -463,9 +501,11 @@ case inspect Button                # parity across the three
 ### 3. Headless server, clients started separately
 
 The server runs alone, in the background or on CI. Each client is started on its own, in a different terminal, package or machine-local process, and all of them join the one server.
+
 ```sh
 case start --detach --port 41377 --pages 2 --idle-server off   # returns once listening; writes .case/server.json
 ```
+
 - **Web:** nothing to start. The server's headless pages are the web client. `case open` adds a visible viewer, which is just another web client.
 - **React Native:** in `mobile/`, `npx expo start` and open the dev build. The registry carries the server URL. If the app starts first it retries with backoff and connects once the server is up.
 - **SwiftUI:** run the app from Xcode. The plugin baked the URL in at build time, from the root config.
@@ -481,13 +521,13 @@ Stop with `case stop`, which ends the server and browser, closes client sockets 
 
 `@motus-kit/case` is the centre and the one required install: CLI + server binary, `core` (`defineConfig`, `doc`, `action`, contract, Peer), the static build and the pinned browser manifest. The bin is `case`.
 
-| Install | For |
-|---|---|
-| `npm i -D @motus-kit/case` | everyone |
-| `npm i @motus-kit/case-web` | web docs (peers: `react`, `react-dom`) |
-| `npm i @motus-kit/case-react-native` | RN host (peer: `react-native`) |
-| SwiftPM `github.com/motus-kit/case` (`CaseKit`) | Swift |
-| Gradle `com.motus-kit:case-android` | Kotlin |
+| Install                                         | For                                    |
+| ----------------------------------------------- | -------------------------------------- |
+| `npm i -D @motus-kit/case`                      | everyone                               |
+| `npm i @motus-kit/case-web`                     | web docs (peers: `react`, `react-dom`) |
+| `npm i @motus-kit/case-react-native`            | RN host (peer: `react-native`)         |
+| SwiftPM `github.com/motus-kit/case` (`CaseKit`) | Swift                                  |
+| Gradle `com.motus-kit:case-android`             | Kotlin                                 |
 
 - The binary comes from `bun build --compile` and is published as per-platform `optionalDependencies` (`@motus-kit/case-darwin-arm64`, …), the esbuild pattern.
   - It embeds its own Bun, so the user's Bun version (or none) doesn't matter.
@@ -518,6 +558,7 @@ Each phase ends with its exit check green in CI. Later phases don't start on a r
 The web client comes first, alone. Phase 0 sets up the checks. Phases 1–4 build server, CLI, web and inspect. Phase 5 is a review gate with the user. React Native, Swift and Kotlin (phases 6–9) start only after the gate passes, and they build on whatever it changes.
 
 ### 0. Guardrails
+
 Before any feature code: the checks that keep the code small and catch failures fast. Everything after is built inside them.
 
 - **Code rules:**
@@ -528,13 +569,13 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Errors are values at the edges (RPC errors, CLI exit codes). Inside, throw and let one handler per boundary catch.
 - **Size budgets** (`scripts/size.ts`, source lines without blanks or comments, CI fails over):
 
-  | Package | Budget |
-  |---|---|
-  | `core` | 900 |
-  | `server` | 3,500 |
-  | `cli` | 900 |
-  | `gen` | 500 |
-  | `case-web` | 1,200 |
+  | Package    | Budget |
+  | ---------- | ------ |
+  | `core`     | 900    |
+  | `server`   | 3,500  |
+  | `cli`      | 900    |
+  | `gen`      | 500    |
+  | `case-web` | 1,200  |
 
   Raising a budget is a deliberate commit with a reason.
 - **Lint:**
@@ -579,6 +620,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - CI is green on both OSes.
 
 ### 1. Foundations
+
 - **Scope:**
   - pnpm workspace, `tsconfig.base.json`, package skeletons inside the Phase 0 checks.
   - `core`: the `t` builder (types, validate, a JSON-schema-ish dump for gen), `contract.ts` v1, `Peer` (WS + unix socket + POST, binary frames, timeouts), `defineConfig` + loader (`.ts`/`.tsx`, defaults, path resolution).
@@ -592,6 +634,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - The config loader handles an empty config and the full example.
 
 ### 2. Server core + CLI
+
 - **Scope:**
   - Discovery (glob, ignore, `.gitignore`) and the watcher with debounce and change stamps.
   - The TSX eval Worker: stub plugin, Proxy traps, timeout, recycling.
@@ -608,6 +651,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - A doc that imports a 500-file barrel evals in < 5 ms.
 
 ### 3. Web client + capture: **first usable cut**
+
 - **Scope:**
   - `case-web`: capture mode, viewer mode, provider, motion kill switch, settle, error boundary.
   - Bun dev server with HMR, plus `client.reloaded`. **Spike:** can we learn whether a changed file is in the module graph? If not, use a grace window (default 300 ms) and mark shots `fresh: "assumed"`.
@@ -621,6 +665,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - `pnpm bench` is wired into CI.
 
 ### 4. Inspect (TSX)
+
 - **Scope:**
   - The schema worker with tsgo, falling back to `typescript`, held warm and cached by hash.
   - Defaults from destructuring, JSDoc and `@deprecated`, slots and actions.
@@ -630,6 +675,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Warm < 30 ms. First call < 1.5 s on the example.
 
 ### 5. Review gate (web)
+
 - **Scope:**
   - The user tries case on a real web project: the CLI, `case shot`, `case inspect`, `case open`, `case build`.
   - Review the doc file shape, config, CLI output (text + `--json`), viewer style and features, and the budgets measured by `pnpm bench`.
@@ -638,6 +684,7 @@ Before any feature code: the checks that keep the code small and catch failures 
 - **Exit check:** the user signs off. Open changes are listed in the review log, and the contract version bumps if the wire format changed.
 
 ### 6. React Native
+
 - **Scope:**
   - `case-react-native`: `CaseHost`, `withCase`, the registry writer (add/remove only), Fast Refresh → `client.reloaded`, Reanimated ReduceMotion, settle, error boundary, reconnect.
   - `simctl` capture: bmp, crop, encode.
@@ -649,6 +696,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Two simulators shoot in parallel.
 
 ### 7. Swift
+
 - **Scope:**
   - `gen` → `CaseRPC.swift`.
   - The Swift scanner (Props, nested structs, enums, variants, id, comments).
@@ -662,6 +710,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Swift parity shows up in `inspect`.
 
 ### 8. Kotlin / Compose
+
 - **Scope:**
   - `gen` → `CaseRPC.kt` and the Kotlin scanner.
   - `case-android`: Peer, `CaseHost`, KSP registry, animation scale 0, settle.
@@ -669,12 +718,14 @@ Before any feature code: the checks that keep the code small and catch failures 
 - **Exit check:** same as Swift, on `examples/compose` in an emulator.
 
 ### 9. Native capture decision
+
 - **Scope:**
   - Benchmark `simctl`/`adb` against client-side `snapshot` on the examples. Check for overlay artifacts (dev menu, keyboard, banners).
   - Pick the default and keep the other as `--capture device|client`.
 - **Exit check:** the numbers are in `docs/spikes/native-capture.md`, and the default is set.
 
 ### 10. Release
+
 - **Scope:**
   - Per-platform binaries in CI.
   - npm publish (core + platform binaries + clients) with provenance.
@@ -684,6 +735,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - A fresh project goes from install to its first web shot in < 60 s, with no Bun installed.
 
 ### Later
+
 - `case tree` in each client.
 - Actions/interactions (tap, scroll, type).
 - `react-native-web` aliasing.
@@ -707,7 +759,7 @@ The agent loop is: edit → `case shot` → read PNG → edit. Every saved milli
    - iOS: `UIView.setAnimationsEnabled(false)` and `.transaction { $0.disablesAnimations = true }`
    - Compose: animation scale 0
    - RN: Reanimated `ReduceMotion`
-   Shots come out deterministic and settle in two frames instead of waiting out a 300 ms tween.
+     Shots come out deterministic and settle in two frames instead of waiting out a 300 ms tween.
 4. **Changed flag.** Each shot returns `changed: true|false` (the PNG sha against the previous shot). An agent only looks at images that changed, and batch output drops the unchanged ones unless `--verbose`.
 
 ### Server
@@ -780,16 +832,16 @@ The goal is one lean browser with the same version and the same flags on every m
 
 Warm and end to end, from `case shot X` to the JSON on stdout:
 
-| Path | Budget |
-|---|---|
-| Cache hit | < 20 ms |
-| `case inspect`, warm | < 30 ms |
-| `case inspect`, first TSX call | < 1.5 s on a mid-size app |
-| Web, single shot | < 80 ms |
-| Web, 100 shots (4 pages) | < 2 s |
-| File save → HMR applied → shot (web) | < 150 ms |
-| Native, client-side snapshot | < 100 ms |
-| Native, `simctl` / `adb` | < 450 ms |
+| Path                                 | Budget                    |
+| ------------------------------------ | ------------------------- |
+| Cache hit                            | < 20 ms                   |
+| `case inspect`, warm                 | < 30 ms                   |
+| `case inspect`, first TSX call       | < 1.5 s on a mid-size app |
+| Web, single shot                     | < 80 ms                   |
+| Web, 100 shots (4 pages)             | < 2 s                     |
+| File save → HMR applied → shot (web) | < 150 ms                  |
+| Native, client-side snapshot         | < 100 ms                  |
+| Native, `simctl` / `adb`             | < 450 ms                  |
 
 - Cold start to listening: < 100 ms. Prewarm continues in the background.
 - `.doc` save → client re-render: < 20 ms.
