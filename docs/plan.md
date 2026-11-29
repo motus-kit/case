@@ -124,6 +124,25 @@ Rules:
    - The server shuts down after `idle.server` with no RPC and no connected client. The browser closes after `idle.browser` and relaunches in ~150 ms on demand.
    - When the CLI and server versions differ, the CLI restarts the server.
 10. **Overrides**: `case set` overrides live in server memory per doc + variant until `case set <doc> --reset`, a server stop, or a doc file change. Every shot reports `overrides: true|false`.
+11. **Logging**: the server logs everything it does, whoever asked (CLI, agent, client, watcher).
+    - **Start banner:** version, project root, config path, URL, socket, docs found (per platform), browser (pinned version, cached or downloading), prewarm progress, and time to listening.
+      ```
+      case 0.1.0  ~/app  case.config.tsx
+      ➜ http://127.0.0.1:41377   .case/rpc.sock
+      docs 42 (web 30 · react-native 8 · ios 4)   browser 131.0 cached   ready in 84 ms
+      ```
+    - **Events, one line each:**
+      - docs: added, changed (with which props changed), removed, eval errors with file and line
+      - hot reload: source change stamped, `client.reloaded` per client with rev and time since the save, HMR fallback to page reload, schema stale (rebuild needed)
+      - clients: connect (target, device, protocol), disconnect, reconnect
+      - actions: every RPC call with method, args summary, duration and result or error code, e.g. `shot Button:disabled web 62 ms → .case/shots/web/Button/disabled.png` or `cache hit`
+      - `case set` / `--reset`, `show`, `stop`
+      - capture: browser launch, page crash and recovery, `adb reverse`, device queue waits
+      - lifecycle: idle shutdown countdown, version restart, stale `server.json` cleanup
+      - client output: `client.log` and `client.action` are printed under the client's tag
+    - **Format:** `HH:MM:SS.mmm tag message`, coloured on a TTY. `--log json` writes NDJSON with the same fields. `--log-level error|warn|info|debug` (default `info`; `debug` adds RPC payloads and per-step timings).
+    - **Where:** stdout in the foreground. Detached (or auto-started), the same lines go to `.case/server.log`, capped at 5 MB with one rotation. `case logs [-f] [--json] [--since 5m] [--grep text]` reads it from any terminal.
+    - **Cost:** lines are buffered and written off the request path, never per frame, so logging never shows up in the budgets.
 
 ## Interface (JSON-RPC 2.0)
 
@@ -201,6 +220,8 @@ Every command takes `--json`, with stable shapes. The same binary is the server.
 case init                                          # config stub, .gitignore entry, provider stub
 case start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
            [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
+           [--log text|json] [--log-level info]
+case logs [-f] [--json] [--since 5m] [--grep text] # server log, from any terminal
 case stop        case status
 case ls [--props] [--target] [--grep <text>]       # find docs by id, prop name or description
 case config
