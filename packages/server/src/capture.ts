@@ -27,7 +27,7 @@ type Deps = { root: string; docs: Docs; web: Web; pool: Pool; native: Native; sh
 export type Job = { ref: Ref; name: string; width?: number; maxEdge: number };
 type Rendered = Result<ClientMethods["render"]>;
 
-const ALL: TargetName[] = ["web", "react-native", "ios", "android"];
+export const ALL: TargetName[] = ["web", "react-native", "ios", "android"];
 const MAX_EDGE = 1568;
 const SCALE = 2;
 export const PAD = 8;
@@ -58,7 +58,9 @@ export class Capture {
         const name = refName(ref);
         const job = { ref, name, maxEdge: q.maxEdge ?? MAX_EDGE, ...(q.width ? { width: q.width } : {}) };
         if (!this.#platforms(ref).includes(target))
-          return [done({ ref: name, target, status: "skip", reason: `no ${target} doc` })];
+          return [
+            done({ ref: name, target, status: "skip", reason: `no ${target} ${ref.variant ?? "doc"}` }),
+          ];
         const fresh = q.fresh !== false;
         if (target === "web") return [done(await this.#web(job, fresh))];
         const native = await this.d.native.shoot(job, target, fresh);
@@ -79,7 +81,7 @@ export class Capture {
   #platforms(ref: Ref): string[] {
     return this.d.docs
       .all()
-      .filter((e) => e.id === ref.id)
+      .filter((e) => e.id === ref.id && (!ref.variant || !e.data || ref.variant in e.data.variants))
       .flatMap((e) => e.platforms);
   }
 

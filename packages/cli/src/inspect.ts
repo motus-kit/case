@@ -25,6 +25,7 @@ export async function inspect(a: Args, io: Io): Promise<number> {
     io.out(`  and ${d.inherited.length} more from React, like ${d.inherited.slice(0, 3).join(" ")}`);
   const variants = Object.entries(d.variants).map(([name, props]) => `${name} ${object(props)}`);
   if (variants.length) io.out(`  variants: ${variants.join(" · ")}`);
+  if (d.parity) io.out(`  parity: ${d.parity.join("; ")}`);
   const ago = (time?: string) => (time ? ` (${span(Math.max(0, Date.now() - Date.parse(time)))} ago)` : "");
   const [shot, ...rest] = d.shots;
   if (shot)

@@ -1,5 +1,5 @@
 import { expect, setDefaultTimeout, test } from "bun:test";
-import { symlinkSync } from "node:fs";
+import { symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Json } from "@motus-kit/case";
 import { project } from "../../../scripts/tmp";
@@ -33,7 +33,7 @@ async function make(specs?: string[]) {
     docs.close();
     await inspect.close();
   };
-  return { inspect, close };
+  return { inspect, close, root, docs };
 }
 
 test("set takes what the types take, and says what they don't", async () => {
@@ -77,5 +77,25 @@ test("without a checker, the doc's own props are what is known", async () => {
     ["onPress", "object", "action"],
   ]);
   await inspect.check({ id: "Button" }, { anything: 1 });
+  await close();
+});
+
+test("a Swift doc brings its own types, and is compared with the web one", async () => {
+  const { inspect, close, root, docs } = await make();
+  writeFileSync(
+    join(root, "Button.doc.swift"),
+    `struct ButtonDoc: CaseDoc { struct Props: Codable { var title = "Save"; var count = 1 } }`,
+  );
+  await docs.scan();
+  const d = await inspect.get("Button", "ios");
+  expect(d.platforms.sort()).toEqual(["ios", "web"]);
+  expect(d.parity).toEqual(["ios count ↔ web n", "ios missing tone items any"]);
+  const check = (props: Record<string, Json>) =>
+    inspect.check({ id: "Button" }, props).then(
+      () => "ok",
+      (e: Error) => e.message,
+    );
+  expect(await check({ count: 2 })).toBe("ok");
+  expect(await check({ title: 4 })).toBe("title: expected string, got 4");
   await close();
 });

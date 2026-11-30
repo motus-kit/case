@@ -21,7 +21,7 @@
 - **View**: `casekit open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
 - **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
 
-Web (React) works today, and React Native works in a dev build on the iOS simulator. SwiftUI and Compose are planned. The packages aren't published yet, so case runs inside this workspace for now.
+Web (React) works today, and React Native and SwiftUI work on the iOS simulator. Compose is planned. The packages aren't published yet, so case runs inside this workspace for now.
 
 ## Screens
 
@@ -85,6 +85,36 @@ The server starts when a command needs it and stops when idle. `pnpm dev` in the
    ```
 
 A cold start mounts only the host. With a home screen under it, a component that throws takes the whole app down. A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart Metro. Each booted simulator with the route open gets its own shot.
+
+## SwiftUI
+
+`examples/swiftui` is a working setup. In short:
+
+1. Add this repository as a Swift package. Link `CaseKit` to the app target and add `CasePlugin` as its build tool plugin.
+2. Put a doc beside a view:
+
+   ```swift
+   // PillButton.doc.swift
+   import CaseKit
+   import SwiftUI
+
+   struct PillButtonDoc: CaseDoc {
+     struct Props: Codable {
+       var title = "Save"
+       var enabled = true
+     }
+
+     static let variants: [String: Props] = ["disabled": .init(enabled: false)]
+
+     func body(_ p: Props) -> some View {
+       PillButton(title: p.title).disabled(!p.enabled)
+     }
+   }
+   ```
+
+3. Show `CaseHost()` as the whole screen in a debug build, then run it in a simulator and `casekit shot --target ios --all`.
+
+Saved values in `Props` and `variants` show in the next shot with no rebuild. A change to the fields of `Props`, or to a component, is refused as `rebuild the app` until you do.
 
 ## Use it with an agent
 
