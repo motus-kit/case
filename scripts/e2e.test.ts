@@ -92,7 +92,7 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     for (let i = 0; i < 12; i++) {
       put(root, "Button.tsx", button(`rgb(${i * 20}, 0, 0)`));
       const s = await shot("Button");
-      expect([i, s.status]).toEqual([i, "shot"]);
+      expect([i, s.status, s.error?.message]).toEqual([i, "shot", undefined]);
     }
   });
 
@@ -122,6 +122,6 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     put(root, "case.provider.tsx", "const = ;");
     expect((await shot("Button")).error?.at).toBe("case.provider.tsx:1");
     put(root, "case.provider.tsx", provider);
-    expect((await shot("Button")).error).toBeUndefined();
+    expect((await shot("Button")).error?.message).toBeUndefined();
   });
 });
