@@ -19,7 +19,7 @@ export class Docs {
   readonly entries = new Map<string, DocEntry>();
   readonly swift: Swift;
   #eval: Evaluator;
-  /** What each Swift doc was read from. */
+  /** What each doc was read from. */
   #read = new Map<string, string>();
   #overrides = new Map<string, Record<string, Props>>();
 
@@ -53,10 +53,10 @@ export class Docs {
     await Promise.all([...new Set(files)].map((f) => this.refresh(f)));
   }
 
-  /** Swift docs reach the app from here, so a shot can't wait for the watcher. */
+  /** Reads docs saved since, for when the watcher may be late. */
   async fresh(id: string): Promise<void> {
     const changed = [...this.entries.values()].filter(
-      (e) => e.id === id && e.file.endsWith(".swift") && stamp(e.file) !== this.#read.get(e.file),
+      (e) => e.id === id && stamp(e.file) !== this.#read.get(e.file),
     );
     await this.refreshAll(changed.map((e) => e.file));
   }

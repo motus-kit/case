@@ -228,6 +228,8 @@ export class App {
     },
     "props.set": async ({ ref, props, reset }) => {
       const found = await this.#ref(refName(ref));
+      // Read after the set, an earlier save would drop it.
+      await this.docs.fresh(found.id);
       if (reset) this.docs.reset(found);
       if (props && !reset) await this.inspect.check(found, props);
       const now = reset ? {} : this.docs.set(found, props ?? {});

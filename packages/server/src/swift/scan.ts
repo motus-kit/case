@@ -244,8 +244,7 @@ class Scan {
       if (this.tokens[i]?.text === ",") i++;
       else if (this.tokens[i]?.text !== "]") fail(this.tokens[i], "expected , or ]");
     }
-    if (i + 1 !== f.to) fail(this.tokens[i + 1], "variants must be one literal");
-    return out;
+    return i + 1 === f.to ? out : fail(this.tokens[i + 1], "variants must be one literal");
   }
 
   #prop(f: Field): Prop {
@@ -254,7 +253,8 @@ class Scan {
     const text = f.from < f.to ? this.tokens.slice(f.from, f.to).map(source).join("") : undefined;
     return {
       name: f.name,
-      type: show({ ...type, optional: false }),
+      // An enum by its values: they are what `casekit set` takes.
+      type: accepts?.[0]?.startsWith('"') ? accepts.join(" | ") : show({ ...type, optional: false }),
       optional: type.optional,
       kind: "value",
       ...(accepts ? { accepts: type.optional ? [...accepts, "null"] : accepts } : {}),
