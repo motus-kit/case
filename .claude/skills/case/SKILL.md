@@ -1,0 +1,66 @@
+---
+name: case
+description: Render, screenshot and check UI components with the case CLI. Use when building, changing or reviewing a React component, when working in a *.doc.tsx file, or when you need to see what a component looks like.
+metadata:
+  managed-by: case
+---
+
+<!-- case:start (written by `case skill`; edits between these marks are replaced) -->
+# case
+
+case renders each component from a `*.doc.tsx` file and saves screenshots. Use it to look at your work.
+
+Run `case <command>` from the project. If it is not on the PATH use `pnpm exec case` or
+`npx --no-install case`; plain `npx case` can fetch an unrelated package. The server starts by itself.
+
+## Loop
+
+1. `case ls --grep Button` finds the doc. No doc: write one next to the component (below).
+2. Edit the component.
+3. `case shot Button` renders your latest edit. The line ends with the PNG path: open it and look.
+4. On `error`, fix what the message and `at file:line` say, then shoot again.
+5. Before finishing: `case shot --all`. It prints only what changed or failed, then a summary.
+
+## Commands
+
+| Command                                                          | Use                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------- |
+| `case ls [--props] [--grep text]`                                | docs, variants, slots, default props                    |
+| `case shot Button`, `case shot Button:danger`, `case shot --all` | screenshots                                             |
+| `case shot Button --width 390`                                   | at a narrow width                                       |
+| `case shot Button --fields path`                                 | only the PNG path                                       |
+| `case set Button title="Delete all" disabled=true`               | try props; `case set Button --reset` undoes it          |
+| `case open Button --no-launch`                                   | print the viewer URL for a person                       |
+| `case logs --level warn --since 5m`                              | what went wrong; `--req r42` for one request            |
+| `case status`, `case doctor`                                     | server state; missing browser (`case doctor --install`) |
+| `case init [--provider]`                                         | first-time setup                                        |
+
+`case help <command>` lists flags. Every command takes `--json`. Nothing prompts.
+
+## Output
+
+One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
+PNGs are at `.case/shots/<target>/<id>/<variant>.png`.
+Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render error, 5 not fresh (shoot again).
+
+`set` values last until `--reset` and change later shots, so reset when done.
+
+## Writing a doc
+
+```tsx
+// Button.doc.tsx, next to Button.tsx
+import { action, doc } from "@motus-kit/case";
+import { Button } from "./Button";
+
+export default doc(Button, {
+  props: { title: "Save", onPress: action("onPress") },
+  variants: { disabled: { disabled: true }, danger: { title: "Delete", tone: "danger" } },
+});
+```
+
+- Each variant overrides `props`. Cover the states that look different.
+- `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop.
+- `canvas: { width: 420 }` sets the width of the render.
+- Global styles and context providers go in `case.provider.tsx` (`case init --provider`).
+- Use fixed data: no clocks, random values or network.
+<!-- case:end -->

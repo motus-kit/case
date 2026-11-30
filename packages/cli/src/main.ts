@@ -25,6 +25,7 @@ const start: Spec = {
 
 const COMMANDS: Record<string, Command> = {
   init: { flags: { web: "bool", "react-native": "bool", provider: "bool" }, args: 0, load: server("init") },
+  skill: { flags: {}, args: 9, load: async () => (await import("./skill")).skill },
   start: { flags: start, args: 0, load: server("start") },
   stop: { flags: {}, args: 0, load: server("stop") },
   status: { flags: {}, args: 0, load: server("status") },

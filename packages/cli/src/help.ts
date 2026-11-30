@@ -1,6 +1,7 @@
 export const HELP = `case — component docs and screenshots for agents
 
 case init [--provider]               write case.config.tsx, .gitignore entry
+case skill [claude github opencode]  teach your agent case (adds or updates SKILL.md)
 case start [--detach]                start the server (other commands start it for you)
 case stop | status | config | doctor [--install]
 case ls [--props] [--target web] [--grep text]
@@ -24,5 +25,7 @@ export const MORE: Record<string, string> = {
   open: "--no-launch prints the url only\ncase open Button",
   build: "--out dir\ncase build --out dist",
   init: "--provider also writes case.provider.tsx\ncase init --provider",
+  skill:
+    "no names: every tool this repo uses, else claude\nwrites <.claude|.github|.opencode>/skills/case/SKILL.md\ncase skill claude",
   doctor: "--install downloads the pinned browser\ncase doctor --install",
 };
