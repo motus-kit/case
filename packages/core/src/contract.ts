@@ -20,6 +20,32 @@ export const RenderError = t.object({
   componentStack: t.opt(t.string),
 });
 
+export const PropInfo = t.object({
+  name: t.string,
+  type: t.string,
+  optional: t.bool,
+  kind: t.enum("value", "action", "slot"),
+  accepts: t.opt(t.array(t.string)),
+  /** Source text, from the component. */
+  default: t.opt(t.string),
+  /** What the doc gives it. */
+  value: t.opt(t.json),
+  description: t.opt(t.string),
+  deprecated: t.opt(t.string),
+});
+
+export const DocInterface = t.object({
+  id: t.string,
+  platforms: t.array(Target),
+  sources: t.array(t.string),
+  props: t.array(PropInfo),
+  inherited: t.opt(t.array(t.string)),
+  variants: t.record(Props),
+  width: t.opt(t.number),
+  shots: t.array(t.object({ ref: t.string, target: Target, path: t.string, time: t.opt(t.string) })),
+  error: t.opt(t.string),
+});
+
 export const DocInfo = t.object({
   id: t.string,
   path: t.string,
@@ -28,6 +54,7 @@ export const DocInfo = t.object({
   slots: t.opt(t.array(t.string)),
   width: t.opt(t.number),
   props: t.opt(Props),
+  types: t.opt(t.array(PropInfo)),
   variantProps: t.opt(t.record(Props)),
   overrides: t.opt(t.record(Props)),
   error: t.opt(t.string),
@@ -138,7 +165,11 @@ export const contract = {
     "server.status": fn({}, Status),
     "server.stop": fn({}, t.void),
     "config.get": fn({}, Config),
-    "docs.list": fn({ target: t.opt(Target), props: t.opt(t.bool), grep: t.opt(t.string) }, t.array(DocInfo)),
+    "docs.list": fn(
+      { target: t.opt(Target), props: t.opt(t.bool), types: t.opt(t.bool), grep: t.opt(t.string) },
+      t.array(DocInfo),
+    ),
+    "docs.inspect": fn({ id: t.string, platform: t.opt(Target) }, DocInterface),
     "docs.show": fn({ ref: DocRef, client: t.opt(t.string) }, t.void),
     "props.set": fn({ ref: DocRef, props: t.opt(Props), reset: t.opt(t.bool) }, Props),
     "shot.capture": fn(

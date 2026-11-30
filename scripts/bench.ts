@@ -57,6 +57,8 @@ add(
   250,
 );
 add("status, server running", await time(15, () => cli("status")), "ms", 40);
+add("inspect, first call", await time(1, () => cli("inspect", "B0")), "ms", 1500);
+add("inspect, warm", await time(15, () => cli("inspect", "B0")), "ms", 45);
 add("first shot (browser launch)", await time(1, () => cli("shot", "B0")), "ms", 1000);
 add("shot, cached", await time(15, () => cli("shot", "B0")), "ms", 40);
 add(

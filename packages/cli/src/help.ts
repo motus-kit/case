@@ -5,6 +5,7 @@ case skill [claude github opencode]  teach your agent case (adds or updates SKIL
 case start [--detach]                start the server (other commands start it for you)
 case stop | status | config | doctor [--install]
 case ls [--props] [--target web] [--grep text]
+case inspect <id>                    props, types, defaults, variants, files
 case show <id>[:variant]             show a doc in the open viewer
 case set <id>[:variant] key=value… | --reset
 case shot <id>[:variant]… | --all | -   screenshots into .case/shots
@@ -20,6 +21,7 @@ export const MORE: Record<string, string> = {
   start:
     "--detach --port n|auto --config path --out dir --pages k --idle-server 30m --idle-browser 5m\n--browser pinned|system|<path> --no-prewarm --log text|json --log-level info\ncase start --detach",
   ls: "--props --target t --grep text\ncase ls --grep onPress",
+  inspect: "--platform web|react-native|ios|android\ncase inspect Button",
   set: '--reset\ncase set Button title="Delete all" disabled=true',
   logs: "-f --since 5m --level warn --grep text --req r1 --limit n\ncase logs --req r42",
   open: "--no-launch prints the url only\ncase open Button",

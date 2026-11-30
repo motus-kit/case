@@ -1,0 +1,27 @@
+Plain.doc.tsx Plain.tsx:20 
+  {"name":"title","optional":false,"type":"null | string","kind":"value","accepts":["null","string"],"description":"Label text.\nSecond line."}
+  {"name":"size","optional":true,"type":"\"m\" | \"s\" | 4","kind":"value","accepts":["\"m\"","\"s\"","4"],"default":"\"m\"","deprecated":"Use density"}
+  {"name":"rows","optional":true,"type":"number","kind":"value","accepts":["number"],"default":"3"}
+  {"name":"icon","optional":true,"type":"ReactNode","kind":"slot"}
+  {"name":"children","optional":false,"type":"ReactNode","kind":"slot"}
+  {"name":"on","optional":true,"type":"true","kind":"value","accepts":["true"]}
+  {"name":"both","optional":true,"type":"number | string","kind":"value","accepts":["number","string"]}
+  {"name":"list","optional":true,"type":"readonly string[]","kind":"value","accepts":["array"]}
+  {"name":"nested","optional":true,"type":"{ a: number; }","kind":"value"}
+  {"name":"onPick","optional":true,"type":"(id: string) => void","kind":"action"}
+  {"name":"renderItem","optional":true,"type":"(n: number) => ReactNode","kind":"slot"}
+  {"name":"id","optional":false,"type":"string","kind":"value","accepts":["string"]}
+Memo.doc.tsx Memo.tsx:2 
+  {"name":"label","optional":false,"type":"string","kind":"value","accepts":["string"]}
+  {"name":"wide","optional":true,"type":"boolean","kind":"value","accepts":["boolean"],"default":"false"}
+Native.doc.tsx Native.tsx:2 
+  {"name":"type","optional":true,"type":"\"button\" | \"reset\" | \"submit\"","kind":"value","accepts":["\"button\"","\"reset\"","\"submit\""],"default":"\"button\""}
+  {"name":"tone","optional":true,"type":"\"a\" | \"b\"","kind":"value","accepts":["\"a\"","\"b\""],"default":"\"a\""}
+  inherits onClick true
+Old.doc.tsx Old.tsx:2 
+  {"name":"name","optional":false,"type":"string","kind":"value","accepts":["string"]}
+Inline.doc.tsx -:- 
+  {"name":"n","optional":true,"type":"number","kind":"value","accepts":["number"],"default":"1"}
+None.doc.tsx -:- 
+Gone.doc.tsx -:- the component's type could not be read
+Not.doc.tsx -:- no doc(Component) call to read

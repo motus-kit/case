@@ -1,4 +1,4 @@
-import type { Infer, Json, Shot } from "@motus-kit/case";
+import type { Infer, Json, PropInfo, Shot } from "@motus-kit/case";
 
 export type ShotData = Infer<typeof Shot>;
 
@@ -50,4 +50,19 @@ export function pick(item: object, fields: string): string {
       return typeof v === "string" ? v : (JSON.stringify(v) ?? "-");
     })
     .join(" ");
+}
+
+/** One line per prop, in columns: `tone?: "quiet" | "normal" = "normal"  Comment`. */
+export function propLines(props: Infer<typeof PropInfo>[]): string[] {
+  const rows = props.map((p) => {
+    const value = p.default ?? (p.value === undefined ? undefined : short(p.value));
+    const mark = p.kind === "value" ? (value ? `= ${value}` : "") : p.kind;
+    const old = p.deprecated === undefined ? "" : "@deprecated ";
+    const note = p.deprecated || p.description?.split("\n")[0] || "";
+    return [`${old}${p.name}${p.optional ? "?" : ""}: ${p.type}`, mark, note] as const;
+  });
+  // A long type shouldn't push every other row out.
+  const width = (i: 0 | 1) => Math.max(0, ...rows.map((r) => r[i].length).filter((n) => n <= 48));
+  const [a, b] = [width(0), width(1)];
+  return rows.map(([l, m, r]) => `  ${l.padEnd(a)} ${m.padEnd(b)}  ${r}`.trimEnd());
 }
