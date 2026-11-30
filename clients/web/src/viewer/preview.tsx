@@ -14,6 +14,8 @@ export function Preview(p: {
   variant: string;
   width?: number | undefined;
   onAction?(a: Called): void;
+  /** The component's width, the frame's, and whether it fills the frame. */
+  onSize?(width: number, frame: number, fills: boolean): void;
 }) {
   const { id, variant, width } = p;
   const { docs, manifest } = useStore();
@@ -25,13 +27,19 @@ export function Preview(p: {
   const mode = useShown();
   const onAction = useRef(p.onAction);
   onAction.current = p.onAction;
+  const onSize = useRef(p.onSize);
+  onSize.current = p.onSize;
   const overrides = docs?.find((d) => d.id === id)?.overrides?.[variant];
   const rev = manifest?.docs[id]?.rev;
 
   useEffect(() => {
     // Something that fills the frame (an overlay) has no size of its own, so the frame keeps its height.
-    const fit = (r: Done["rect"]) =>
+    const fit = (r: Done["rect"]) => {
       setHeight((h) => (r.y + r.height === h ? h : Math.max(48, Math.ceil(r.y + r.height + 16))));
+      const frame = ref.current?.clientWidth ?? 0;
+      // Before it has drawn, it has no size to go by.
+      if (r.width) onSize.current?.(r.width, frame, r.width >= frame - 40);
+    };
     const on = (e: MessageEvent<FromFrame>) => {
       if (!ref.current || e.source !== ref.current.contentWindow) return;
       const m = e.data;
