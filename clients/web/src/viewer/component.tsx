@@ -1,5 +1,5 @@
 // One component, as a design system page: playground, variants, screenshots, and a contents list.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Code } from "./code";
 import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
@@ -114,24 +114,33 @@ type Entry = { id: string; label: string; deep?: boolean };
 /** The page's parts. Links would change the route, so these scroll instead. */
 function Contents({ entries }: { entries: Entry[] }) {
   const [on, setOn] = useState(entries[0]?.id);
+  const picked = useRef<string>(undefined);
   const ids = entries.map((x) => x.id).join(" ");
   useEffect(() => {
-    const seen = new Map<string, boolean>();
     const order = ids.split(" ");
-    // The part nearest the top of the window, under the bar, is the one being read.
-    const o = new IntersectionObserver(
-      (es) => {
-        for (const e of es) seen.set(e.target.id, e.isIntersecting);
-        const first = order.find((id) => seen.get(id));
-        if (first) setOn(first);
-      },
-      { rootMargin: "-60px 0px -55% 0px" },
-    );
-    for (const id of order) {
-      const el = document.getElementById(id);
-      if (el) o.observe(el);
-    }
-    return () => o.disconnect();
+    // The last part whose top has passed under the bar. At the bottom, parts too short to
+    // get there are read too, so the last one on screen wins.
+    const pick = () => {
+      if (picked.current) return setOn(picked.current);
+      const tops = order.map((id) => [id, document.getElementById(id)?.getBoundingClientRect().top] as const);
+      const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+      const line = end ? innerHeight - 40 : 80;
+      const passed = tops.filter(([, top]) => top !== undefined && top <= line);
+      setOn(passed.at(-1)?.[0] ?? order[0]);
+    };
+    // A click holds its part until the reader scrolls themselves.
+    const free = () => {
+      picked.current = undefined;
+    };
+    pick();
+    addEventListener("scroll", pick, { capture: true, passive: true });
+    addEventListener("resize", pick);
+    for (const e of ["wheel", "touchstart", "keydown"]) addEventListener(e, free, { passive: true });
+    return () => {
+      removeEventListener("scroll", pick, { capture: true });
+      removeEventListener("resize", pick);
+      for (const e of ["wheel", "touchstart", "keydown"]) removeEventListener(e, free);
+    };
   }, [ids]);
   return (
     <aside className="toc" aria-label="On this page">
@@ -142,9 +151,11 @@ function Contents({ entries }: { entries: Entry[] }) {
           type="button"
           className={x.deep ? "deep" : undefined}
           aria-current={x.id === on || undefined}
-          onClick={() =>
-            document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
+          onClick={() => {
+            picked.current = x.id;
+            setOn(x.id);
+            document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
         >
           {x.label}
         </button>

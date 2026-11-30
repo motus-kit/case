@@ -87,8 +87,21 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
   ));
 }
 
+type Span = { n: number; frame: number };
+
+/**
+ * Columns a tile takes. A component that fills its tile may only be capped by it, so it gets
+ * two: if it still fills once the tile has grown, it takes any width and goes back to one.
+ */
+function span(was: Span | undefined, width: number, frame: number, fills: boolean): Span {
+  if (!fills) return { n: width > 540 ? 3 : width > 260 ? 2 : 1, frame };
+  if (!was) return { n: 2, frame };
+  return was.n === 2 && frame > was.frame + 40 ? { n: 1, frame } : was;
+}
+
 export function Index({ query }: { query: string }) {
   const { docs = [] } = useStore();
+  const [spans, setSpans] = useState<Record<string, Span>>({});
   const list = docs.filter((d) => `${d.id} ${d.path}`.toLowerCase().includes(query.toLowerCase()));
   if (!docs.length)
     return (
@@ -98,9 +111,9 @@ export function Index({ query }: { query: string }) {
     );
   if (!list.length) return <p className="pad">Nothing matches “{query}”.</p>;
   return (
-    <div className="grid">
+    <div className="grid tiles">
       {list.map((d) => (
-        <article key={d.path}>
+        <article key={d.path} className={`w${spans[d.id]?.n ?? 1}`}>
           <header>
             <h3>
               <a href={docHref(d.id)}>{d.id}</a>
@@ -110,7 +123,16 @@ export function Index({ query }: { query: string }) {
             {d.error ? (
               <p className="failed">{d.error.split("\n")[0]}</p>
             ) : d.platforms.includes("web") ? (
-              <Preview id={d.id} variant="default" />
+              <Preview
+                id={d.id}
+                variant="default"
+                onSize={(w, frame, fills) => {
+                  setSpans((s) => {
+                    const next = span(s[d.id], w, frame, fills);
+                    return s[d.id]?.n === next.n ? s : { ...s, [d.id]: next };
+                  });
+                }}
+              />
             ) : (
               <span className="muted">{d.platforms.join(", ")}</span>
             )}
