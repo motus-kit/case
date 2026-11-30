@@ -1,0 +1,116 @@
+<p align="center"><img src="docs/images/header.jpg" alt="case: the viewer's overview, a component page and case ls in a terminal" width="100%"></p>
+
+<p align="center">
+  <b>Component docs and screenshots, for agents and people.</b><br>
+  One small server and a CLI. Any component, in any state, as a PNG or a live page.
+</p>
+
+<p align="center">
+  <img alt="Bun 1.3" src="https://img.shields.io/badge/Bun-1.3-000?logo=bun">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-000?logo=react">
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-000?logo=typescript">
+  <img alt="No runtime dependencies" src="https://img.shields.io/badge/runtime%20deps-0-000">
+</p>
+
+---
+
+## What it does
+
+- **Shoot**: `case shot Button:danger` renders a component in a real browser and writes a PNG. A shot that hasn't changed isn't taken again.
+- **Inspect**: `case inspect Button` prints props, types, defaults, variants and files, read from your TypeScript.
+- **View**: `case open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
+- **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
+
+Web (React) works today. React Native, SwiftUI and Compose are planned. The packages aren't published yet, so case runs inside this workspace for now.
+
+## Screens
+
+|                                Light                                 |                                Dark                                |
+| :------------------------------------------------------------------: | :----------------------------------------------------------------: |
+|   <img src="docs/images/overview-light.png" alt="Overview, light">   |   <img src="docs/images/overview-dark.png" alt="Overview, dark">   |
+| <img src="docs/images/component-light.png" alt="Button page, light"> | <img src="docs/images/component-dark.png" alt="Button page, dark"> |
+
+<sub>Taken from <code>examples/web</code>. Run <code>pnpm readme</code> to take them again, the header too.</sub>
+
+## Start
+
+You need [Bun](https://bun.sh) (the version in `.bun-version`) and pnpm.
+
+```sh
+pnpm install
+cd examples/app
+pnpm case doctor --install   # once: downloads the browser case shoots with
+pnpm case ls                 # what there is
+pnpm case shot TaskRow:due   # a PNG in .case/shots
+pnpm case inspect TaskRow    # its props and types
+pnpm case open               # the viewer
+```
+
+`case` is a reserved word in bash and zsh, so it needs a prefix: `pnpm case`, not a bare `case` (a package script named `case` breaks too).
+
+The server starts when a command needs it and stops when idle. `pnpm dev` in the same folder runs the app itself.
+
+## Add case to a package
+
+1. In this workspace, add `@motus-kit/case`, `@motus-kit/case-cli` and `@motus-kit/case-web` as `workspace:*` dev dependencies. Copy [examples/app/package.json](examples/app/package.json) for the rest, then run `pnpm install`.
+2. Run `pnpm case init`. Add `--provider` if your components need a theme or context around them.
+3. Put a doc beside a component:
+
+   ```tsx
+   // src/Button.doc.tsx
+   import { action, doc } from "@motus-kit/case";
+   import { Button } from "./Button";
+
+   export default doc(Button, {
+     props: { title: "Save", onPress: action("onPress") },
+     variants: { disabled: { disabled: true } },
+   });
+   ```
+
+4. Run `pnpm case shot Button:disabled`.
+
+## Use it with an agent
+
+```sh
+pnpm case skill                    # for the tools this project already uses
+pnpm case skill claude opencode    # or name them: claude, github, opencode
+```
+
+This adds or updates `skills/case/SKILL.md` in each tool's folder.
+
+## Commands
+
+| Command                         | What it does                                   |
+| ------------------------------- | ---------------------------------------------- |
+| `case ls`                       | List docs and variants                         |
+| `case shot <id>[:variant]`      | Screenshot one, several, or `--all`            |
+| `case inspect <id>`             | Props, types, defaults, variants, files        |
+| `case open [<id>]`              | The viewer, in your browser                    |
+| `case show <id>` / `set <id> …` | Drive an open viewer: pick a doc, change props |
+| `case build`                    | A static copy of the viewer                    |
+| `case status` / `logs` / `stop` | The server                                     |
+
+`case help <command>` lists flags.
+
+## Repo
+
+| Path              | What it is                                                                        |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `packages/core`   | The doc API and the protocol, published later as `@motus-kit/case`                |
+| `packages/server` | Finds docs, builds them, drives the browser, caches shots                         |
+| `packages/cli`    | The `case` command and the agent skill                                            |
+| `clients/web`     | What renders a component, and the viewer                                          |
+| `examples`        | Projects using case, all built and shot by the tests ([more](examples/README.md)) |
+| `docs`            | [Plan](docs/plan.md), [progress](docs/progress.md), [benchmarks](docs/bench.md)   |
+
+Why it exists: [VISION.md](VISION.md).
+
+## Work on case
+
+```sh
+pnpm check         # lint, types and tests; prints failures only
+pnpm check --e2e   # the same, and fails if the browser isn't installed
+pnpm fix           # format
+pnpm test -u       # update goldens
+pnpm bench         # timings
+```
