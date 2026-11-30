@@ -5,7 +5,6 @@ button dark
 nav
   input search ""
   a Overview
-  a Compare
   a Screenshots
   h2 Components
   a Bad

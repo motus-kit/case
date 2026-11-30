@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { Preview } from "./preview";
 import { docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
 
-const TARGETS = ["web", "react-native", "ios", "android"] as const;
-
 /** A button that is busy until its work is done. */
 export function Wait({ label, run }: { label: string; run(): Promise<void> }) {
   const [busy, setBusy] = useState(false);
@@ -70,62 +68,6 @@ export function Index({ query }: { query: string }) {
         </article>
       ))}
     </div>
-  );
-}
-
-/** Every platform of one component, variant by variant. */
-export function Compare({ id }: { id?: string | undefined }) {
-  const { docs = [], shots } = useStore();
-  const picked = docs.filter((d) => d.id === (id ?? docs[0]?.id));
-  const name = picked[0]?.id;
-  const on = new Set(picked.flatMap((d) => d.platforms));
-  // Only the platforms this project has docs for.
-  const targets = TARGETS.filter((t) => docs.some((d) => d.platforms.includes(t)));
-  return (
-    <>
-      <header className="head">
-        <h1>Compare</h1>
-        <select
-          className="input"
-          aria-label="Component"
-          value={name ?? ""}
-          onChange={(e) => {
-            location.hash = `#/compare/${encodeURIComponent(e.target.value)}`;
-          }}
-        >
-          {[...new Set(docs.map((d) => d.id))].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-      </header>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Variant</th>
-              {targets.map((t) => (
-                <th key={t} scope="col">
-                  {t}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[...new Set(picked.flatMap((d) => d.variants))].map((v) => (
-              <tr key={v}>
-                <th scope="row">{v}</th>
-                {targets.map((t) => {
-                  const ref = v === "default" ? name : `${name}:${v}`;
-                  const s = shots.find((x) => x.target === t && x.ref === ref && x.path);
-                  const none = on.has(t) ? "No shot yet" : "No doc";
-                  return <td key={t}>{s ? <Picture shot={s} /> : <span className="muted">{none}</span>}</td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
   );
 }
 
