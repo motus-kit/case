@@ -23,14 +23,15 @@ export function ignored(config: Config, file: string): boolean {
   return parts.some((p) => config.ignore.includes(p));
 }
 
-// Swift and Kotlin docs arrive with their clients (phases 7 and 8).
+// Kotlin docs arrive with their client (phase 8).
 export const isDoc = (config: Config, file: string): boolean =>
-  config.match.test(file) && file.endsWith(".tsx");
+  config.match.test(file) && /\.(tsx|swift)$/.test(file);
 
 export const stem = (file: string): string => basename(file).replace(/\.doc\.[^.]+$/, "");
 
-/** The nearest package.json decides which React platforms a doc runs on. */
-export function platformsOf(file: string, root: string): Platform[] {
+/** For React, the nearest package.json decides. */
+export function platformsOf(file: string, root: string): (Platform | "ios")[] {
+  if (file.endsWith(".swift")) return ["ios"];
   for (let dir = dirname(file); dir.length >= root.length; dir = dirname(dir)) {
     const path = join(dir, "package.json");
     if (!existsSync(path)) continue;

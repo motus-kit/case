@@ -9,8 +9,10 @@ import {
   type Target,
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
+import { ALL } from "./capture";
 import type { Config } from "./config";
 import type { DocEntry, Docs, Ref } from "./docs";
+import { parity } from "./parity";
 import type { Prop } from "./props";
 import { Schema } from "./schema";
 import type { Found } from "./schema.worker";
@@ -31,10 +33,11 @@ export class Inspect {
   ) {}
 
   async get(id: string, platform?: Platform): Promise<Interface> {
-    const entries = this.docs.all().filter((e) => e.id === id);
+    const entries = this.#entries(id);
     const e = entries.find((x) => !platform || x.platforms.includes(platform));
     if (!e) throw new RpcError(Code.noDoc, `no ${platform} doc for ${id}`);
-    const found = await this.schema.one(e.file);
+    const found = await this.#found(e);
+    const parity = await this.#parity(entries);
     const { ok, error } = found;
     const { root } = this.config;
     const at = ok?.file ? [`${displayPath(root, ok.file)}:${ok.line}`] : [];
@@ -46,6 +49,7 @@ export class Inspect {
       props: propsOf(e, found),
       ...(ok?.inherited.length ? { inherited: ok.inherited } : {}),
       variants: e.data?.variants ?? {},
+      ...(parity.length ? { parity } : {}),
       ...(e.data?.width ? { width: e.data.width } : {}),
       shots: this.shots
         .list()
@@ -60,12 +64,12 @@ export class Inspect {
   async list(q: Query): Promise<Info[]> {
     if (!q.types && !q.grep) return this.docs.list(q);
     const entries = this.docs.all().filter((e) => !q.target || e.platforms.includes(q.target));
-    const found = await this.schema.get(entries.map((e) => e.file));
+    const found = await this.schema.get(entries.filter((e) => !e.file.endsWith(".swift")).map((e) => e.file));
     const grep = q.grep?.toLowerCase() ?? "";
     const infos = new Map(this.docs.list(q).map((d) => [d.path, d]));
     return entries.flatMap((e) => {
       const info = infos.get(displayPath(this.config.root, e.file));
-      const types = propsOf(e, found[e.file] ?? {});
+      const types = propsOf(e, known(e) ?? found[e.file] ?? {});
       const text = [e.id, ...types.flatMap((p) => [p.name, p.description ?? ""]), ...(e.data?.slots ?? [])];
       if (!info || !text.join("\n").toLowerCase().includes(grep)) return [];
       return [{ ...info, ...(q.types ? { types } : {}) }];
@@ -74,23 +78,57 @@ export class Inspect {
 
   /** Throws on a prop the component doesn't have, or a value it doesn't take. */
   async check(ref: Ref, props: Record<string, Json>): Promise<void> {
-    const entry = this.docs.all().find((e) => e.id === ref.id);
-    const { ok } = entry ? await this.schema.one(entry.file) : {};
-    // Types we can't read stop nobody.
-    if (!ok?.props.length) return;
+    const entries = this.#entries(ref.id);
+    const found = await Promise.all(entries.map((e) => this.#found(e)));
     for (const [name, value] of Object.entries(props)) {
-      const p = ok.props.find((x) => x.name === name);
-      if (!p && ok.inherited.includes(name)) continue;
-      const known = ok.props.map((x) => x.name).join(" ");
-      const text = p ? mismatch(p, value) : `no prop "${name}" in ${ref.id}; it has ${known}`;
+      const problems = found.map(({ ok }) => {
+        // Types we can't read stop nobody.
+        if (!ok?.props.length) return undefined;
+        const p = ok.props.find((x) => x.name === name);
+        if (!p && ok.inherited.includes(name)) return undefined;
+        const known = ok.props.map((x) => x.name).join(" ");
+        return p ? mismatch(p, value) : `no prop "${name}" in ${ref.id}; it has ${known}`;
+      });
+      // One platform may have a prop another lacks.
+      const text = problems.every(Boolean) && problems[0];
       if (text) throw new RpcError(Code.invalidParams, text);
     }
+  }
+
+  /** The web one first. */
+  #entries(id: string): DocEntry[] {
+    const rank = (e: DocEntry) => ALL.indexOf(e.platforms[0] ?? "web");
+    return this.docs
+      .all()
+      .filter((e) => e.id === id)
+      .sort((a, b) => rank(a) - rank(b));
+  }
+
+  async #found(e: DocEntry): Promise<Found> {
+    return known(e) ?? this.schema.one(e.file);
+  }
+
+  async #parity(entries: DocEntry[]): Promise<string[]> {
+    if (entries.length < 2) return [];
+    const sides = await Promise.all(
+      entries.map(async (e) => ({
+        name: e.platforms.join(" "),
+        props: propsOf(e, await this.#found(e)),
+        variants: Object.keys(e.data?.variants ?? {}),
+      })),
+    );
+    const [first, ...rest] = sides;
+    return first ? rest.flatMap((s) => parity(first, s)) : [];
   }
 
   close(): Promise<void> {
     return this.schema.close();
   }
 }
+
+/** Swift docs carry their types. */
+const known = (e: DocEntry): Found | undefined =>
+  e.types ? { ok: { props: e.types, inherited: [] } } : e.file.endsWith(".swift") ? {} : undefined;
 
 function mismatch(p: Prop, v: Json): string | undefined {
   const marker =

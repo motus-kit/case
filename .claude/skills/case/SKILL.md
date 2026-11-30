@@ -45,6 +45,8 @@ Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render 
 
 React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
 
+SwiftUI: `--target ios` needs the app running in a simulator on its `CaseHost` screen. New values in a `.doc.swift` need no rebuild. `rebuild the app` means it: build, install, launch, shoot again.
+
 `set` values last until `--reset` and change later shots, so reset when done.
 
 ## Writing a doc

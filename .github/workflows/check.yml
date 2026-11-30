@@ -27,6 +27,8 @@ jobs:
       # The server hides Chrome's stderr. A missing library or sandbox shows up here instead.
       - run: ~/.cache/case/browsers/*/*/chrome-headless-shell --dump-dom about:blank
       - run: pnpm check --e2e
+      - if: runner.os == 'macOS'
+        run: pnpm test:swift
       # One OS is enough to catch a regression, and the limits are loose.
       - if: runner.os == 'Linux'
         run: pnpm bench --ci
