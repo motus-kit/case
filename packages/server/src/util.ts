@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+
 export const hash = (data: string | Uint8Array): string =>
   new Bun.CryptoHasher("sha256").update(data).digest("hex");
 
@@ -22,3 +24,9 @@ export function single<T>(f: () => Promise<T>): () => Promise<T> {
     return queued;
   };
 }
+
+/** Changes when the file does; empty when it is gone. */
+export const stamp = (file: string): string => {
+  const s = statSync(file, { throwIfNoEntry: false });
+  return s ? `${s.mtimeMs} ${s.size}` : "";
+};

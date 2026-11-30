@@ -38,11 +38,12 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 
 - Viewer style: the user signed off on design 1, Grid (playground with code and props on top, variants under it, light/dark/system, light blue title name). Built in `33a43f7`.
 - Viewer tests (`scripts/viewer.test.ts`, pinned browser): DOM outlines as goldens for 8 pages, prop edits, modes, no sideways scroll at 390 and 1280. `pnpm bench` is in CI (Linux). Numbers per round: [bench.md](bench.md). What is left is marginal or needs a bigger change.
+- Phase 4, Inspect (TSX): the schema worker (`schema.ts`, `schema.worker.ts`, `checker.ts`, `props.ts`; tsgo, else `typescript`; cached in `.case/cache/schema.json`), `case inspect`, `ls --props/--grep`, `props.set` validation. Both compilers give the same golden. Exit checks: goldens of `examples/web` (`scripts/inspect.test.ts`), 25 ms warm, 108 ms first call (`pnpm bench`, macOS arm64).
 
 ## Next
 
-1. User reviews screenshots of the real viewer.
-2. Phase 4 (Inspect, TSX). Then stop: phase 5 is the user's review gate.
+1. **Stopped at phase 5**, the user's review gate. No native work before sign-off.
+2. User reviews screenshots of the real viewer.
 3. User decides on `status` speed (see Notes).
 
 ## Notes
@@ -65,3 +66,9 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Build source maps name files relative to the server's cwd.
 - Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), `.swift`/`.kt` docs ignored, static builds show raw viewer stacks.
 - Flake: e2e "a provider that throws or won't build … then recovers" can fail on a cold browser under heavy load (base 6/50, after viewer-stacks 5/50).
+- tsgo's `openFiles` overlays are never re-read from disk. `checker.ts` closes and reopens files on each refresh, or types go stale after a save.
+- An input saved in the same millisecond it is read is stamped "?" and never trusted, so its result isn't cached. The schema test sleeps 5 ms after a save: without it the `typescript` run failed once. That cause fits but was not proven; 6 of 6 runs passed since.
+- Inspect limits: union members are sorted, not in source order. A new file or ambient `.d.ts` that isn't a recorded input doesn't drop the cache. Only the root tsconfig and package.json are stamped. Arrays and objects are checked shallowly. `case set X title=4` is refused for a string prop (use `title='"4"'`). Parity needs a second platform. The worker in a `--compile` binary is untested.
+- `pnpm check --e2e` is 12.7 s, over the 10 s target, since the schema tests run two compilers.
+- React prebuild isn't done. Idle memory 138 MB (target 50) and doc save to preview 55-71 ms (target 20) still miss.
+- Fixed: `Browser.close` closed the debugging pipes, and Bun closed the same fd numbers again at GC, so a file or socket that had taken them was lost (24 of 96 in a test, 0 after). It may explain the `http.test.ts` and other flakes; that is not proven. Seen once in 20 suite runs before the fix: `refs: exact…` timed out at 5 s, cause unknown.

@@ -24,7 +24,11 @@ macOS arm64, 100-doc project, pinned browser, medians. Round 1 is the first benc
 | server memory after all this         | 263 MB       | 255 MB       |                        |
 | idle server memory                   | 137 MB       | 134 MB       | 50, **not met**        |
 | stop                                 | 88 ms        | 85 ms        |                        |
+| inspect, first call                  |              | 108 ms       | 1500                   |
+| inspect, warm                        |              | 25 ms        | 30                     |
 | `pnpm check --e2e`                   | 14.4 s       | 9.3 s        | 10 s                   |
+
+With inspect in (phase 4): server memory after all this 285 MB, `pnpm check --e2e` 12.7 s (**over 10**), doc save to preview 55 ms. The rest is within noise. The first call is on the bench's 100 small docs; on `examples/web`, in-process, it was 216 ms (tsgo) and 749 ms (`typescript`), measured by hand before the checker's refresh was rewritten.
 
 Differences of about 10% between rounds are noise. The real gains:
 

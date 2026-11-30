@@ -68,17 +68,10 @@ export class Docs {
       });
   }
 
-  list(q: { target?: Infer<typeof Target>; props?: boolean; grep?: string } = {}): Info[] {
-    const grep = q.grep?.toLowerCase();
+  list(q: { target?: Infer<typeof Target>; props?: boolean } = {}): Info[] {
     return this.all()
       .filter((e) => !q.target || e.platforms.includes(q.target))
-      .filter((e) => !grep || this.#text(e).includes(grep))
       .map((e) => this.#info(e, q.props ?? false));
-  }
-
-  #text(e: DocEntry): string {
-    const names = [...Object.keys(e.data?.props ?? {}), ...(e.data?.slots ?? [])];
-    return [e.id, ...names].join(" ").toLowerCase();
   }
 
   #info(e: DocEntry, full: boolean): Info {

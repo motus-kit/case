@@ -1,6 +1,6 @@
 import type { Json } from "@motus-kit/case";
 import { type Args, Usage } from "./args";
-import { short } from "./format";
+import { propLines, short } from "./format";
 import type { Io } from "./main";
 
 const isTarget = (s: string) => ["web", "react-native", "ios", "android"].includes(s);
@@ -17,13 +17,14 @@ export async function ls(a: Args, io: Io): Promise<number> {
   const docs = await io.client.call("docs.list", {
     ...(target ? { target: target as "web" } : {}),
     ...(a.props || a.json ? { props: true } : {}),
+    ...(a.props ? { types: true } : {}),
     ...(a.grep ? { grep: String(a.grep) } : {}),
   });
   if (io.data(docs, a)) return 0;
   for (const d of docs) {
     const slots = d.slots ? ` slots ${d.slots.join(" ")}` : "";
     io.out(`${d.id} ${d.platforms.join(" ")} variants ${d.variants.join(" ")}${slots}`);
-    for (const [k, v] of Object.entries(a.props ? (d.props ?? {}) : {})) io.out(`  ${k} = ${short(v)}`);
+    for (const line of propLines(d.types ?? [])) io.out(line);
     if (d.error) io.out(`error doc ${d.id} ${d.error.split("\n")[0]} at ${d.path}`);
   }
   return 0;

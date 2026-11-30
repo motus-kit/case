@@ -15,7 +15,7 @@ Run `case <command>` from the project. If it is not on the PATH use `pnpm exec c
 
 ## Loop
 
-1. `case ls --grep Button` finds the doc. No doc: write one next to the component (below).
+1. `case ls --grep Button` finds the doc, `case inspect Button` says what it takes. No doc: write one next to the component (below).
 2. Edit the component.
 3. `case shot Button` renders your latest edit. The line ends with the PNG path: open it and look.
 4. On `error`, fix what the message and `at file:line` say, then shoot again.
@@ -25,7 +25,8 @@ Run `case <command>` from the project. If it is not on the PATH use `pnpm exec c
 
 | Command                                                          | Use                                                     |
 | ---------------------------------------------------------------- | ------------------------------------------------------- |
-| `case ls [--props] [--grep text]`                                | docs, variants, slots, default props                    |
+| `case ls [--props] [--grep text]`                                | docs, variants, slots, props; grep reads prop names     |
+| `case inspect Button`                                            | props, types, defaults, variants, files, last shots     |
 | `case shot Button`, `case shot Button:danger`, `case shot --all` | screenshots                                             |
 | `case shot Button --width 390`                                   | at a narrow width                                       |
 | `case shot Button --fields path`                                 | only the PNG path                                       |

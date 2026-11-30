@@ -18,6 +18,7 @@ import { Capture, type Request } from "./capture";
 import type { Config } from "./config";
 import { isDoc } from "./discover";
 import { type DocEntry, Docs, refName } from "./docs";
+import { Inspect } from "./inspect";
 import type { Log } from "./log";
 import { type Client, Pool } from "./pool";
 import { type ShotData, Shots } from "./shots";
@@ -33,6 +34,7 @@ const ms = (since: number) => `${Math.round(performance.now() - since)}ms`;
 
 export class App {
   readonly docs: Docs;
+  readonly inspect: Inspect;
   readonly web: Web;
   readonly pool: Pool;
   readonly shots: Shots;
@@ -59,6 +61,7 @@ export class App {
     this.web = new Web(config);
     this.pool = new Pool(config, log);
     this.shots = new Shots(config.root, config.out);
+    this.inspect = new Inspect(config, this.docs, this.shots);
     const { docs, web, pool, shots } = this;
     this.#capture = new Capture({ root: config.root, docs, web, pool, shots, log });
   }
@@ -216,8 +219,9 @@ export class App {
     },
     "docs.list": async (q) => {
       await this.#scanned;
-      return this.docs.list(q);
+      return this.inspect.list(q);
     },
+    "docs.inspect": async ({ id, platform }) => this.inspect.get((await this.#ref(id)).id, platform),
     "docs.show": async ({ ref }) => {
       const found = await this.#ref(refName(ref));
       this.broadcast("viewer", (p) => p.notify("show", { ref: found }));
@@ -228,6 +232,7 @@ export class App {
     "props.set": async ({ ref, props, reset }) => {
       const found = await this.#ref(refName(ref));
       if (reset) this.docs.reset(found);
+      if (props && !reset) await this.inspect.check(found, props);
       const now = reset ? {} : this.docs.set(found, props ?? {});
       this.log.info(reset ? "reset" : "set", `${refName(found)}${reset ? "" : ` ${JSON.stringify(props)}`}`);
       this.broadcast("viewer", (p) => p.notify("props.changed", { ref: found, props: now }));
@@ -282,7 +287,7 @@ export class App {
     clearInterval(this.#poll);
     this.docs.close();
     this.shots.flush();
-    await this.pool.close();
+    await Promise.all([this.inspect.close(), this.pool.close()]);
     await this.log.flush();
   }
 }
