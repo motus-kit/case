@@ -68,7 +68,7 @@ try {
   await step("init", "npx", "casekit", "init");
   const out = await step("shot", "npx", "casekit", "shot", "Button:danger");
   const s = (performance.now() - start) / 1000;
-  if (!existsSync(join(app, ".case/shots/web/Button/danger.png"))) throw new Error(`no shot\n${out}`);
+  if (!existsSync(join(app, "src/__screenshots__/Button/web/danger.png"))) throw new Error(`no shot\n${out}`);
   console.log(`${s.toFixed(1)}s in all, limit ${LIMIT_S}s`);
   if (s > LIMIT_S) process.exitCode = 1;
   // Not timed: the rest of what a package could break.

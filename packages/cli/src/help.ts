@@ -8,7 +8,7 @@ casekit ls [--props] [--target web] [--grep text]
 casekit inspect <id>                    props, types, defaults, variants, files
 casekit show <id>[:variant]             show a doc in the open viewer
 casekit set <id>[:variant] key=value… | --reset
-casekit shot <id>[:variant]… | --all | -   screenshots into .case/shots
+casekit shot <id>[:variant]… | --all | -   screenshots into __screenshots__ by each doc
 casekit open [<id>]                     viewer in your browser
 casekit build [--out dist]              static viewer
 casekit logs [-f] [--since 5m] [--level warn] [--grep text] [--req r1]
@@ -26,7 +26,7 @@ export const MORE: Record<string, string> = {
   logs: "-f --since 5m --level warn --grep text --req r1 --limit n\ncasekit logs --req r42",
   open: "--no-launch prints the url only\ncasekit open Button",
   build: "--out dir\ncasekit build --out dist",
-  init: "--provider also writes case.provider.tsx\ncasekit init --provider",
+  init: "--provider puts a provider in case.config.tsx\ncasekit init --provider",
   skill:
     "no names: every tool this repo uses, else claude\nwrites <.claude|.github|.opencode>/skills/case/SKILL.md\ncasekit skill claude",
   doctor: "--install downloads the pinned browser\ncasekit doctor --install",

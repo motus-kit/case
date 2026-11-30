@@ -27,6 +27,7 @@ test("example swiftui reads", async () => {
   expect(docs.list().map((d) => [d.id, d.platforms, d.error])).toEqual([
     ["PillButton", ["ios"], undefined],
     ["Profile", ["ios"], undefined],
+    ["Spinner", ["ios"], undefined],
   ]);
   docs.close();
 });

@@ -141,3 +141,22 @@ input {
   color: var(--ink);
   box-shadow: 0 2px var(--ink);
 }
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.spinner span {
+  width: var(--size);
+  height: var(--size);
+  border: max(2px, calc(var(--size) / 10)) solid var(--line);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin var(--speed) linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
