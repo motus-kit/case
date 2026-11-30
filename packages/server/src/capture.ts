@@ -153,7 +153,7 @@ export class Capture {
         const want = this.d.web.manifest.rev;
         const r = await this.#render(page, job, overrides).catch((e: RpcError) => e);
         if (!(r instanceof Error) && (!fresh || r.rev === want)) {
-          if (r.error) return { error: await this.#explain(r.error) };
+          if (r.error) return { error: await this.explain(r.error) };
           const t2 = performance.now();
           const png = await this.#screenshot(page, job, r.rect);
           const timing = {
@@ -215,7 +215,7 @@ export class Capture {
     return this.d.pool.screenshot(page, { x, y, width, height, scale }, beyond);
   }
 
-  async #explain(e: RenderFail) {
+  async explain(e: RenderFail) {
     const read = async (f: string) => this.d.web.file(`${f}.map`)?.text();
     // Source maps name files relative to the cwd, which may not be the root. A leading "/" may be missing.
     const show = (s: string) => {

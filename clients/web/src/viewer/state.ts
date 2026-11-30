@@ -1,10 +1,11 @@
 // Everything the viewer knows: from the server over RPC, or from files in a static build.
-import type { DocInfo, Infer, Json, Manifest, Shot } from "@motus-kit/case";
+import type { DocInfo, Infer, Json, Manifest, RenderError, Shot } from "@motus-kit/case";
 import { useSyncExternalStore } from "react";
 import { connect, type Remote } from "../socket";
 
 export type Info = Infer<typeof DocInfo>;
 export type ShotData = Infer<typeof Shot>;
+type Thrown = Infer<typeof RenderError>;
 export type Props = Record<string, Json>;
 export type State = {
   docs?: Info[];
@@ -74,6 +75,10 @@ function applied(ref: { id: string; variant?: string | undefined }, props: Props
 export const shoot = (refs: string[]): void => {
   if (peer) guard(peer.call("shot.capture", refs.length ? { refs } : { refs, all: true }, 120_000));
 };
+
+/** With source positions, where a server can map them. */
+export const explain = async (error: Thrown): Promise<Thrown> =>
+  (await peer?.call("error.explain", { error }).catch(() => undefined)) ?? error;
 
 export function reportAction(id: string, name: string, args: Json[]): void {
   peer?.notify("client.action", { ref: { id }, name, args });

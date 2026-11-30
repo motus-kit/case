@@ -153,6 +153,8 @@ export const contract = {
       Batch,
     ),
     "shots.list": fn({}, t.array(Shot)),
+    /** Bundle positions in a client's error, as source positions. */
+    "error.explain": fn({ error: RenderError }, ErrorInfo),
     "logs.list": fn(
       {
         limit: t.opt(t.int),
