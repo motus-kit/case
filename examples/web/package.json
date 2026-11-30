@@ -3,9 +3,6 @@
   "private": true,
   "type": "module",
   "version": "0.0.0",
-  "scripts": {
-    "case": "case"
-  },
   "devDependencies": {
     "@motus-kit/case": "workspace:*",
     "@motus-kit/case-cli": "workspace:*",
