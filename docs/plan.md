@@ -251,6 +251,7 @@ Notes:
 Every command takes `--json`. The same binary is the server. Output rules: [Output](#output-agent-first).
 
 ```
+case skill [claude github opencode]                # adds or updates skills/case/SKILL.md in .claude, .github, .opencode
 case init [--web] [--react-native] [--provider]    # config stub, .gitignore entry, provider stub; never prompts
 case start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
            [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
@@ -301,7 +302,7 @@ An agent reads every byte case prints, and pays for it in tokens and in turns. T
 7. **Deterministic order:** id, then variant, then target. Two identical runs print identical text (except durations).
 8. **Idempotent and quiet.** Repeating a command is never an error: `start` on a running server prints `running`, `stop` on a stopped one prints `stopped` (exit 0). No banners on commands other than `start`, no tips, no update nags, no telemetry.
 9. **Short values.** Text output elides values over 80 chars with `…`. `--json` is always complete.
-10. **Help is short.** `case help` fits in 30 lines. `case help <cmd>` gives flags and one example. The release ships an `AGENTS.md` snippet with the five commands an agent needs.
+10. **Help is short.** `case help` fits in 30 lines. `case help <cmd>` gives flags and one example. `case skill` installs the agent skill, kept in `packages/cli/skills/case/SKILL.md`: one copy per tool the repo uses, text outside its marks kept.
 11. **Batches print what changed.** A batch prints only `shot`, `error` and `skip` lines, then one summary: `summary 3 shot 0 error 97 cached 1.2s r50`. Nothing changed across 100 docs is one line. `--verbose` lists every result.
 12. **Pick the fields.** `--fields path` (or `id,path,size`) prints just those, space separated, one result per line, for piping. It works in text and `--json`.
 13. **Results stream.** In text mode each line prints as its shot finishes, so an agent or a person sees the first result at first-shot latency, not batch latency. `--json` prints once at the end, as one document.
@@ -732,7 +733,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Per-platform binaries in CI.
   - npm publish (core + platform binaries + clients) with provenance.
   - SwiftPM tag, Maven Central.
-  - A `case` agent skill / `AGENTS.md` snippet, README quickstart per platform.
+  - README quickstart per platform. (The agent skill is done: `case skill`.)
 - **Exit check:**
   - A fresh project goes from install to its first web shot in < 60 s, with no Bun installed.
 
