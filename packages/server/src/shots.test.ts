@@ -21,3 +21,14 @@ test("two refs never share a file, and none leaves the folder", () => {
   expect(refs.map(save)).toEqual(paths);
   shots.flush();
 });
+
+test("a shot sits next to its doc", () => {
+  const root = project();
+  const shots = new Shots(root, `${root}/.case`, (id, target) =>
+    id === "A" && target === "ios" ? `${root}/src/ui` : undefined,
+  );
+  expect(relative(root, shots.file("ios-12345678", "A:big", "ios"))).toBe(
+    "src/ui/__screenshots__/A/ios-12345678/big.png",
+  );
+  expect(relative(root, shots.file("web", "B"))).toBe(".case/shots/web/B/default.png");
+});

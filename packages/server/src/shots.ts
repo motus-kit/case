@@ -1,4 +1,4 @@
-// The last shot per target and ref, on disk.
+// The last shot per target and ref, on disk: next to its doc, under __screenshots__.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
@@ -17,9 +17,11 @@ export class Shots {
   #file: string;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
+  /** `dirOf` finds the folder of a ref's doc, so its shots sit next to it. */
   constructor(
     private readonly root: string,
     private readonly out: string,
+    private readonly dirOf: (id: string, target: string) => string | undefined = () => undefined,
   ) {
     this.#file = join(out, "shots/index.json");
     try {
@@ -42,11 +44,13 @@ export class Shots {
     return list.check(shots, "") ? [] : shots;
   }
 
-  file(folder: string, ref: string): string {
+  file(folder: string, ref: string, target = folder): string {
     const [id = "", variant = "default"] = ref.split(":");
     const safe = (s: string) => s.replace(/[^\w.-]+|^\.+/g, "_");
-    const dir = join(this.out, "shots", folder);
-    const plain = join(dir, safe(id), safe(variant));
+    const near = this.dirOf(id, target);
+    const plain = near
+      ? join(near, "__screenshots__", safe(id), folder, safe(variant))
+      : join(this.out, "shots", folder, safe(id), safe(variant));
     // "a b" and "a_b" make the same name, and macOS ignores case: the later one gets a suffix.
     const path = relative(this.root, `${plain}.png`).toLowerCase();
     const taken = [...this.#entries].some(

@@ -1,7 +1,7 @@
 a case
-button system
-button light
-button dark
+button System
+button Light
+button Dark
 nav
   input search ""
   a Overview

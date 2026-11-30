@@ -66,6 +66,10 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 10 exit check, macOS arm64, Node 26 with no Bun on PATH, empty HOME and caches, packages from a registry on this machine: 6 of 6 runs in 30.5-38.0 s (limit 60).
 - Phase 10 Maven (`feat/phase-10-maven`): `publish` writes both Kotlin modules to `clients/kotlin/build/maven`, with sources, javadoc and a POM; signed when `signingKey` is set. Runs in `pnpm test:kotlin`. Not run locally: iCloud evicted the Android SDK here, so CI is the check.
 
+- Viewer polish (`feat/viewer-polish`, user notes 2026-11-30): component page as a design system page (sections with rules, cards, right "On this page" list with scroll spy, at 1180 px and up); icon pickers for mode and playground width (Lucide icons vendored in `clients/web/src/viewer/icons.tsx`, no new deps); the playground code keeps its tallest height at a given width, so a reflow doesn't move the page; logo and icons from `scripts/logo.ts` (`assets/brand`, viewer favicon, Expo and Compose launcher icons; SwiftUI has no asset catalog yet). Spinner docs in the web, SwiftUI and Compose examples.
+- Screenshots sit next to their doc: `<doc folder>/__screenshots__/<id>/<target>/<variant>.png`; `.case/shots` only when no doc is found. Served as `/shots/<path from root>`; the watcher and discovery skip `__screenshots__`.
+- Provider: `web.provider` may be a component written in `case.config.tsx` (user's call; `init --provider` writes that). A path still works. The server bundles the config with packages and styles stubbed, but the config's own local imports run there.
+
 ## Next
 
 1. User's call (2026-11-30): MIT, repo stays private, npm only. Once the user has the `@motus-kit` scope and the `NPM_TOKEN` secret: run `release` with `publish` ticked, then tag `v0.1.0`. No provenance while private. Maven Central (namespace, domain proof, signing key) and a public SwiftPM package wait.
@@ -107,4 +111,5 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Bun: `new Response(stream).bytes()` and `readableStreamToBytes` gave an ArrayBuffer for long streams. Use `arrayBuffer()`.
 - The Android toolchain used here is `.android-sdk/` (gitignored, 5.9 GB; `. .android-sdk/env.sh`). Deleting the folder removes it, apart from what adb and the emulator wrote in `~/.android`.
 - This machine: `~/Documents` is in iCloud Drive and the disk is 97% full, so macOS evicted files in `node_modules` (`ls -lO` shows `dataless`). `tsgo` then failed to start (ENOEXEC) and the type, schema and inspect tests failed. `brctl download <file>` restored them.
+- Once seen: `casekit stop` said "stopped" while the old server hung in `App.close()` after closing its browser, with two viewers connected; it needed `kill -9`. A fresh server stopped in 0.3 s. Cause unknown; `stop` doesn't report a server that outlives its 5 s wait.
 - Release: Bun's own ad hoc signature on a compiled macOS binary fails `codesign -v` (it still ran), so `binary()` signs again. darwin-x64 and linux-arm64 binaries are built but were never run. Binaries aren't notarized (npm installs aren't quarantined). musl (Alpine) has no build. `@motus-kit/case-react-native` was packed but not installed into an app.
