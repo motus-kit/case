@@ -7,7 +7,7 @@ export class Usage extends Error {
   }
 }
 
-export type Kind = "bool" | "string" | "number";
+type Kind = "bool" | "string" | "number";
 export type Spec = Record<string, Kind>;
 export type Args = { _: string[]; [flag: string]: unknown };
 
@@ -20,8 +20,10 @@ export function parseArgs(argv: string[], spec: Spec): Args {
       out._.push(...argv.slice(i + 1));
       break;
     }
-    if (arg === "-f" && spec.follow) out.follow = true;
-    if (arg === "-f" && spec.follow) continue;
+    if (arg === "-f" && spec.follow) {
+      out.follow = true;
+      continue;
+    }
     if (!arg.startsWith("--")) {
       out._.push(arg);
       continue;

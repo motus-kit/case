@@ -3,7 +3,7 @@ import type { Json } from "@motus-kit/case";
 import { useState } from "react";
 import type { Props } from "./state";
 
-export type Attr = { name: string; value?: string };
+type Attr = { name: string; value?: string };
 
 function value(v: Json): string | undefined {
   if (v === true) return undefined;

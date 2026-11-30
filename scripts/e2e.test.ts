@@ -47,6 +47,12 @@ test("static build: every page is a file", async () => {
   expect(existsSync(join(root, "out", m.docs.Button.js))).toBe(true);
 });
 
+test("a malformed url is refused", async () => {
+  const run = await serve(await loadConfig(make()), new Log());
+  expect((await fetch(`${run.app.url}/%`)).status).toBe(400);
+  await run.stop();
+});
+
 test("a save no watcher reports still reaches an open viewer", async () => {
   const root = make();
   // Outside the project, so no watcher sees it.

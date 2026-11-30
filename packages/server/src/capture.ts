@@ -1,5 +1,16 @@
 import { relative, resolve } from "node:path";
-import { Code, type Infer, type Json, RpcError, type ServerMethods, type Target } from "@motus-kit/case";
+import {
+  type ClientMethods,
+  Code,
+  type contract,
+  type Infer,
+  type Json,
+  type Params,
+  type RenderError,
+  type Result,
+  RpcError,
+  type Target,
+} from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import { type Docs, type Ref, refName } from "./docs";
 import { mapStack, userFrame } from "./frames";
@@ -10,29 +21,18 @@ import { hash } from "./util";
 import type { Web } from "./web";
 
 type TargetName = Infer<typeof Target>;
-export type Request = {
-  refs: string[];
-  all?: boolean;
-  targets?: string[];
-  width?: number;
-  maxEdge?: number;
-  fresh?: boolean;
-};
-type Batch = { req: string; ms: number; shots: ShotData[] };
+type Method = (typeof contract.server)["shot.capture"];
 type Deps = { root: string; docs: Docs; web: Web; pool: Pool; shots: Shots; log: Log };
 type Job = { ref: Ref; name: string; width?: number; maxEdge: number };
-type Rendered = { rect: Rect; rev: string; settle: number; error?: RenderFail };
-type Rect = { x: number; y: number; width: number; height: number };
-type RenderFail = { message: string; stack?: string; componentStack?: string };
+type Rendered = Result<ClientMethods["render"]>;
 
 const ALL: TargetName[] = ["web", "react-native", "ios", "android"];
 const MAX_EDGE = 1568;
 const SCALE = 2;
 const PAD = 8;
 const RENDER_MS = 5000;
-export type Method = keyof ServerMethods;
 
-export function targetsOf(names: string[] | undefined): TargetName[] {
+function targetsOf(names: string[] | undefined): TargetName[] {
   if (!names?.length) return ["web"];
   if (names.includes("all")) return ALL;
   const bad = names.find((n) => !ALL.includes(n as TargetName));
@@ -43,7 +43,7 @@ export function targetsOf(names: string[] | undefined): TargetName[] {
 export class Capture {
   constructor(private readonly d: Deps) {}
 
-  async run(q: Request, req: string, onShot: (s: ShotData) => void): Promise<Batch> {
+  async run(q: Params<Method>, req: string, onShot: (s: ShotData) => void): Promise<Result<Method>> {
     const start = performance.now();
     const refs = q.all ? this.d.docs.everyRef() : q.refs.flatMap((r) => this.d.docs.resolve(r));
     const targets = targetsOf(q.targets);
@@ -102,19 +102,11 @@ export class Capture {
       return { ...base, status: "error", error: { ...error, ...(at ? { at } : {}) } };
     }
     const overrides = docs.overrides(job.ref);
-    const key = hash(
-      JSON.stringify([
-        job.name,
-        entry.rev,
-        overrides ?? null,
-        job.width ?? 0,
-        job.maxEdge,
-        this.d.pool.state,
-      ]),
-    );
+    const inputs = [job.name, entry.rev, overrides ?? null, job.width ?? 0, job.maxEdge];
+    const key = () => hash(JSON.stringify([...inputs, this.d.pool.state]));
     const last = shots.get("web", job.name);
     const ms = () => Math.round(performance.now() - start);
-    if (last?.key === key) return { ...strip(last), status: "cached", ms: ms() };
+    if (last?.key === key()) return { ...strip(last), status: "cached", ms: ms() };
     try {
       const r = await this.#shoot(job, overrides, fresh);
       if ("error" in r) return { ...base, status: "error", ms: ms(), error: r.error };
@@ -134,9 +126,7 @@ export class Capture {
         timing: r.timing,
       };
       // The browser's name is part of the key and known only once it runs.
-      const after = [job.name, entry.rev, overrides ?? null, job.width ?? 0, job.maxEdge, this.d.pool.state];
-      const unchanged = shot.status === "same" ? undefined : { file, data: r.png };
-      shots.save(shot, hash(JSON.stringify(after)), unchanged);
+      shots.save(shot, key(), shot.status === "same" ? undefined : { file, data: r.png });
       return shot;
     } catch (e) {
       const code = e instanceof RpcError ? e.code : Code.capture;
@@ -203,7 +193,7 @@ export class Capture {
     );
   }
 
-  #screenshot(page: Page, job: Job, r: Rect): Promise<Uint8Array> {
+  #screenshot(page: Page, job: Job, r: Rendered["rect"]): Promise<Uint8Array> {
     if (!r.width || !r.height)
       throw new RpcError(Code.capture, "rendered nothing: the component has no size");
     const x = Math.max(0, r.x - PAD);
@@ -215,7 +205,7 @@ export class Capture {
     return this.d.pool.screenshot(page, { x, y, width, height, scale }, beyond);
   }
 
-  async explain(e: RenderFail) {
+  async explain(e: Infer<typeof RenderError>) {
     const read = async (f: string) => this.d.web.file(`${f}.map`)?.text();
     // Source maps name files relative to the cwd, which may not be the root. A leading "/" may be missing.
     const show = (s: string) => {

@@ -7,7 +7,7 @@ const ROOT = join(import.meta.dir, "..");
 // Workers are loaded by path, so each is an entry point of its own.
 const ENTRIES = ["cli/src/main.ts", "server/src/eval.worker.ts", "server/src/schema.worker.ts"];
 
-/** Embedded files keep their path from the root: evaluate.ts and schema.ts count on that. */
+/** Embedded files keep their path from the root: workerPath in server/src/util.ts counts on that. */
 export async function binary(outfile: string): Promise<string> {
   const p = Bun.spawn(
     [

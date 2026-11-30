@@ -12,7 +12,8 @@ import { displayPath } from "./bundle";
 import type { Config } from "./config";
 import type { DocEntry, Docs, Ref } from "./docs";
 import type { Prop } from "./props";
-import { type Found, Schema } from "./schema";
+import { Schema } from "./schema";
+import type { Found } from "./schema.worker";
 import type { Shots } from "./shots";
 
 type Info = Infer<typeof DocInfo>;

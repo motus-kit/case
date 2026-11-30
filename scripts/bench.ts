@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { $ } from "bun";
 import { Browser } from "../packages/server/src/browser";
 import { findBrowser } from "../packages/server/src/install";
+import { DRAWN, evaluate } from "./page";
 import { project, put } from "./tmp";
 
 const slack = process.argv.includes("--ci") ? 3 : 1;
@@ -84,22 +85,15 @@ add(`${DOCS} shots, cached`, await time(5, () => cli("shot", "--all")), "ms", 10
 const { pid, url } = (await cli("status", "--json")).json() as { pid: number; url: string };
 const browser = new Browser(found, join(root, "profile"));
 const { session } = await browser.open(url);
-const evaluate = async (expression: string) => {
-  const r = await browser.send(
-    "Runtime.evaluate",
-    { expression, returnByValue: true, awaitPromise: true },
-    session,
-  );
-  return (r.result as { value?: unknown }).value;
-};
+const run = (expression: string) => evaluate(browser, session, expression);
 const FRAME = `document.querySelector("iframe").contentDocument.body.innerText`;
 // Polls inside the page, so the wait itself costs a few ms at most.
 async function until(what: string): Promise<void> {
   const f = `if (${what}) return done(1)`;
-  const ok = await evaluate(`new Promise((done) => { const end = Date.now() + 10000;
+  const ok = await run(`new Promise((done) => { const end = Date.now() + 10000;
     const f = () => { try { ${f} } catch {} if (Date.now() > end) done(0); else setTimeout(f, 2) }; f() })`);
   if (ok) return;
-  const text = await evaluate(FRAME).catch(() => "");
+  const text = await run(FRAME).catch(() => "");
   const logs = await cli("logs", "--limit", "20").text();
   throw new Error(`never: ${what}\nframe: ${text}\n${logs}`);
 }
@@ -117,18 +111,7 @@ add(
   "ms",
   500,
 );
-add(
-  "viewer: index, every preview in view",
-  await time(5, () =>
-    load(
-      "#/",
-      `(f => f.length && f.every((x) => !x.matches("[data-wait]")))(
-    [...document.querySelectorAll("iframe")].filter((x) => x.getBoundingClientRect().top < innerHeight))`,
-    ),
-  ),
-  "ms",
-  600,
-);
+add("viewer: index, every preview in view", await time(5, () => load("#/", DRAWN)), "ms", 600);
 add(
   "viewer: component page",
   await time(5, () =>
@@ -140,7 +123,7 @@ add(
 add(
   "viewer: to the next component",
   await time(9, async (i) => {
-    await evaluate(`location.hash = "#/c/B${i + 2}"`);
+    await run(`location.hash = "#/c/B${i + 2}"`);
     await until(`document.querySelector("iframe:not([data-wait])") && ${FRAME} === "${i + 2}"`);
   }),
   "ms",
@@ -149,7 +132,7 @@ add(
 add(
   "viewer: prop edit to preview",
   await time(9, async (i) => {
-    await evaluate(`document.querySelector("[aria-label=title]").focus(), document.activeElement.select()`);
+    await run(`document.querySelector("[aria-label=title]").focus(), document.activeElement.select()`);
     await browser.send("Input.insertText", { text: `t${i}` }, session);
     await until(`${FRAME} === "t${i}"`);
   }),
@@ -175,21 +158,13 @@ for (const m of html.matchAll(/(?:src|href)="\.\/([^"]+\.(js|css))"/g))
 await browser.close();
 
 await Bun.sleep(500);
-const rss = Number((await $`ps -o rss= -p ${pid}`.text()).trim()) / 1024;
-add("server memory after all this", rss, "MB", 300);
+const memory = async (pid: number) => Number((await $`ps -o rss= -p ${pid}`.text()).trim()) / 1024;
+add("server memory after all this", await memory(pid), "MB", 300);
 add("stop", await time(1, () => cli("stop")), "ms", 500);
-add(
-  "idle server memory",
-  await (async () => {
-    const { pid } = (await cli("status", "--json")).json() as { pid: number };
-    await Bun.sleep(500);
-    const kb = Number((await $`ps -o rss= -p ${pid}`.text()).trim());
-    await cli("stop");
-    return kb / 1024;
-  })(),
-  "MB",
-  160,
-);
+const idle = (await cli("status", "--json")).json() as { pid: number };
+await Bun.sleep(500);
+add("idle server memory", await memory(idle.pid), "MB", 160);
+await cli("stop");
 rmSync(root, { recursive: true, force: true });
 
 let over = 0;

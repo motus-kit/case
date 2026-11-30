@@ -108,7 +108,7 @@ export function run(code: string, scope: Scope): Record<string, unknown> {
 }
 
 /** Callable, self-returning stand-in for anything a doc imports but the server must not load. */
-export function stub(name: string): unknown {
+function stub(name: string): unknown {
   const p: unknown = new Proxy(() => p, {
     get(_, k) {
       if (k === "then") return undefined;

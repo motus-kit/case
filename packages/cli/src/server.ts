@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "@motus-kit/case";
-import type { Args } from "./args";
+import { type Args, Usage } from "./args";
 import { launch, readState, running, stop as stopServer } from "./client";
 import { span } from "./format";
 import type { Io } from "./main";
@@ -28,7 +28,6 @@ export async function start(a: Args, io: Io): Promise<number> {
     return 0;
   }
   const server = await import("@motus-kit/case-server");
-  const num = (v: unknown) => (v === undefined ? {} : { pages: Number(v) });
   const port = a.port === undefined ? {} : { port: a.port === "auto" ? ("auto" as const) : Number(a.port) };
   const ran = await server.start({
     cwd: io.client.root,
@@ -38,7 +37,7 @@ export async function start(a: Args, io: Io): Promise<number> {
     ...(a.quiet ? {} : { print: io.out }),
     flags: {
       ...port,
-      ...num(a.pages),
+      ...(a.pages === undefined ? {} : { pages: Number(a.pages) }),
       ...(a.out ? { out: String(a.out) } : {}),
       ...(a.browser ? { browser: String(a.browser) } : {}),
       ...(a["idle-server"] ? { idleServer: String(a["idle-server"]) } : {}),
@@ -68,6 +67,7 @@ export async function config(a: Args, io: Io): Promise<number> {
 
 export async function logs(a: Args, io: Io): Promise<number> {
   const m = /^(\d+)(s|m|h)$/.exec(String(a.since ?? ""));
+  if (a.since && !m) throw new Usage(`--since takes 30s, 5m or 1h, got "${a.since}"`);
   const unit = { s: 1000, m: 60_000, h: 3_600_000 }[(m?.[2] ?? "s") as "s" | "m" | "h"];
   let since = m ? Date.now() - Number(m[1]) * unit : undefined;
   const { formatLine } = await import("@motus-kit/case-server/log");
