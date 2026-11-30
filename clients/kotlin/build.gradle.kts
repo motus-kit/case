@@ -6,5 +6,28 @@ plugins {
 
 subprojects {
   group = "com.motus-kit"
-  version = "0.0.0"
+  // The same as VERSION in packages/core.
+  version = "0.1.0"
+
+  // ./gradlew publish fills build/maven, which is what Maven Central takes as a zip. Signed when a key is given.
+  // Modules apply signing after maven-publish, so both are there.
+  plugins.withId("signing") {
+    configure<PublishingExtension> {
+      repositories { maven(rootDir.resolve("build/maven")) }
+      publications.withType<MavenPublication>().configureEach {
+        pom {
+          name = project.name
+          description = "case: component docs and screenshots, for agents and people"
+          url = "https://github.com/motus-kit/case"
+          scm { url = "https://github.com/motus-kit/case" }
+        }
+      }
+    }
+    configure<SigningExtension> {
+      val key = providers.gradleProperty("signingKey").orNull
+      isRequired = key != null
+      if (key != null) useInMemoryPgpKeys(key, providers.gradleProperty("signingPassword").orNull)
+      sign(extensions.getByType<PublishingExtension>().publications)
+    }
+  }
 }
