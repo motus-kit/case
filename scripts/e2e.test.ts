@@ -46,6 +46,24 @@ test("static build: every page is a file", async () => {
   expect(existsSync(join(root, "out", m.docs.Button.js))).toBe(true);
 });
 
+test("a save no watcher reports still reaches an open viewer", async () => {
+  const root = make();
+  // Outside the project, so no watcher sees it.
+  const shared = project({ "label.ts": `export const label = "one";` });
+  const doc = `import { label } from "${shared}/label"; import { doc } from "@motus-kit/case";
+    export default doc(() => label, {});`;
+  put(root, "Label.doc.tsx", doc);
+  const run = await serve(await loadConfig(root), new Log());
+  await run.app.start();
+  run.app.conns.add({ info: { id: "v", target: "web", rev: "0", role: "viewer" } });
+  const rev = () => run.app.web.manifest.docs.Label?.rev;
+  const before = rev();
+  put(shared, "label.ts", `export const label = "two";`);
+  while (rev() === before) await Bun.sleep(20);
+  await run.stop();
+  expect(before).toBeDefined();
+});
+
 test.skipIf(process.env.REQUIRE_BROWSER !== "1")("the pinned browser is installed", () => {
   expect(findBrowser("pinned")).toBeDefined();
 });
