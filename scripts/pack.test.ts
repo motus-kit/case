@@ -20,6 +20,7 @@ test("a published package.json points at built files and real versions", () => {
   });
   expect(p).toMatchObject({
     version: VERSION,
+    license: "MIT",
     exports: { "./viewer": { types: "./dist/viewer/main.d.ts", default: "./dist/viewer/main.js" } },
     dependencies: { "@motus-kit/case": VERSION },
   });
