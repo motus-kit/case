@@ -72,7 +72,7 @@ function Variant({ doc, variant }: { doc: Info; variant: string }) {
 export function Component({ id, variant = "default" }: { id: string; variant?: string | undefined }) {
   const { docs, manifest, shots } = useStore();
   const doc = docs?.find((d) => d.id === id);
-  if (!doc || !doc.variants.includes(variant))
+  if (!doc?.variants.includes(variant))
     return (
       <p className="pad" role="alert">
         {doc ? `${id} has no variant ${variant}.` : `No doc named ${id}.`}{" "}
@@ -88,12 +88,6 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
         <h1 className="name">{id}</h1>
         <p>
           {doc.path} · {doc.platforms.join(", ")}
-          {doc.platforms.length > 1 && (
-            <>
-              {" · "}
-              <a href={`#/compare/${encodeURIComponent(id)}`}>Compare</a>
-            </>
-          )}
         </p>
       </header>
       {error ? (

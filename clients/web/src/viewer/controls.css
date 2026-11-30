@@ -1,4 +1,4 @@
-/* Form controls, the props list, tables, and small screens. */
+/* Form controls, the props list, and small screens. */
 .input,
 .button {
   height: 34px;
@@ -83,29 +83,6 @@
 .field code {
   color: var(--muted);
   overflow-wrap: anywhere;
-}
-
-.scroll {
-  overflow-x: auto;
-}
-table {
-  width: 100%;
-  min-width: 820px;
-  border-collapse: collapse;
-}
-th,
-td {
-  padding: 16px var(--pad);
-  border-bottom: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  text-align: left;
-}
-th {
-  font-weight: 500;
-}
-td img {
-  max-width: 100%;
-  height: auto;
 }
 
 @media (max-width: 760px) {

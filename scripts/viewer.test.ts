@@ -110,7 +110,6 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     ["throws", "#/c/Throws"],
     ["bad-doc", "#/c/Bad"],
     ["missing", "#/c/Nope"],
-    ["compare", "#/compare/Button"],
     ["shots", "#/shots"],
   ] as const)
     test(`outline: ${name}`, async () => {
@@ -166,10 +165,9 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
 
   test("nothing scrolls sideways, on a phone or a desktop", async () => {
     for (const width of [390, 1280]) {
-      for (const hash of ["#/", "#/c/Button", "#/c/Button/long", "#/compare/Button", "#/shots"]) {
+      for (const hash of ["#/", "#/c/Button", "#/c/Button/long", "#/shots"]) {
         await go(hash, width);
-        const over = `[...document.querySelectorAll("main, main *")].filter((e) => !e.closest(".scroll")
-          && e.getBoundingClientRect().right > ${width + 1}).map((e) => e.outerHTML.slice(0, 80))`;
+        const over = `[...document.querySelectorAll("main, main *")].filter((e) => e.getBoundingClientRect().right > ${width + 1}).map((e) => e.outerHTML.slice(0, 80))`;
         expect([hash, width, await evaluate(over)]).toEqual([hash, width, []]);
       }
     }

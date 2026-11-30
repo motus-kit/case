@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Component } from "./component";
 import { MODES, setMode, useMode } from "./mode";
-import { Compare, Index, Shots } from "./pages";
+import { Index, Shots } from "./pages";
 import { docHref, startStore, useStore } from "./state";
 import "./viewer.css";
 import "./controls.css";
@@ -27,7 +27,6 @@ function Page({ route, query }: { route: string[]; query: string }) {
   const [name = "", id, variant] = route;
   if (!name) return <Index query={query} />;
   if (name === "c" && id) return <Component key={id} id={id} variant={variant} />;
-  if (name === "compare") return <Compare id={id} />;
   if (name === "shots") return <Shots />;
   return (
     <p className="pad" role="alert">
@@ -69,7 +68,6 @@ function Nav({ route, query, find }: { route: string[]; query: string; find(q: s
         onChange={(e) => find(e.target.value)}
       />
       {link("#/", "Overview", !route[0])}
-      {!manifest?.static && link("#/compare", "Compare", route[0] === "compare")}
       {!manifest?.static && link("#/shots", "Screenshots", route[0] === "shots")}
       <h2>Components</h2>
       {ids
