@@ -40,11 +40,16 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Viewer tests (`scripts/viewer.test.ts`, pinned browser): DOM outlines as goldens for 8 pages, prop edits, modes, no sideways scroll at 390 and 1280. `pnpm bench` is in CI (Linux). Numbers per round: [bench.md](bench.md). What is left is marginal or needs a bigger change.
 - Phase 4, Inspect (TSX): the schema worker (`schema.ts`, `schema.worker.ts`, `checker.ts`, `props.ts`; tsgo, else `typescript`; cached in `.case/cache/schema.json`), `case inspect`, `ls --props/--grep`, `props.set` validation. Both compilers give the same golden. Exit checks: goldens of `examples/web` (`scripts/inspect.test.ts`), 25 ms warm, 108 ms first call (`pnpm bench`, macOS arm64).
 
+- Compare is removed from the viewer (user will do it another way). The phase 3 line above that names compare is history.
+- `examples/app` (a runnable app with docs), `examples/README.md`, `scripts/examples.test.ts` (every example is static-built and shot; a new folder is picked up). `README.md`; `pnpm readme` retakes its pictures (it stops a server running for `examples/web`).
+
 ## Next
 
 1. **Stopped at phase 5**, the user's review gate. No native work before sign-off.
 2. User reviews screenshots of the real viewer.
 3. User decides on `status` speed (see Notes).
+4. User decides on the command name: `case` is a reserved word in bash, sh and zsh, so a bare `case ls` is a syntax error. See Notes.
+5. User decides whether CI keeps macOS on every push.
 
 ## Notes
 
@@ -72,3 +77,4 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - `pnpm check --e2e` is 12.7 s, over the 10 s target, since the schema tests run two compilers.
 - React prebuild isn't done. Idle memory 138 MB (target 50) and doc save to preview 55-71 ms (target 20) still miss.
 - Fixed: `Browser.close` closed the debugging pipes, and Bun closed the same fd numbers again at GC, so a file or socket that had taken them was lost (24 of 96 in a test, 0 after). It may explain the `http.test.ts` and other flakes; that is not proven. Seen once in 20 suite runs before the fix: `refs: exact…` timed out at 5 s, cause unknown.
+- `case` as a command: `case ls` and a package.json script `"case": "case"` both fail with a syntax error. `pnpm case ls` (no such script, so pnpm runs the bin), `pnpm exec case ls`, `npx --no-install case ls`, `command case ls` and `\\case ls` work. `bunx case ls` printed nothing, not investigated. The broken scripts are gone from the examples, and SKILL.md and the README say to use `pnpm case`. Help text and error hints still print bare `case …`.
