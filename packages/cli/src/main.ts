@@ -106,6 +106,8 @@ if (import.meta.main) {
       return Boolean(a.json);
     },
   };
-  process.exitCode = await main(process.argv.slice(2), io);
+  const code = await main(process.argv.slice(2), io);
   await Promise.all([stdout.end(), stderr.end()]);
+  // A stopped server must not wait for timers that are still pending, like a page that never connected.
+  process.exit(code);
 }
