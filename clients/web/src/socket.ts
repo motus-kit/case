@@ -15,11 +15,15 @@ export function connect(
   device?: string,
 ): void {
   let delay = 100;
+  let ws: WebSocket;
+  // A page kept for the back button must not stay connected. Its timers stop, so it reconnects when shown again.
+  addEventListener("pagehide", () => ws.close());
   const open = () => {
-    const ws = new WebSocket(`ws://${location.host}/rpc`);
+    ws = new WebSocket(`ws://${location.host}/rpc`);
     ws.binaryType = "arraybuffer";
+    const mine = ws;
     const peer: Remote = new Peer(contract.client, handlers, undefined, (data) => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(data as string);
+      if (mine.readyState === WebSocket.OPEN) mine.send(data as string);
     });
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) =>
       peer.receive(typeof e.data === "string" ? e.data : new Uint8Array(e.data));

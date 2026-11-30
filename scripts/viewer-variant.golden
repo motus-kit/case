@@ -1,0 +1,43 @@
+a case
+button system
+button light
+button dark
+nav
+  input search ""
+  a Overview
+  a Compare
+  a Screenshots
+  h2 Components
+  a Bad
+  a Button
+  a Throws
+h1 Button
+p Button.doc.tsx · web
+section
+  h2 Playground
+    small off
+  button Screenshot
+  iframe [Button off] Save 1
+  code <Button title="Save" count={1} off onPress={onPress} />
+  button Copy
+  h3 Props
+  span title
+  input text "Save"
+  span count
+  input number "1"
+  span off
+  input checkbox true
+  span onPress
+  code not called yet
+section
+  h2 Variants
+  article
+    h3 default
+    button Code
+    a Edit
+    iframe [Button default] Save 1
+  article
+    h3 long
+    button Code
+    a Edit
+    iframe [Button long] xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

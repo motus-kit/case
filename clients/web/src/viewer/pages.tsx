@@ -78,6 +78,8 @@ export function Compare({ id }: { id?: string | undefined }) {
   const picked = docs.filter((d) => d.id === (id ?? docs[0]?.id));
   const name = picked[0]?.id;
   const on = new Set(picked.flatMap((d) => d.platforms));
+  // Only the platforms this project has docs for.
+  const targets = TARGETS.filter((t) => docs.some((d) => d.platforms.includes(t)));
   return (
     <>
       <header className="head">
@@ -100,7 +102,7 @@ export function Compare({ id }: { id?: string | undefined }) {
           <thead>
             <tr>
               <th scope="col">Variant</th>
-              {TARGETS.map((t) => (
+              {targets.map((t) => (
                 <th key={t} scope="col">
                   {t}
                 </th>
@@ -111,7 +113,7 @@ export function Compare({ id }: { id?: string | undefined }) {
             {[...new Set(picked.flatMap((d) => d.variants))].map((v) => (
               <tr key={v}>
                 <th scope="row">{v}</th>
-                {TARGETS.map((t) => {
+                {targets.map((t) => {
                   const ref = v === "default" ? name : `${name}:${v}`;
                   const s = shots.find((x) => x.target === t && x.ref === ref && x.path);
                   const none = on.has(t) ? "No shot yet" : "No doc";

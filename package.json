@@ -7,6 +7,7 @@
     "check": "bun scripts/check.ts",
     "fix": "bun scripts/fix.ts",
     "test": "bun scripts/test.ts",
+    "bench": "bun scripts/bench.ts",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

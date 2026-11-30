@@ -29,17 +29,21 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 1: spikes (`docs/spikes/`, tried on macOS arm64 only), `core` (`t`, contract, `Peer`, doc API, `fixtures/rpc`), config loader (`packages/server/src/config.ts`, in the server because browsers import core).
 - Phase 2, part 1: doc bundling/eval (`bundle`, `evaluate`, `eval.worker`), discovery, `docs.ts` (ids, refs, overrides), `log.ts`.
 - Phase 2: web build (`web.ts`), server, daemon, watch, CLI (all commands), `fixtures`/goldens.
-- Phase 3: web frame and host, browser pool, capture, shot cache, `case build`, unstyled viewer (`clients/web/src/viewer`), `examples/web` and `examples/plain`. Viewer checked by hand in a browser on both the live server and the static build: index, component, variant, props edit, actions, shoot, compare, shots, reload on save, server stop and return, unknown doc. `scripts/e2e.test.ts` runs the path in the pinned browser; it is skipped where that isn't installed (`case doctor --install`), but `pnpm check --e2e` fails without it. CI installs the browser and runs that on macOS and Linux (green, run 46328286181).
+- Phase 3: web frame and host, browser pool, capture, shot cache, `case build`, viewer (`clients/web/src/viewer`), `examples/web` and `examples/plain`. Viewer checked by hand in a browser on both the live server and the static build: index, component, variant, props edit, actions, shoot, compare, shots, reload on save, server stop and return, unknown doc. `scripts/e2e.test.ts` runs the path in the pinned browser; it is skipped where that isn't installed (`case doctor --install`), but `pnpm check --e2e` fails without it. CI installs the browser and runs that on macOS and Linux (green, run 46328286181).
 - Viewer has no status or log page, and the server no longer pushes log lines to viewers (user's decision; the CLI has both).
 - Agent skill: `case skill [claude github opencode]` adds or updates `skills/case/SKILL.md`; source `packages/cli/skills/case/SKILL.md`, this repo uses `.claude/skills/case` (a test fails when it is stale: run `bun packages/cli/src/main.ts skill`). Biome skips `SKILL.md`: its formatter breaks nested frontmatter.
 - Viewer errors show source positions: the `error.explain` method maps them on the server (checked by hand in the viewer; a server cwd other than the root and a server lost mid lookup are untested).
 - CLI thin entry (`http.ts`, `status.ts`): no fetch, node:fs, node:path or process.stdout on the common path.
 - `case stop` took its full 5 s and could leave the process up. Connections closing during a stop re-armed the idle timer, and a page that had not connected kept a 10 s timer. Now 0.13-0.34 s: no re-arm after stop, and the CLI exits once output is flushed. No test times this yet.
 
+- Viewer style: the user signed off on design 1, Grid (playground with code and props on top, variants under it, light/dark/system, light blue title name). Built in `33a43f7`.
+- Viewer tests (`scripts/viewer.test.ts`, pinned browser): DOM outlines as goldens for 8 pages, prop edits, modes, no sideways scroll at 390 and 1280. `pnpm bench` is in CI (Linux). Numbers per round: [bench.md](bench.md). What is left is marginal or needs a bigger change.
+
 ## Next
 
-1. **Waiting on the user:** they lean to style 1, Grid, with the props playground on its own at the top and variants/examples under it. Still to choose: props beside the preview or below it. Frames to compare: "Case Viewer Frames", https://claude.ai/artifact/45WZHpdt8Csw3siYSq48gJ. Working prototype: https://claude.ai/artifact/LXYTBgWf66z7dnsMFwEexv. References: Kumo, Base UI, Radix; light/dark/system. Do not style the viewer before sign-off.
-2. After sign-off: style the viewer (budget `clients/web` 1200 lines) with light/dark/system, pass the mode to the preview frames, generate the code block from props, and give `examples/web` components like the prototype's, then phase 4. Phase 5 is the user's review gate.
+1. User reviews screenshots of the real viewer.
+2. Phase 4 (Inspect, TSX). Then stop: phase 5 is the user's review gate.
+3. User decides on `status` speed (see Notes).
 
 ## Notes
 
@@ -50,6 +54,8 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Doc eval, warm: ~1 ms typical. A 500-file barrel of `export { X } from` lines takes ~3.8 ms (target 5, on a busy machine). Still over: `export *` ~11 ms, 500 folders with index.ts 17-39 ms, 500 real `.ts` files ~10 ms (9 ms is plain `Bun.build`).
 - A doc that uses `instanceof` on a stubbed import loops forever. A stub can't be a superclass or be called with `new`.
 - No persisted doc index: eval is cheap enough to rescan at start.
+- Not checked: static build viewer since the restyle, offline note, width select. Themes that use `prefers-color-scheme` don't follow the viewer toggle; use `[data-theme]`.
+- Flake, seen once in ~12 runs, cause unknown, not reproduced: `http.test.ts` "bodies larger…" got "the server closed the connection". The two tests now use separate sockets so one can't fail the other.
 - Timings measured on macOS arm64 only (tests pass on Linux in CI): status with auto-start 142-145 ms (target 150), status on a running server ~36 ms by the pnpm bin, ~20 ms direct (target 15, **not met**: Bun startup alone is 13.6-14.6 ms; options for the user: `.npmrc` `prefer-symlinked-executables=true` 22.1 ms, compiled binary 16.6 ms, a small non-Bun client), warm shot 40-50 ms server / 90-105 ms wall, save to shot ~100 ms, 100 changed shots 1.9 s (target 2 s, narrow).
 - Bun's resolver can answer "not found" when `Bun.resolveSync` runs while a build reads the same folders, then keep that answer. `web.ts` resolves React and case before building.
 - Public files count toward every web doc's rev (path and mtime), so changing one reshoots all docs.

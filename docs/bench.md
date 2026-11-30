@@ -1,0 +1,39 @@
+# Bench
+
+`pnpm bench` (`--ci` allows three times the time limits, `--verbose` prints as it goes). Limits in `scripts/bench.ts` are regression guards, set above what is measured. The plan's own targets are in the Plan column.
+
+macOS arm64, 100-doc project, pinned browser, medians. Round 1 is the first bench run (2026-11-29), round 2 is after the fixes below (2026-11-30).
+
+| What                                 | Round 1      | Round 2      | Plan                   |
+| ------------------------------------ | ------------ | ------------ | ---------------------- |
+| status, starting the server          | 207 ms       | 203 ms       | 150 (11 docs: 142-145) |
+| status, server running               | 22.5 ms      | 23 ms        | 15, **not met**        |
+| first shot, browser launch           | 425 ms       | 366 ms       |                        |
+| shot, cached                         | 32 ms        | 31 ms        |                        |
+| save to shot                         | 116 ms       | 101 ms       | 150                    |
+| 100 shots, cold cache                | 1700 ms      | 1705 ms      | 2000                   |
+| 100 shots, cached                    | 50 ms        | 40 ms        |                        |
+| viewer: index, first previews        | 266-291 ms   | 183 ms       |                        |
+| viewer: index, every preview in view | 314 ms       | 180 ms       |                        |
+| viewer: live frames on that index    | 57           | 12           |                        |
+| viewer: component page               | 62 ms        | 62 ms        |                        |
+| viewer: to the next component        | 50 ms        | 50 ms        |                        |
+| viewer: prop edit to preview         | 4.6 ms       | 4.6 ms       |                        |
+| viewer: doc save to preview          | 72-75 ms     | 71 ms        | 20, **not met**        |
+| viewer: js / css                     | 232 / 6.0 KB | 232 / 6.0 KB |                        |
+| server memory after all this         | 263 MB       | 255 MB       |                        |
+| idle server memory                   | 137 MB       | 134 MB       | 50, **not met**        |
+| stop                                 | 88 ms        | 85 ms        |                        |
+| `pnpm check --e2e`                   | 14.4 s       | 9.3 s        | 10 s                   |
+
+Differences of about 10% between rounds are noise. The real gains:
+
+- **Index**: frames start when they come near the window (`IntersectionObserver`). `loading="lazy"` started 57 of 100.
+- **A broken doc slowed every page**: a failed build was retried for each frame and manifest request, ~75 ms each, in a queue. Page loads now retry at most once a second. Shots always retry.
+- **Stale viewers**: a page in the back/forward cache kept its connection (7 left, now 1).
+
+Looked at and left alone:
+
+- **Doc save to preview**: the web build is ~30 ms of the 71, nearly all of it bundling React again. Dropping source maps or the dev React saves ~10 ms each, but costs error positions and warnings. Prebuilding React needs a module-sharing layer for an estimated 10-20 ms (not built).
+- **Idle memory**: bare Bun is 23 MB, our modules 38, config 48, listening 51. The Bun bundler keeps the rest. `gc`, `shrink` and `--smol` don't help. A build in a child process would.
+- **status on a running server**: Bun startup alone is 13.6-14.6 ms. See progress.md for the options.

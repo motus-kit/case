@@ -213,7 +213,9 @@ figcaption {
   border-bottom: 1px solid var(--line);
 }
 .bar h2 {
+  min-width: 0;
   margin-right: auto;
+  overflow-wrap: anywhere;
 }
 .stage {
   flex: 1;
@@ -306,7 +308,8 @@ figcaption a {
   padding: 16px var(--pad);
   color: var(--error);
   font-size: 13px;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   text-align: left;
 }
 .failed summary {
