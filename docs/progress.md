@@ -59,18 +59,18 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 8, Kotlin/Compose (`feat/phase-8`): one scanner for Swift and Kotlin docs (`packages/server/src/scan`), `CaseRPC.kt` generated and checked, `clients/kotlin` (`case-android`, `case-ksp`), `adb` shots with `adb reverse` and device discovery, `examples/compose`. `pnpm test:kotlin` (CI, Linux) runs `fixtures/rpc` through the Kotlin Peer. `casekit doctor` names `adb`.
 - Phase 8 exit checks, on an emulator (API 35, arm64): a props edit shows in the next shot with no rebuild; a new `Props` field is `-32006 … rebuild the app`; a component change is `-32005`; `inspect` shows web/android parity (a temporary web doc beside `PillButton`). Also: `set` with type errors, a throw in composition with `file:line` and recovery, a crash in layout, the app in the background, a tap logged as an action, reconnect after a server restart, and a release build with no casekit strings. Shots 550-670 ms at load ~1000.
 
+- Phase 9, native capture (`feat/phase-9`): apps take their own picture (`snapshot`: CaseKit, case-android on API 29+); `--capture device|client`; unset is the app, or the device where the app has no `snapshot`. Numbers and overlays in `docs/spikes/native-capture.md`: shots 67 ms (iOS) and 72 ms (Android) at p50, against 596 and 565 from the device; same pixels in 40 of 40 rounds. Not checked: the fallback on a running React Native app (unit tests only), a physical device.
+
 ## Next
 
-1. Phase 9: measure `simctl`/`adb` against client-side snapshot on a calm machine.
-2. Phase 10: release. Publishing (npm, Maven Central, tags) is the user's call: ask first.
-3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. `doctor` exits 1 without React even in native-only projects.
+1. Phase 10: release. Publishing (npm, Maven Central, tags) is the user's call: ask first.
+2. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. `doctor` exits 1 without React even in native-only projects.
 
 ## Notes
 
 - `bunx tsgo` / `bunx biome` silently do nothing here. Scripts call `node_modules/.bin/<tool>` directly.
 - tsconfig `include` needs `**/*` globs (`packages/*/src` alone matched no files with tsgo).
 - The Stride repo's worktree guard blocks compound shell commands touching this repo from that session. Use plain commands or `git -C`.
-- Open decision: native capture default (phase 9, by measurement). Recommendation: client-side snapshot, `simctl`/`adb` fallback.
 - Doc eval, warm: ~1 ms typical. A 500-file barrel of `export { X } from` lines takes ~3.8 ms (target 5, on a busy machine). Still over: `export *` ~11 ms, 500 folders with index.ts 17-39 ms, 500 real `.ts` files ~10 ms (9 ms is plain `Bun.build`).
 - A doc that uses `instanceof` on a stubbed import loops forever. A stub can't be a superclass or be called with `new`.
 - No persisted doc index: eval is cheap enough to rescan at start.
@@ -97,7 +97,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - `CaseHost` must be the only mounted route: cold-open it (terminate, then the deep link). iOS asks "Open in app?" the first time.
 - Tests get explicit paths (`scripts/tests.ts`): a bare `bun test` walks `examples/expo/ios` (51k files once built), and that broke child process pipes in 33 tests.
 - Swift gaps: a spinner or `TimelineView` never settles (shot after 60 frames); `AsyncImage` isn't awaited; a local package is covered only if it is a dependency; a dark simulator gets a white background unless `background:` is passed; a runtime crash shows as "disconnected; it may have crashed". `caseAction` was never tapped on a device. The socket uses Network.framework because ATS blocks `ws://`.
-- Native shots are 600-1700 ms here, with 6-10 s outliers. In the one outlier looked at, 6.3 s was `simctl` and 44 ms settle. Load was 300+; phase 9 measures.
+- Native shots are 600-1700 ms here, with 6-10 s outliers. In the one outlier looked at, 6.3 s was `simctl` and 44 ms settle. Load was 300+. Phase 9 made the app take its own picture, which avoids this except on React Native.
 - macOS, load 300+: a new doc was not listed 1 s after it was written, and was within 3 s. The watcher was late; nothing rescans for new docs on a command.
 - Kotlin gaps: a throw in layout, draw or subcomposition (`LazyColumn`, `Scaffold`) crashes the app; only literals in `Props`; white background unless `background` is passed; only the module the KSP processor runs in is hashed for freshness; not on Maven; React Native on Android is out of scope.
 - Bun: `new Response(stream).bytes()` and `readableStreamToBytes` gave an ArrayBuffer for long streams. Use `arrayBuffer()`.

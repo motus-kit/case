@@ -265,7 +265,7 @@ case tree <id>[:variant] [--target] [--depth n]    # later: rendered element tre
 casekit show <id>[:variant] [--target|--client]       # push render to clients
 casekit set <id>[:variant] key=value… | --reset       # ad-hoc props, in memory only
 casekit shot [<id>[:variant]…|--all] [--target ios|web|android|react-native|all] [--width n]
-          [--max-edge n] [--no-fresh] [--verbose] [--fields path,size]
+          [--max-edge n] [--capture device|client] [--no-fresh] [--verbose] [--fields path,size]
 casekit open [<id>]                                   # viewer in your own browser
 casekit build [--out dist]                            # static web showcase, no server
 casekit doctor [--install]                            # browser/simctl/adb/tsgo, fonts; --install fetches the browser
@@ -926,4 +926,4 @@ Pass 6, phase 1 spikes (`docs/spikes/`):
 
 ## Open
 
-- Native capture default. It's decided in phase 9 by measurement. Recommendation: client-side `snapshot` for native, with `simctl`/`adb` as a fallback for docs that need system UI.
+- Native capture default. Decided in phase 9: client-side `snapshot`, with `--capture device` for docs that need system UI ([numbers](spikes/native-capture.md)).

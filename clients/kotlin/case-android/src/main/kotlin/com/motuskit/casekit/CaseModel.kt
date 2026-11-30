@@ -34,8 +34,10 @@ internal class CaseModel(private val registry: CaseRegistry, private val stage: 
   /** True when it got through. */
   private suspend fun connect(): Boolean = coroutineScope {
     val socket = WebSocket(registry.url.replaceFirst("http", "ws") + "/rpc")
-    val peer = Peer(socket::send)
+    val peer = Peer(sendBytes = socket::send, send = socket::send)
     peer.on(CaseRPC.Render.METHOD) { render(CaseRPC.Render.read(it)) }
+    if (stage.snapshots)
+      peer.on(CaseRPC.Snapshot.METHOD) { stage.snapshot(CaseRPC.Snapshot.read(it)) }
     val messages = Channel<String>(Channel.UNLIMITED)
     val reader =
       launch(Dispatchers.IO) {

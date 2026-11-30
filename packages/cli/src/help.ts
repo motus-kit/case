@@ -17,7 +17,7 @@ Every command takes --json. casekit help <command> for flags.
 exit: 0 ok, 1 internal, 2 usage, 3 no client, 4 render error, 5 not fresh`;
 
 export const MORE: Record<string, string> = {
-  shot: "--all --target web,… --width n --max-edge n --no-fresh --verbose --fields path,size\ncasekit shot Button:disabled --fields path",
+  shot: "--all --target web,… --width n --max-edge n --capture device|client --no-fresh --verbose --fields path,size\ncasekit shot Button:disabled --fields path",
   start:
     "--detach --port n|auto --config path --out dir --pages k --idle-server 30m --idle-browser 5m\n--browser pinned|system|<path> --no-prewarm --log text|json --log-level info\ncasekit start --detach",
   ls: "--props --target t --grep text\ncasekit ls --grep onPress",

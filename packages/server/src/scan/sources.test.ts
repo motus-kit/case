@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Code, type Json } from "@motus-kit/case";
+import { Code, type Json, RpcError } from "@motus-kit/case";
 import { bmp } from "../../../../scripts/bmp";
 import { project } from "../../../../scripts/tmp";
 import { loadConfig } from "../config";
@@ -32,7 +32,8 @@ const shoot = async (fresh = true) => (await Promise.all(await native.shoot(job,
 /** The app, built from what is on disk. */
 function launch() {
   const client = {
-    async call(_: string, params: Json) {
+    async call(method: string, params: Json) {
+      if (method === "snapshot") throw new RpcError(Code.unknownMethod, "");
       renders.push(params);
       return { rev: "", rect: { x: 10, y: 10, width: 20, height: 10 }, scale: 1, settle: 1 };
     },
