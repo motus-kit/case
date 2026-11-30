@@ -9,7 +9,8 @@ export const BUDGETS: Record<string, number> = {
   "packages/server": 4250,
   "packages/cli": 900,
   "packages/gen": 500,
-  "clients/web": 1200,
+  // 1200, 100 for the viewer's component pages, shot groups and recapture.
+  "clients/web": 1300,
   "clients/react-native": 400,
 };
 

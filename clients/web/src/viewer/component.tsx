@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Code } from "./code";
 import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
-import { Figure, Wait } from "./pages";
+import { groupShots, ShotGroups, Wait } from "./pages";
 import { type Called, Preview } from "./preview";
 import { docHref, type Info, shoot, useStore } from "./state";
 
@@ -173,7 +173,11 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
         ...(others.length ? [{ id: "variants", label: "Variants" }] : []),
         ...others.map((v) => ({ id: `variant-${v}`, label: v, deep: true })),
       ];
-  if (mine.length) entries.push({ id: "screenshots", label: "Screenshots" });
+  if (mine.length)
+    entries.push(
+      { id: "screenshots", label: "Screenshots" },
+      ...groupShots(mine).map((g) => ({ id: `shots-${g.key}`, label: g.label, deep: true })),
+    );
   return (
     <div className="doc">
       <div className="doc-body">
@@ -202,12 +206,19 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
           </>
         )}
         {mine.length > 0 && (
-          <Section id="screenshots" title="Screenshots">
-            <div className="grid cards">
-              {mine.map((s) => (
-                <Figure key={s.target + s.ref} shot={s} />
-              ))}
-            </div>
+          <Section
+            id="screenshots"
+            title="Screenshots"
+            tools={
+              !manifest?.static && (
+                <Wait
+                  label="Recapture all"
+                  run={() => shoot(doc.variants.map((v) => (v === "default" ? id : `${id}:${v}`)))}
+                />
+              )
+            }
+          >
+            <ShotGroups shots={mine} live={!manifest?.static} />
           </Section>
         )}
       </div>

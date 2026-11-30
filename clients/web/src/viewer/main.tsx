@@ -118,11 +118,6 @@ function App() {
       </header>
       <Nav route={route} query={query} find={find} />
       <main>
-        {!online && (
-          <p className="note" role="status">
-            {docs ? "Server stopped. Reconnecting…" : "Connecting…"}
-          </p>
-        )}
         {error && (
           <p className="failed" role="alert">
             {error}
@@ -135,6 +130,13 @@ function App() {
         )}
         {docs && <Page route={route} query={query} />}
       </main>
+      {/* Over the page, so losing the server never moves it. */}
+      {!online && (
+        <p className="toast" role="status">
+          <span aria-hidden="true" />
+          {docs ? "Server stopped. Reconnecting…" : "Connecting…"}
+        </p>
+      )}
     </div>
   );
 }
