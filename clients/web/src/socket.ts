@@ -8,7 +8,7 @@ export function connect(
   role: Role,
   handlers: Handlers<typeof contract.client, undefined>,
   on: {
-    open(peer: Remote, hello: { id: string; rev: string }): void;
+    open(peer: Remote): void;
     close?(): void;
     rev(): Promise<string>;
   },
@@ -30,7 +30,8 @@ export function connect(
     ws.onopen = async () => {
       delay = 100;
       const params = { target: "web" as const, role, rev: await on.rev(), protocol: contract.protocol };
-      on.open(peer, await peer.call("client.hello", { ...params, ...(device ? { device } : {}) }));
+      await peer.call("client.hello", { ...params, ...(device ? { device } : {}) });
+      on.open(peer);
     };
     ws.onclose = () => {
       peer.close();

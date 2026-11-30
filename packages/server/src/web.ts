@@ -1,6 +1,6 @@
 // The browser bundle: one entry per doc plus a main entry, so a doc's rev is the hash of what it loads.
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Infer, Manifest } from "@motus-kit/case";
 import type { BuildOutput, BunPlugin } from "bun";
 import { buildError, displayPath } from "./bundle";
@@ -8,7 +8,7 @@ import type { Config } from "./config";
 import { hash } from "./util";
 
 export type ManifestData = Infer<typeof Manifest>;
-export type WebEntry = { id: string; file: string };
+type WebEntry = { id: string; file: string };
 type Built = { files: Map<string, Blob>; manifest: ManifestData; inputs: Map<string, number> };
 type Outputs = NonNullable<BuildOutput["metafile"]>["outputs"];
 
@@ -135,7 +135,7 @@ export class Web {
 
   uses(file: string): boolean {
     const inputs = this.#current?.inputs;
-    return Boolean(inputs?.has(file) || (this.relative(file).startsWith("public/") && inputs));
+    return Boolean(inputs && (inputs.has(file) || displayPath(this.config.root, file).startsWith("public/")));
   }
 
   /** Source files that changed on disk since the last build. A failed build is always dirty. */
@@ -236,11 +236,6 @@ export class Web {
     const css = entry?.[1].cssBundle;
     this.#viewer = { files, js: base(entry?.[0] ?? ""), ...(css ? { css: base(css) } : {}) };
     return this.#viewer;
-  }
-
-  relative(file: string): string {
-    const p = displayPath(this.config.root, file);
-    return p.startsWith("/") ? relative(this.config.root, file) : p;
   }
 }
 

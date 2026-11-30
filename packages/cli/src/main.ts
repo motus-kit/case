@@ -19,10 +19,36 @@ const docs = (k: "ls" | "show" | "set") => async () => (await import("./docs"))[
 const server = (k: Exclude<keyof typeof import("./server"), "default">) => async () =>
   (await import("./server"))[k];
 const start: Spec = {
-  ...{ detach: "bool", quiet: "bool", port: "string", config: "string", out: "string", pages: "number" },
-  ...{ "idle-server": "string", "idle-browser": "string", browser: "string", prewarm: "bool" },
-  ...{ log: "string", "log-level": "string" },
-} as Spec;
+  detach: "bool",
+  quiet: "bool",
+  port: "string",
+  config: "string",
+  out: "string",
+  pages: "number",
+  "idle-server": "string",
+  "idle-browser": "string",
+  browser: "string",
+  prewarm: "bool",
+  log: "string",
+  "log-level": "string",
+};
+const shot: Spec = {
+  all: "bool",
+  target: "string",
+  width: "number",
+  "max-edge": "number",
+  fresh: "bool",
+  verbose: "bool",
+  fields: "string",
+};
+const logs: Spec = {
+  follow: "bool",
+  since: "string",
+  level: "string",
+  grep: "string",
+  req: "string",
+  limit: "number",
+};
 
 const COMMANDS: Record<string, Command> = {
   init: { flags: { web: "bool", "react-native": "bool", provider: "bool" }, args: 0, load: server("init") },
@@ -35,24 +61,11 @@ const COMMANDS: Record<string, Command> = {
   inspect: { flags: { platform: "string" }, args: 1, load: async () => (await import("./inspect")).inspect },
   show: { flags: {}, args: 1, load: docs("show") },
   set: { flags: { reset: "bool" }, args: 99, load: docs("set") },
-  shot: {
-    flags: {
-      ...{ all: "bool", target: "string", width: "number", "max-edge": "number" },
-      ...{ fresh: "bool", verbose: "bool", fields: "string" },
-    } as Spec,
-    args: 1e6,
-    load: async () => (await import("./shot")).shot,
-  },
+  shot: { flags: shot, args: 1e6, load: async () => (await import("./shot")).shot },
   open: { flags: { launch: "bool" }, args: 1, load: server("open") },
   build: { flags: { out: "string" }, args: 0, load: server("build") },
   doctor: { flags: { install: "bool" }, args: 0, load: server("doctor") },
-  logs: {
-    flags: {
-      ...{ follow: "bool", since: "string", level: "string", grep: "string", req: "string", limit: "number" },
-    } as Spec,
-    args: 0,
-    load: server("logs"),
-  },
+  logs: { flags: logs, args: 0, load: server("logs") },
 };
 
 const EXIT: Record<number, number> = {

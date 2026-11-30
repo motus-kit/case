@@ -59,7 +59,7 @@ export function setProps(ref: { id: string; variant: string }, props?: Props): v
   else applied(ref, props ? { ...overridesOf(ref), ...props } : {});
 }
 
-export function overridesOf(ref: { id: string; variant: string }): Props {
+function overridesOf(ref: { id: string; variant: string }): Props {
   return state.docs?.find((d) => d.id === ref.id)?.overrides?.[ref.variant] ?? {};
 }
 

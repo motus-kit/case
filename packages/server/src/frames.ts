@@ -18,7 +18,7 @@ function vlq(text: string): number[] {
 }
 
 /** 1-based line and column in, "source:line:col" out. */
-export function lookup(map: SourceMap, line: number, col: number): string | undefined {
+function lookup(map: SourceMap, line: number, col: number): string | undefined {
   let [source, srcLine, srcCol] = [0, 0, 0];
   let best: string | undefined;
   for (const [i, text] of map.mappings.split(";").entries()) {

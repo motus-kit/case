@@ -8,6 +8,7 @@ import { findBrowser } from "../packages/server/src/install";
 import { Log } from "../packages/server/src/log";
 import { type Running, serve } from "../packages/server/src/server";
 import { expectGolden } from "./golden";
+import { evaluate } from "./page";
 import { project } from "./tmp";
 
 setDefaultTimeout(60_000);
@@ -53,15 +54,11 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
   let browser: Browser;
   let session = "";
 
-  const evaluate = async (expression: string): Promise<unknown> => {
-    const r = await browser.send("Runtime.evaluate", { expression, returnByValue: true }, session);
-    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return (r.result as { value?: unknown }).value;
-  };
+  const inPage = (expression: string) => evaluate(browser, session, expression);
   const until = async (what: string) => {
     const end = Date.now() + 10_000;
-    while (!(await evaluate(`!!(${what})`))) {
-      if (Date.now() > end) throw new Error(`never: ${what}\n${await evaluate("document.body.innerText")}`);
+    while (!(await inPage(`!!(${what})`))) {
+      if (Date.now() > end) throw new Error(`never: ${what}\n${await inPage("document.body.innerText")}`);
       await Bun.sleep(10);
     }
   };
@@ -71,20 +68,20 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     // Tall, so every preview is in view and loads.
     await browser.viewport(session, width, 3000);
     // From another page, so no state is left from the test before.
-    await evaluate(`location.hash = "#/shots"`);
+    await inPage(`location.hash = "#/shots"`);
     await until(`/Screenshots|Shoot/.test(document.querySelector("main").innerText)`);
-    await evaluate(`location.hash = ${JSON.stringify(hash)}`);
+    await inPage(`location.hash = ${JSON.stringify(hash)}`);
     await Bun.sleep(50);
     await until(SETTLED);
   };
   const fill = async (label: string, text: string) => {
-    await evaluate(
+    await inPage(
       `(() => { const e = document.querySelector('[aria-label="${label}"]'); e.focus(); e.select(); })()`,
     );
     await browser.send("Input.insertText", { text }, session);
   };
   const click = (name: string) =>
-    evaluate(`[...document.querySelectorAll("button")].find((b) => b.innerText === "${name}").click()`);
+    inPage(`[...document.querySelectorAll("button")].find((b) => b.innerText === "${name}").click()`);
   const FRAME = `document.querySelector("iframe").contentDocument`;
 
   beforeAll(async () => {
@@ -115,7 +112,7 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     test(`outline: ${name}`, async () => {
       await go(hash);
       if (name === "throws") await until(`/no luck/.test(document.querySelector("main").innerText)`);
-      expectGolden(import.meta.dir, `viewer-${name}`, String(await evaluate(OUTLINE)));
+      expectGolden(import.meta.dir, `viewer-${name}`, String(await inPage(OUTLINE)));
     });
 
   test("an edited prop reaches the preview and the code, and Reset undoes it", async () => {
@@ -134,21 +131,21 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     await until(`/Save 7/.test(${FRAME}.body.innerText)`);
     await fill("count", "");
     await until(`document.querySelector('[aria-label=count]').ariaInvalid === "true"`);
-    expect(await evaluate(`${FRAME}.body.innerText`)).toContain("Save 7");
-    await evaluate("document.activeElement.blur()");
+    expect(await inPage(`${FRAME}.body.innerText`)).toContain("Save 7");
+    await inPage("document.activeElement.blur()");
     await click("Reset");
     await until(`/Save 1/.test(${FRAME}.body.innerText)`);
   });
 
   test("actions are counted", async () => {
     await go("#/c/Button");
-    await evaluate(`${FRAME}.querySelector("button").click()`);
+    await inPage(`${FRAME}.querySelector("button").click()`);
     await until(`/called 1×/.test(document.querySelector(".fields").innerText)`);
   });
 
   test("variant code is hidden until asked for", async () => {
     await go("#/c/Button");
-    expect(await evaluate(`document.querySelectorAll(".code").length`)).toBe(1);
+    expect(await inPage(`document.querySelectorAll(".code").length`)).toBe(1);
     await click("Code");
     await until(`document.querySelectorAll(".code").length === 2`);
   });
@@ -158,7 +155,7 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     for (const mode of ["Dark", "Light"]) {
       await click(mode);
       await until(`${FRAME}.documentElement.dataset.theme === "${mode.toLowerCase()}"`);
-      expect(await evaluate("localStorage['case.mode']")).toBe(mode.toLowerCase());
+      expect(await inPage("localStorage['case.mode']")).toBe(mode.toLowerCase());
     }
     await click("System");
   });
@@ -168,7 +165,7 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
       for (const hash of ["#/", "#/c/Button", "#/c/Button/long", "#/shots"]) {
         await go(hash, width);
         const over = `[...document.querySelectorAll("main, main *")].filter((e) => e.getBoundingClientRect().right > ${width + 1}).map((e) => e.outerHTML.slice(0, 80))`;
-        expect([hash, width, await evaluate(over)]).toEqual([hash, width, []]);
+        expect([hash, width, await inPage(over)]).toEqual([hash, width, []]);
       }
     }
   });

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, renameSync, statSync } from "node:fs";
+import { appendFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { Infer, LogLevel, LogLine } from "@motus-kit/case";
+import type { Infer, LogLevel, LogLine, Params, ServerMethods } from "@motus-kit/case";
 
 export type Level = Infer<typeof LogLevel>;
 type Line = Infer<typeof LogLine>;
@@ -16,8 +17,6 @@ const clock = (iso: string) => {
 
 export const formatLine = (l: Line): string =>
   `${clock(l.time)} ${l.verb} ${l.text}${l.count ? ` ×${l.count}` : ""}${l.req ? ` ${l.req}` : ""}`;
-
-export type Filter = { limit?: number; since?: number; level?: Level; grep?: string; req?: string };
 
 export class Log {
   readonly lines: Line[] = [];
@@ -59,7 +58,7 @@ export class Log {
   warn = (verb: string, text: string, req?: string) => this.write("warn", verb, text, req);
   error = (verb: string, text: string, req?: string) => this.write("error", verb, text, req);
 
-  list(f: Filter = {}): Line[] {
+  list(f: Params<ServerMethods["logs.list"]> = {}): Line[] {
     const max = LEVELS.indexOf(f.level ?? "debug");
     return this.lines
       .filter(
@@ -88,7 +87,6 @@ export class Log {
     const text = `${this.#buffer.join("\n")}\n`;
     this.#buffer = [];
     if (existsSync(file) && statSync(file).size > MAX_FILE) renameSync(file, `${file}.1`);
-    const { appendFile } = await import("node:fs/promises");
     await appendFile(file, text).catch(() => {});
   }
 }

@@ -14,7 +14,7 @@ import {
   VERSION,
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
-import { Capture, type Request } from "./capture";
+import { Capture } from "./capture";
 import type { Config } from "./config";
 import { isDoc } from "./discover";
 import { type DocEntry, Docs, refName } from "./docs";
@@ -78,9 +78,7 @@ export class App {
       );
       for (const e of this.docs.all()) if (e.error) this.#docError(e);
     });
-    this.#unwatch = watchFiles(this.config, (files) => {
-      this.#changed(files).catch((e: Error) => this.log.error("error", e.message));
-    });
+    this.#unwatch = watchFiles(this.config, this.#changed);
     this.#poll = setInterval(() => this.#missed(), 500);
     return this.#scanned
       .then(() => this.sync())
@@ -103,12 +101,16 @@ export class App {
       .map(({ id, file }) => ({ id, file }));
   }
 
-  async #changed(files: string[]): Promise<void> {
+  #changed = (files: string[]): void => {
+    this.#apply(files).catch((e: Error) => this.log.error("error", e.message));
+  };
+
+  async #apply(files: string[]): Promise<void> {
     await this.#scanned;
-    const { root, path, config } = { ...this.config, config: this.config };
+    const { root, path } = this.config;
     if (path && files.includes(path)) this.log.warn("warn", "config changed; run casekit stop to apply it");
     const docs = new Set(files.flatMap((f) => this.docs.dependents(f)));
-    for (const f of files) if (isDoc(config, f)) docs.add(f);
+    for (const f of files) if (isDoc(this.config, f)) docs.add(f);
     const matters = files.filter((f) => docs.has(f) || this.web.uses(f) || this.docs.dependents(f).length);
     if (!matters.length && !docs.size) return;
     this.#saved = Date.now();
@@ -119,9 +121,9 @@ export class App {
 
   /** Saves can go unreported (seen on Linux). Shots look at the disk themselves; an open viewer needs this. */
   #missed(): void {
-    if (![...this.conns].some((c) => c.info?.role === "viewer")) return;
+    if (!this.viewed()) return;
     const files = this.web.dirty().filter(isAbsolute);
-    if (files.length) this.#changed(files).catch((e: Error) => this.log.error("error", e.message));
+    if (files.length) this.#changed(files);
   }
 
   async #refresh(files: string[]): Promise<void> {
@@ -150,13 +152,9 @@ export class App {
 
   async #sync(): Promise<void> {
     const docs = this.#webDocs();
-    const known = Object.keys(this.web.manifest.docs).sort().join();
     const dirty = this.web.dirty();
-    const ids = docs
-      .map((d) => d.id)
-      .sort()
-      .join();
-    if (!dirty.length && known === ids) return;
+    const key = (ids: string[]) => ids.sort().join();
+    if (!dirty.length && key(Object.keys(this.web.manifest.docs)) === key(docs.map((d) => d.id))) return;
     // The watcher may not have fired yet: re-read the docs these files feed.
     const stale = dirty.flatMap((f) => this.docs.dependents(f));
     if (stale.length) await this.docs.refreshAll(stale);
@@ -172,6 +170,8 @@ export class App {
     for (const c of this.conns) c.saved = this.#saved || Date.now();
     this.broadcast(undefined, (p) => p.notify("reload", { rev }));
   }
+
+  viewed = () => [...this.conns].some((c) => c.info?.role === "viewer");
 
   broadcast(role: "viewer" | "capture" | undefined, f: (p: Client) => void): void {
     for (const c of this.conns) if (c.peer && c.info && (!role || c.info.role === role)) f(c.peer);
@@ -225,8 +225,7 @@ export class App {
     "docs.show": async ({ ref }) => {
       const found = await this.#ref(refName(ref));
       this.broadcast("viewer", (p) => p.notify("show", { ref: found }));
-      if (![...this.conns].some((c) => c.info?.role === "viewer"))
-        throw new RpcError(Code.noClient, "no viewer is open; run casekit open");
+      if (!this.viewed()) throw new RpcError(Code.noClient, "no viewer is open; run casekit open");
       this.log.info("show", refName(found));
     },
     "props.set": async ({ ref, props, reset }) => {
@@ -246,7 +245,7 @@ export class App {
         ctx.onShot?.(shot, req);
         this.broadcast("viewer", (p) => p.notify("shot.done", { shot, req }));
       };
-      return this.#capture.run(q as Request, req, onShot);
+      return this.#capture.run(q, req, onShot);
     },
     "shots.list": () => this.shots.list(),
     "error.explain": ({ error }) => this.#capture.explain(error),

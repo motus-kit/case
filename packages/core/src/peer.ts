@@ -1,8 +1,7 @@
 // One JSON-RPC 2.0 peer, for both ends of a socket and for single POST bodies.
 import type { Fn, Methods, Note, Params, Result } from "./contract";
 import { Code, RpcError } from "./errors";
-import type { Shape } from "./t";
-import { t } from "./t";
+import { type Shape, t } from "./t";
 
 export type Wire = string | Uint8Array;
 export type Handlers<M, C> = {
@@ -17,7 +16,7 @@ type Message = {
 };
 type Pending = { resolve(v: unknown): void; reject(e: Error): void; timer: ReturnType<typeof setTimeout> };
 
-export function validate(method: string, def: Fn<Shape, unknown> | Note<Shape>, params: unknown): unknown {
+function validate(method: string, def: Fn<Shape, unknown> | Note<Shape>, params: unknown): unknown {
   const value = params ?? {};
   const problem = t.object(def.params).check(value, "");
   if (problem) throw new RpcError(Code.invalidParams, `${method} ${problem}`);

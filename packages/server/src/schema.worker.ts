@@ -6,11 +6,8 @@ import { stamp } from "./util";
 
 declare const self: Worker;
 export type Ask = { root: string; files: string[]; specs?: string[] };
-export type Answer = {
-  docs: Record<string, { ok?: Interface; error?: string }>;
-  inputs: Record<string, string>;
-  error?: string;
-};
+export type Found = { ok?: Interface; error?: string };
+export type Answer = { docs: Record<string, Found>; inputs: Record<string, string>; error?: string };
 
 let compiler: Promise<Compiler> | undefined;
 

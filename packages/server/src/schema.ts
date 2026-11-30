@@ -2,11 +2,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "@motus-kit/case";
-import type { Interface } from "./props";
-import type { Answer, Ask } from "./schema.worker";
-import { stamp } from "./util";
+import type { Answer, Ask, Found } from "./schema.worker";
+import { stamp, workerPath } from "./util";
 
-export type Found = { ok?: Interface; error?: string };
 type Cache = { version: string; inputs: Record<string, string>; docs: Record<string, Found> };
 
 export class Schema {
@@ -75,12 +73,7 @@ export class Schema {
   }
 
   #ask(ask: Ask): Promise<Answer> {
-    // A string path, not a URL: that is the form --compile embeds.
-    this.#worker ??= new Worker(
-      import.meta.url.includes("$bunfs")
-        ? "./packages/server/src/schema.worker.ts"
-        : `${import.meta.dir}/schema.worker.ts`,
-    );
+    this.#worker ??= new Worker(workerPath("schema"));
     const w = this.#worker;
     return new Promise((resolve) => {
       const fail = (error: string) => {

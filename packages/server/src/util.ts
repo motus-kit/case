@@ -30,3 +30,7 @@ export const stamp = (file: string): string => {
   const s = statSync(file, { throwIfNoEntry: false });
   return s ? `${s.mtimeMs} ${s.size}` : "";
 };
+
+/** A string, not a URL: that is the form --compile embeds, under the path from the repo root. */
+export const workerPath = (name: "eval" | "schema"): string =>
+  `${import.meta.url.includes("$bunfs") ? "./packages/server/src" : import.meta.dir}/${name}.worker.ts`;

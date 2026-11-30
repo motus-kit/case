@@ -1,7 +1,8 @@
 import type { Json, Platform } from "@motus-kit/case";
 import { bundle } from "./bundle";
+import { workerPath } from "./util";
 
-export type DocData = {
+type DocData = {
   id?: string;
   platforms?: Platform[];
   width?: number;
@@ -33,12 +34,7 @@ export class Evaluator {
 
   #run(code: string): Promise<Reply> {
     const fresh = !this.#worker;
-    // A string path, not a URL: that is the form --compile embeds.
-    this.#worker ??= new Worker(
-      import.meta.url.includes("$bunfs")
-        ? "./packages/server/src/eval.worker.ts"
-        : `${import.meta.dir}/eval.worker.ts`,
-    );
+    this.#worker ??= new Worker(workerPath("eval"));
     const w = this.#worker;
     return new Promise((resolve) => {
       const done = (r: Reply, kill: boolean) => {

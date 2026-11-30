@@ -5,7 +5,7 @@ import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
 
 export type ShotData = Infer<typeof Shot>;
 type Entry = ShotData & { key: string };
-const methods = contract.server["shots.list"].result;
+const list = contract.server["shots.list"].result;
 
 export class Shots {
   #entries = new Map<string, Entry>();
@@ -34,7 +34,7 @@ export class Shots {
     const keys = [...this.#entries.keys()].sort();
     const all = keys.map((k) => this.#entries.get(k)).filter((e) => e !== undefined);
     const shots = all.map(({ key: _, ...s }) => s as ShotData & Record<string, Json>);
-    return methods.check(shots, "") ? [] : shots;
+    return list.check(shots, "") ? [] : shots;
   }
 
   file(target: string, ref: string): string {

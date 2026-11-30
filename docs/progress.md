@@ -46,11 +46,12 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - The command is `casekit` (user's decision; the product, `case.config.tsx`, `.case/` and the skill folder keep "case"). `pnpm binary [--install [dir]]` compiles it to one file (`scripts/binary.ts`, `--install` defaults to `~/.local/bin`); `scripts/binary.test.ts` runs it with no Bun or Node on PATH.
 - CI: Linux on every push, macOS on pull requests and `main` only (user's decision). Status target is 25 ms (user's decision).
 - Soak after the stale page fix: 30 of 30 full suite runs clean.
+- PR #1 to `main` is open. Review pass over the whole diff: dead code and repeated types removed (`capture.ts` takes its types from the contract), one `workerPath`, `scripts/page.ts` shared by the bench, README pictures and viewer tests. Two small bugs fixed: a malformed URL answers 400, `logs --since` refuses a time it can't read. The wire contract is unchanged; `hello.overrides`, `Status.stale`, `docs.show client`, `snapshot` and `t.bin` have no user yet and stay for phases 5 to 8.
 
 ## Next
 
 1. **Stopped at phase 5**, the user's review gate. No native work before sign-off.
-2. User reviews screenshots of the real viewer.
+2. User reviews PR #1; merging is theirs.
 3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. Releases per OS wait for that.
 
 ## Notes

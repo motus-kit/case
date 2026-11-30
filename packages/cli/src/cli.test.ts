@@ -59,6 +59,11 @@ test("props: data when it parses, else a string", () => {
   expect(() => parseProp("title")).toThrow("key=value");
 });
 
+test("logs refuses a time it can't read", async () => {
+  const f = fake();
+  expect([await main(["logs", "--since", "5min"], f.io), f.calls]).toEqual([2, []]);
+});
+
 test("exit codes", () => {
   const stale = { ...bad, error: { code: Code.notFresh, message: "x" } };
   expect([[], [ok], [ok, skip], [skip], [ok, bad], [bad, stale]].map(exitCode)).toEqual([0, 0, 0, 3, 4, 5]);

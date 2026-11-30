@@ -28,7 +28,7 @@ export const IGNORE = ["node_modules", ".git", "build", "dist", "Pods", "Derived
 const NAMES = ["case.config.tsx", "case.config.ts"];
 
 /** Walk up from `cwd` to the nearest config. */
-export function findConfig(cwd: string): string | undefined {
+function findConfig(cwd: string): string | undefined {
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
     const hit = NAMES.map((n) => join(dir, n)).find((p) => existsSync(p));
     if (hit || dir === dirname(dir)) return hit;

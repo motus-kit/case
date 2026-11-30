@@ -2,7 +2,7 @@
 import { chmodSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
-import { contract, dispatch, type RpcError } from "@motus-kit/case";
+import { Code, contract, dispatch, type RpcError } from "@motus-kit/case";
 import type { Server, ServerWebSocket } from "bun";
 import { App, type Conn, type Ctx } from "./app";
 import { autoPort, type Config } from "./config";
@@ -17,7 +17,7 @@ export type Running = { app: App; port: number; socket: string; stop(): Promise<
 const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/;
 
 /** A web page from elsewhere must not drive the server; tools send no Origin. */
-export function allowed(h: Headers): boolean {
+function allowed(h: Headers): boolean {
   const host = h.get("host") ?? "";
   if (!LOCAL.test(host)) return false;
   const origin = h.get("origin");
@@ -25,7 +25,7 @@ export function allowed(h: Headers): boolean {
 }
 
 /** macOS caps socket paths at 104 bytes. */
-export function socketPath(root: string): string {
+function socketPath(root: string): string {
   const path = join(root, ".case/rpc.sock");
   return path.length < 100 ? path : join(tmpdir(), `case-${hash(root).slice(0, 12)}.sock`);
 }
@@ -38,7 +38,7 @@ async function rpc(app: App, req: Request, touch: () => void): Promise<Response>
   try {
     msg = (await req.json()) as Message;
   } catch {
-    return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "not JSON" } });
+    return json({ jsonrpc: "2.0", id: null, error: { code: Code.parse, message: "not JSON" } });
   }
   const ctx: Ctx = { req: app.nextReq() };
   const t = performance.now();
@@ -97,7 +97,7 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     // Connections that end during a stop land here too; a new timer would keep the process up.
     if (closed || !Number.isFinite(config.idle.server)) return;
     idle = setTimeout(() => {
-      if ([...app.conns].some((c) => c.info?.role === "viewer")) return touch();
+      if (app.viewed()) return touch();
       log.info("stop", "idle");
       app.onStop();
     }, config.idle.server);
@@ -107,9 +107,12 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     if (pathname === "/rpc" && server.upgrade(req, { data: {} })) return undefined;
     if (pathname === "/rpc" && req.method === "POST") return rpc(app, req, touch);
     if (req.method !== "GET") return new Response("not found", { status: 404 });
-    return get(app, decodeURIComponent(pathname)).catch(
-      (e: Error) => new Response(e.message, { status: 500, headers: { "content-type": "text/plain" } }),
-    );
+    try {
+      return await get(app, decodeURIComponent(pathname));
+    } catch (e) {
+      const status = e instanceof URIError ? 400 : 500;
+      return new Response((e as Error).message, { status, headers: { "content-type": "text/plain" } });
+    }
   };
   const websocket = {
     perMessageDeflate: false,

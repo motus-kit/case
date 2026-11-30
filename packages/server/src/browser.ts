@@ -56,10 +56,6 @@ export class Browser {
     void this.#proc.exited.then(() => this.#gone());
   }
 
-  get pid(): number {
-    return this.#proc.pid;
-  }
-
   async #read(stream: ReadableStream<Uint8Array>): Promise<void> {
     const decoder = new TextDecoder();
     let rest = "";

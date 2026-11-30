@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { $ } from "bun";
 import { Browser } from "../packages/server/src/browser";
 import { findBrowser } from "../packages/server/src/install";
+import { DRAWN, evaluate } from "./page";
 import { project } from "./tmp";
 
 const ROOT = join(import.meta.dir, "..");
@@ -17,16 +18,11 @@ const { url } = (await cli("status", "--json")).json() as { url: string };
 const browser = new Browser(found, project());
 const { session } = await browser.open(url);
 const send = (method: string, params: object) => browser.send(method, params, session);
-const run = async (expression: string) => {
-  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-  return (r.result as { value?: unknown }).value;
-};
+const run = (expression: string) => evaluate(browser, session, expression);
 /** Until every frame in view has drawn. */
 async function ready(): Promise<void> {
-  const done = `(f => f.length > 0 && f.every((x) => !x.matches("[data-wait]")))(
-    [...document.querySelectorAll("iframe")].filter((x) => x.getBoundingClientRect().top < innerHeight))`;
   const end = Date.now() + 10_000;
-  while (!(await run(done))) {
+  while (!(await run(DRAWN))) {
     if (Date.now() > end) throw new Error("the viewer never drew its previews");
     await Bun.sleep(20);
   }

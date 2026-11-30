@@ -1,7 +1,6 @@
 // The browser and its capture pages. Launches on demand, closes when idle, replaces what crashes.
 import { join } from "node:path";
-import type { ClientMethods, Peer, ServerMethods } from "@motus-kit/case";
-import { Code, RpcError } from "@motus-kit/case";
+import { type ClientMethods, Code, type Peer, RpcError, type ServerMethods } from "@motus-kit/case";
 import { Browser } from "./browser";
 import type { Config } from "./config";
 import { findBrowser, install } from "./install";
@@ -76,9 +75,8 @@ export class Pool {
     slot.page = { name, session, client, clientId, width: 1280 };
     // A page that reloads says hello again; keep the newest connection.
     this.#hello.set(name, (c, id) => {
-      const busy = slot.busy;
       slot.page = { name, session, client: c, clientId: id, width: slot.page?.width ?? 1280 };
-      if (!busy) this.#serve();
+      if (!slot.busy) this.#serve();
     });
     this.#serve();
   }

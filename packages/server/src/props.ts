@@ -78,15 +78,9 @@ async function typeOf(c: Checker, type: unknown, optional: boolean) {
   const whole = await c.text(type);
   const parts = await c.parts(type);
   const texts = parts ? await Promise.all(parts.map((p) => c.text(p))) : [whole];
-  const named = texts.filter((x) => x !== "undefined" && x !== "true" && x !== "false");
-  if (texts.includes("true") || texts.includes("false"))
-    named.push(
-      texts.includes("true") && texts.includes("false")
-        ? "boolean"
-        : texts.includes("true")
-          ? "true"
-          : "false",
-    );
+  const bools: string[] = texts.filter((x) => x === "true" || x === "false");
+  const named = texts.filter((x) => x !== "undefined" && !bools.includes(x));
+  named.push(...(bools.length === 2 ? ["boolean"] : bools));
   const literal = (x: string) => /^(".*"|-?\d+(\.\d+)?|true|false)$/.test(x);
   const simple = named.every((x) => literal(x) || PRIMITIVE.includes(x));
   // Aliases of plain unions are expanded; the compilers order their members differently.
