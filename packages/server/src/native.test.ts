@@ -41,7 +41,7 @@ function connect(id: string, device: string | undefined, ran: string, onRender =
     role: "capture",
     ...(device ? { device } : {}),
   } as const;
-  native.hello(client, info, { [source()]: sha(ran) });
+  native.hello(client, info, { "Button.tsx": sha(ran) });
   return { client, renders };
 }
 
@@ -87,14 +87,14 @@ test("shot, then cached, then same", async () => {
   native.ran(a.client, { [join(root, "Lazy.tsx")]: sha("x") });
   expect((await shoot())[0]?.status).toBe("cached");
   writeFileSync(source(), "v2");
-  native.ran(a.client, { [source()]: sha("v2") });
+  native.ran(a.client, { "Button.tsx": sha("v2") });
   expect((await shoot())[0]?.status).toBe("same");
 });
 
 test("waits for the app to run the saved code", async () => {
   const a = connect("rn-1", "D1", "v1");
   writeFileSync(source(), "v2");
-  setTimeout(() => native.ran(a.client, { [source()]: sha("v2") }), 60);
+  setTimeout(() => native.ran(a.client, { "Button.tsx": sha("v2") }), 60);
   expect((await shoot())[0]?.status).toBe("shot");
   expect(a.renders.length).toBe(1);
 });
@@ -112,7 +112,7 @@ test("a save while rendering renders again", async () => {
   const a = connect("rn-1", "D1", "v1", () => {
     if (a.renders.length > 1) return;
     writeFileSync(source(), "v2 saved");
-    setTimeout(() => native.ran(a.client, { [source()]: sha("v2 saved") }), 30);
+    setTimeout(() => native.ran(a.client, { "Button.tsx": sha("v2 saved") }), 30);
   });
   expect((await shoot())[0]?.status).toBe("shot");
   expect(a.renders.length).toBe(2);

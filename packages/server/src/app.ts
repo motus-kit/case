@@ -1,17 +1,7 @@
 // Everything the server knows and does, without the sockets.
 import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
-import {
-  Code,
-  contract,
-  type Handlers,
-  type Infer,
-  Peer,
-  RpcError,
-  type ServerMethods,
-  type Status,
-  VERSION,
-} from "@motus-kit/case";
+import { Code, contract, type Handlers, Peer, RpcError, type ServerMethods, VERSION } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import { Capture } from "./capture";
 import { type Config, showConfig } from "./config";

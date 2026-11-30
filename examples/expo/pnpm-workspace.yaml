@@ -1,0 +1,3 @@
+# A project of its own: Expo is too large for the repo's install.
+packages:
+  - .

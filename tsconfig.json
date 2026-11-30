@@ -2,9 +2,10 @@
   "extends": "./tsconfig.base.json",
   "include": [
     "packages/*/src/**/*",
-    "clients/web/src/**/*",
+    "clients/*/src/**/*",
     "examples/*/src/**/*",
     "examples/*/*.tsx",
     "scripts/**/*"
-  ]
+  ],
+  "exclude": ["**/node_modules", "examples/expo"]
 }
