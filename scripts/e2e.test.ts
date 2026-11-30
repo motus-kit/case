@@ -20,6 +20,7 @@ function make(): string {
   const root = project({
     "case.config.tsx": `export default { web: { provider: "./case.provider.tsx" }, prewarm: false, pages: 2 };`,
     "case.provider.tsx": provider,
+    "public/face.svg": "<svg/>",
     "app.css": "b { font-size: 20px }",
     "Button.tsx": button("red"),
     "Button.doc.tsx": doc("Save"),
@@ -33,8 +34,8 @@ function make(): string {
 
 test("static build: every page is a file", async () => {
   const root = make();
-  expect((await staticBuild(root, "out")).docs).toBe(2);
-  for (const f of ["index.html", "frame.html", "manifest.json", "docs.json"])
+  expect((await staticBuild(root, join(root, "out"))).docs).toBe(2);
+  for (const f of ["face.svg", "index.html", "frame.html", "manifest.json", "docs.json"])
     expect(existsSync(join(root, "out", f))).toBe(true);
   const m = JSON.parse(readFileSync(join(root, "out/manifest.json"), "utf8"));
   expect(m.static).toBe(true);
@@ -75,6 +76,15 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
       put(root, "Button.tsx", button(`rgb(${i * 20}, 0, 0)`));
       const s = await shot("Button");
       expect([i, s.status]).toEqual([i, "shot"]);
+    }
+  });
+
+  test("a changed public file is a new shot", async () => {
+    for (const r of [1, 2, 3]) {
+      put(root, "public/face.svg", `<svg r="${r}"/>`);
+      const s = await shot("Button");
+      put(root, "public/face.svg", `<svg  r="${r}"/>`);
+      expect((await shot("Button")).rev).not.toBe(s.rev);
     }
   });
 

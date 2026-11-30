@@ -1,6 +1,6 @@
 // The browser bundle: one entry per doc plus a main entry, so a doc's rev is the hash of what it loads.
-import { existsSync, statSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import type { Infer, Manifest } from "@motus-kit/case";
 import type { BuildOutput, BunPlugin } from "bun";
 import { buildError, displayPath } from "./bundle";
@@ -99,6 +99,13 @@ const mtime = (f: string): number => {
   }
 };
 
+/** Public files and their folders: a folder's mtime moves when a file comes or goes. */
+function publicFiles(root: string): string[] {
+  const dir = join(root, "public");
+  if (!existsSync(dir)) return [];
+  return [dir, ...readdirSync(dir, { recursive: true }).map((f) => join(dir, String(f)))].sort();
+}
+
 export class Web {
   #current: Built | undefined;
   #previous: Built | undefined;
@@ -126,7 +133,8 @@ export class Web {
   }
 
   uses(file: string): boolean {
-    return this.#current?.inputs.has(file) ?? false;
+    const inputs = this.#current?.inputs;
+    return Boolean(inputs?.has(file) || (this.relative(file).startsWith("public/") && inputs));
   }
 
   /** Source files that changed on disk since the last build. A failed build is always dirty. */
@@ -188,6 +196,8 @@ export class Web {
   #collect(r: BuildOutput, docs: WebEntry[], failed: ManifestData["docs"]): Built {
     const { files, meta } = outputs(r);
     const manifest: ManifestData = { rev: "0", main: "", docs: { ...failed } };
+    const assets = publicFiles(this.config.root);
+    if (assets.length) manifest.assets = hash(assets.map((f) => [f, mtime(f)]).join()).slice(0, 8);
     const byFile = new Map(docs.map((d) => [d.file, d.id]));
     const entries: [string, { js: string; css?: string }][] = [];
     for (const [path, o] of Object.entries(meta)) {
@@ -200,10 +210,12 @@ export class Web {
     }
     for (const [id, out] of entries.sort(([a], [b]) => (a < b ? -1 : 1))) {
       if (!id) continue;
-      const rev = hash([out.js, out.css ?? "", manifest.main, manifest.css ?? ""].join()).slice(0, 8);
+      const rev = hash(
+        [out.js, out.css ?? "", manifest.main, manifest.css ?? "", manifest.assets ?? ""].join(),
+      ).slice(0, 8);
       manifest.docs[id] = { rev, ...out };
     }
-    const inputs = new Map(inputFiles(r).map((f) => [f, 0]));
+    const inputs = new Map([...inputFiles(r), ...assets].map((f) => [f, 0]));
     // Files of failed docs aren't in this build; watch at least the docs themselves.
     for (const d of docs) if (failed[d.id]) inputs.set(d.file, 0);
     return { files, manifest, inputs };

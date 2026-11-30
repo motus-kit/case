@@ -231,7 +231,8 @@ Notes:
 - **`render` settles before it resolves:**
   - web: two rAF + `document.fonts.ready` + image decode
   - native: two frames after layout + pending image loads
-  - The timeout is 2 s, giving `-32003`.
+  - The timeout is 5 s, giving `-32003`.
+  - The viewer previews in `./frame.html` iframes over postMessage; capture pages load the same file as `?capture=<page>` over WS `/rpc`.
 - **Binary:** a result typed `Bin` arrives as one binary WS frame: a 4-byte request id, then the payload. The JSON result is `{ $bin: <id> }`, so there is no base64.
 - **`note()`** is a JSON-RPC notification, with no `id` and no reply.
 - **Error codes:**

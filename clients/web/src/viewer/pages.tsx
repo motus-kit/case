@@ -20,7 +20,7 @@ export function Index() {
             <a href={docHref(d.id)}>{d.id}</a>
           </h2>
           <p>
-            {d.platforms.join(", ")} · {d.variants.length} variants
+            {d.platforms.join(", ")} · {d.variants.length} variant{d.variants.length === 1 ? "" : "s"}
           </p>
           {d.error ? (
             <p role="alert">{d.error}</p>

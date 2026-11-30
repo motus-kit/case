@@ -83,12 +83,12 @@ export class Host {
     return (await r.json()) as ManifestData;
   }
 
-  /** Take a new build. Reloads the page when the provider or React itself changed. */
+  /** Take a new build. Reloads the page when the provider, React or a public file changed. */
   async reload(): Promise<string> {
     const old = await this.#manifest;
     this.#manifest = this.#fetch();
     const now = await this.#manifest;
-    if (now.main !== old.main || now.css !== old.css) {
+    if (now.main !== old.main || now.css !== old.css || now.assets !== old.assets) {
       location.reload();
       await new Promise(() => {});
     }

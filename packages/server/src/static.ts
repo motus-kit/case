@@ -1,13 +1,13 @@
 // `case build`: the viewer and every web doc as plain files. No server.
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
 import { page, Web } from "./web";
 
 export async function staticBuild(cwd: string, out: string): Promise<{ docs: number; files: number }> {
   const config = await loadConfig(cwd);
-  const dir = join(cwd, out);
+  const dir = resolve(cwd, out);
   const docs = new Docs(config);
   const web = new Web(config, true);
   await docs.scan();
@@ -19,6 +19,8 @@ export async function staticBuild(cwd: string, out: string): Promise<{ docs: num
   const viewer = await web.viewer();
   const { main, css } = web.manifest;
   mkdirSync(dir, { recursive: true });
+  const assets = join(config.root, "public");
+  if (existsSync(assets)) cpSync(assets, dir, { recursive: true });
   const text: Record<string, string> = {
     "index.html": page("case", viewer.js, viewer.css),
     "frame.html": page("case frame", main, css),
