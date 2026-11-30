@@ -1,5 +1,6 @@
-// The whole web path, in a real browser. Skipped where the pinned browser isn't installed (case doctor --install).
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+// The whole web path, in a real browser. Without the pinned browser (case doctor --install) it is skipped,
+// or fails under pnpm check --e2e.
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "../packages/server/src/config";
@@ -8,6 +9,9 @@ import { Log } from "../packages/server/src/log";
 import { type Running, serve } from "../packages/server/src/server";
 import { staticBuild } from "../packages/server/src/static";
 import { project, put } from "./tmp";
+
+// Only a hang should time out, however slow the machine.
+setDefaultTimeout(60_000);
 
 const button = (color: string) =>
   `export const Button = (p: { title: string }) => <b style={{ color: "${color}" }}>{p.title}</b>;`;
@@ -40,6 +44,10 @@ test("static build: every page is a file", async () => {
   const m = JSON.parse(readFileSync(join(root, "out/manifest.json"), "utf8"));
   expect(m.static).toBe(true);
   expect(existsSync(join(root, "out", m.docs.Button.js))).toBe(true);
+});
+
+test.skipIf(process.env.REQUIRE_BROWSER !== "1")("the pinned browser is installed", () => {
+  expect(findBrowser("pinned")).toBeDefined();
 });
 
 describe.skipIf(!findBrowser("pinned"))("browser", () => {
@@ -106,5 +114,5 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     expect((await shot("Button")).error?.at).toBe("case.provider.tsx:1");
     put(root, "case.provider.tsx", provider);
     expect((await shot("Button")).error).toBeUndefined();
-  }, 15_000);
+  });
 });

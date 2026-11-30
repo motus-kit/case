@@ -1,12 +1,14 @@
-// pnpm check [--changed] [--json]: format, lint, own rules, types, tests. Prints failures only, then one summary.
+// pnpm check [--changed] [--json] [--e2e]: format, lint, own rules, types, tests. Prints failures only, then one summary.
+// --e2e fails instead of skipping the browser tests when the pinned browser is missing.
 import { existsSync } from "node:fs";
 import { $, Glob } from "bun";
-import { env } from "./env";
+import { env as fixed } from "./env";
 import { type Failure, lintFile, lintPackageJson } from "./lint/rules";
 import { parseBiome, parseTests, parseTypes } from "./parse";
 import { checkSizes } from "./size";
 
 const args = new Set(process.argv.slice(2));
+const env = { ...fixed, ...(args.has("--e2e") ? { REQUIRE_BROWSER: "1" } : {}) };
 const t0 = performance.now();
 
 async function files(): Promise<string[]> {
