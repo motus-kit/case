@@ -18,8 +18,9 @@ export function Wait({ label, run }: { label: string; run(): Promise<void> }) {
   );
 }
 
+// Shots are 2x, with a margin that `size` leaves out, so the picture sets its own size.
 const Picture = ({ shot }: { shot: ShotData }) => (
-  <img src={shotSrc(shot)} alt={`${shot.target} ${shot.ref}`} width={shot.size?.[0]} loading="lazy" />
+  <img srcSet={`${shotSrc(shot)} 2x`} alt={`${shot.target} ${shot.ref}`} loading="lazy" />
 );
 
 export function Figure({ shot }: { shot: ShotData }) {

@@ -230,6 +230,7 @@ figcaption {
   border-bottom: 1px solid var(--line);
 }
 .stage img {
+  margin: 8px 0 24px;
   max-width: calc(100% - 48px);
   height: auto;
 }
