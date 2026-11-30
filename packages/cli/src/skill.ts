@@ -38,7 +38,7 @@ export function merge(old: string | undefined, skill: string = SKILL): string {
 }
 
 /** Agents read skills from the top of the repo. */
-function repo(cwd: string): string {
+async function repo(cwd: string): Promise<string> {
   for (let dir = cwd; ; dir = dirname(dir)) {
     if (existsSync(join(dir, ".git"))) return dir;
     if (dir === dirname(dir)) return findRoot(cwd);
@@ -48,7 +48,7 @@ function repo(cwd: string): string {
 export async function skill(a: Args, io: Io): Promise<number> {
   const bad = a._.find((n) => !Object.hasOwn(TOOLS, n));
   if (bad) throw new Usage(`unknown tool "${bad}"`, Object.keys(TOOLS).join(" "));
-  const root = repo(io.cwd);
+  const root = await repo(io.cwd);
   const used = Object.keys(TOOLS).filter((n) => TOOLS[n]?.signs.some((s) => existsSync(join(root, s))));
   const names = a._.length ? [...new Set(a._)] : used.length ? used : ["claude"];
   const files = names.map((tool) => {

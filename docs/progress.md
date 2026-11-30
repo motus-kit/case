@@ -32,11 +32,14 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 3: web frame and host, browser pool, capture, shot cache, `case build`, unstyled viewer (`clients/web/src/viewer`), `examples/web` and `examples/plain`. Viewer checked by hand in a browser on both the live server and the static build: index, component, variant, props edit, actions, shoot, compare, shots, reload on save, server stop and return, unknown doc. `scripts/e2e.test.ts` runs the path in the pinned browser; it is skipped where that isn't installed (`case doctor --install`), but `pnpm check --e2e` fails without it. CI installs the browser and runs that on macOS and Linux (green, run 46328286181).
 - Viewer has no status or log page, and the server no longer pushes log lines to viewers (user's decision; the CLI has both).
 - Agent skill: `case skill [claude github opencode]` adds or updates `skills/case/SKILL.md`; source `packages/cli/skills/case/SKILL.md`, this repo uses `.claude/skills/case` (a test fails when it is stale: run `bun packages/cli/src/main.ts skill`). Biome skips `SKILL.md`: its formatter breaks nested frontmatter.
+- Viewer errors show source positions: the `error.explain` method maps them on the server (checked by hand in the viewer; a server cwd other than the root and a server lost mid lookup are untested).
+- CLI thin entry (`http.ts`, `status.ts`): no fetch, node:fs, node:path or process.stdout on the common path.
+- `case stop` took its full 5 s and could leave the process up. Connections closing during a stop re-armed the idle timer, and a page that had not connected kept a 10 s timer. Now 0.13-0.34 s: no re-arm after stop, and the CLI exits once output is flushed. No test times this yet.
 
 ## Next
 
-1. **Waiting on the user:** pick one of three viewer styles (or tweak) in the Artifact "Case Viewer Prototype", https://claude.ai/artifact/LXYTBgWf66z7dnsMFwEexv: Grid, Page, Stage, all screens, light/dark/system. References: Kumo, Base UI, Radix. The earlier "Case Viewer Styles" was rejected as too basic. Do not style the viewer before the pick.
-2. After the pick: style the viewer (budget `clients/web` 1200 lines) with light/dark/system, pass the mode to the preview frames, generate the code block from props, and give `examples/web` components like the prototype's, then phase 4. Phase 5 is the user's review gate.
+1. **Waiting on the user:** they lean to style 1, Grid, with the props playground on its own at the top and variants/examples under it. Still to choose: props beside the preview or below it. Frames to compare: "Case Viewer Frames", https://claude.ai/artifact/45WZHpdt8Csw3siYSq48gJ. Working prototype: https://claude.ai/artifact/LXYTBgWf66z7dnsMFwEexv. References: Kumo, Base UI, Radix; light/dark/system. Do not style the viewer before sign-off.
+2. After sign-off: style the viewer (budget `clients/web` 1200 lines) with light/dark/system, pass the mode to the preview frames, generate the code block from props, and give `examples/web` components like the prototype's, then phase 4. Phase 5 is the user's review gate.
 
 ## Notes
 
@@ -47,8 +50,9 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Doc eval, warm: ~1 ms typical. A 500-file barrel of `export { X } from` lines takes ~3.8 ms (target 5, on a busy machine). Still over: `export *` ~11 ms, 500 folders with index.ts 17-39 ms, 500 real `.ts` files ~10 ms (9 ms is plain `Bun.build`).
 - A doc that uses `instanceof` on a stubbed import loops forever. A stub can't be a superclass or be called with `new`.
 - No persisted doc index: eval is cheap enough to rescan at start.
-- Timings measured on macOS arm64 only (tests pass on Linux in CI): status with auto-start 142-145 ms (target 150), status on a running server ~50 ms wall (target 15, **not met**, mostly bun startup), warm shot 40-50 ms server / 90-105 ms wall, save to shot ~100 ms, 100 changed shots 1.9 s (target 2 s, narrow).
+- Timings measured on macOS arm64 only (tests pass on Linux in CI): status with auto-start 142-145 ms (target 150), status on a running server ~36 ms by the pnpm bin, ~20 ms direct (target 15, **not met**: Bun startup alone is 13.6-14.6 ms; options for the user: `.npmrc` `prefer-symlinked-executables=true` 22.1 ms, compiled binary 16.6 ms, a small non-Bun client), warm shot 40-50 ms server / 90-105 ms wall, save to shot ~100 ms, 100 changed shots 1.9 s (target 2 s, narrow).
 - Bun's resolver can answer "not found" when `Bun.resolveSync` runs while a build reads the same folders, then keep that answer. `web.ts` resolves React and case before building.
 - Public files count toward every web doc's rev (path and mtime), so changing one reshoots all docs.
 - Build source maps name files relative to the server's cwd.
-- Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), `.swift`/`.kt` docs ignored, viewer error stacks are unmapped (shot errors are mapped).
+- Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), `.swift`/`.kt` docs ignored, static builds show raw viewer stacks.
+- Flake: e2e "a provider that throws or won't build … then recovers" can fail on a cold browser under heavy load (base 6/50, after viewer-stacks 5/50).

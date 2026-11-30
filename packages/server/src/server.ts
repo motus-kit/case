@@ -91,9 +91,11 @@ async function get(app: App, path: string): Promise<Response> {
 export async function serve(config: Config, log: Log): Promise<Running> {
   const app = new App(config, log);
   let idle: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
   const touch = () => {
     clearTimeout(idle);
-    if (!Number.isFinite(config.idle.server)) return;
+    // Connections that end during a stop land here too; a new timer would keep the process up.
+    if (closed || !Number.isFinite(config.idle.server)) return;
     idle = setTimeout(() => {
       if ([...app.conns].some((c) => c.info?.role === "viewer")) return touch();
       log.info("stop", "idle");
@@ -143,6 +145,7 @@ export async function serve(config: Config, log: Log): Promise<Running> {
   app.url = `http://127.0.0.1:${tcp.port}`;
   touch();
   const stop = async () => {
+    closed = true;
     clearTimeout(idle);
     await app.close();
     await Promise.all([tcp.stop(true), unix.stop(true)]);
