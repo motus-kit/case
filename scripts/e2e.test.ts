@@ -1,10 +1,11 @@
 // The whole web path, in a real browser. Without the pinned browser (case doctor --install) it is skipped,
 // or fails under pnpm check --e2e.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, readFileSync, symlinkSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { Browser } from "../packages/server/src/browser";
 import { loadConfig } from "../packages/server/src/config";
-import { findBrowser } from "../packages/server/src/install";
+import { type Found, findBrowser } from "../packages/server/src/install";
 import { Log } from "../packages/server/src/log";
 import { type Running, serve } from "../packages/server/src/server";
 import { staticBuild } from "../packages/server/src/static";
@@ -66,6 +67,23 @@ test("a save no watcher reports still reaches an open viewer", async () => {
 
 test.skipIf(process.env.REQUIRE_BROWSER !== "1")("the pinned browser is installed", () => {
   expect(findBrowser("pinned")).toBeDefined();
+});
+
+test.skipIf(!findBrowser("pinned"))("a closed browser leaves other files open", async () => {
+  // In a function, so the browser can be collected.
+  const visit = async () => {
+    const browser = new Browser(findBrowser("pinned") as Found, project());
+    await browser.open("about:blank");
+    await browser.close();
+  };
+  await visit();
+  // These take the numbers its pipes had.
+  const files = Array.from({ length: 8 }, () => openSync("/dev/null", "r"));
+  for (let i = 0; i < 5; i++) {
+    Bun.gc(true);
+    await Bun.sleep(5);
+  }
+  for (const f of files) closeSync(f);
 });
 
 describe.skipIf(!findBrowser("pinned"))("browser", () => {

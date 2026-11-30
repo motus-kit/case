@@ -1,5 +1,5 @@
 // Chrome over --remote-debugging-pipe: no port, no handshake, nobody else can attach.
-import { closeSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import type { Found } from "./install";
 
 type Reply = {
@@ -130,12 +130,7 @@ export class Browser {
     await Promise.race([this.send("Browser.close").catch(() => {}), Bun.sleep(500)]);
     this.#proc.kill();
     await this.#proc.exited;
+    // Bun closes the pipes itself. Closing them here too could close whatever took their numbers.
     this.#gone();
-    for (const fd of [3, 4])
-      try {
-        closeSync(Number(this.#proc.stdio[fd]));
-      } catch {
-        // Already closed.
-      }
   }
 }
