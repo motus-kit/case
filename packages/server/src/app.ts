@@ -1,5 +1,6 @@
 // Everything the server knows and does, without the sockets.
 import { existsSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import {
   Code,
   contract,
@@ -46,6 +47,7 @@ export class App {
   #synced = 0;
   #saved = 0;
   #unwatch: () => void = () => {};
+  #poll: ReturnType<typeof setInterval> | undefined;
   /** Bring docs and bundle up to date with what is on disk. */
   sync = single(() => this.#sync());
 
@@ -76,6 +78,7 @@ export class App {
     this.#unwatch = watchFiles(this.config, (files) => {
       this.#changed(files).catch((e: Error) => this.log.error("error", e.message));
     });
+    this.#poll = setInterval(() => this.#missed(), 500);
     return this.#scanned
       .then(() => this.sync())
       .then(() => {
@@ -109,6 +112,13 @@ export class App {
     this.log.info("change", matters.map((f) => displayPath(root, f)).join(" "));
     await this.#refresh([...docs]);
     await this.sync();
+  }
+
+  /** Saves can go unreported (seen on Linux). Shots look at the disk themselves; an open viewer needs this. */
+  #missed(): void {
+    if (![...this.conns].some((c) => c.info?.role === "viewer")) return;
+    const files = this.web.dirty().filter(isAbsolute);
+    if (files.length) this.#changed(files).catch((e: Error) => this.log.error("error", e.message));
   }
 
   async #refresh(files: string[]): Promise<void> {
@@ -269,6 +279,7 @@ export class App {
 
   async close(): Promise<void> {
     this.#unwatch();
+    clearInterval(this.#poll);
     this.docs.close();
     this.shots.flush();
     await this.pool.close();
