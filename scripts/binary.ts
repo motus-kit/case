@@ -8,10 +8,11 @@ const ROOT = join(import.meta.dir, "..");
 const ENTRIES = ["cli/src/main.ts", "server/src/eval.worker.ts", "server/src/schema.worker.ts"];
 
 /** Embedded files keep their path from the root: workerPath in server/src/util.ts counts on that. */
-export async function binary(outfile: string): Promise<string> {
+export async function binary(outfile: string, target?: string): Promise<string> {
   const p = Bun.spawn(
     [
       ...[process.execPath, "build", "--compile", "--minify", "--root", ".", "--outfile", outfile],
+      ...(target ? [`--target=${target}`] : []),
       // Without splitting, every command loads the whole server: status took 27 ms, with it 17.
       "--splitting",
       // Package folders are found by package.json and tsconfig; a project's .env and bunfig are not ours.
@@ -23,6 +24,11 @@ export async function binary(outfile: string): Promise<string> {
   );
   const err = await new Response(p.stderr).text();
   if (await p.exited) throw new Error(err.trim());
+  // Bun's own signature runs, but codesign calls it invalid.
+  if (process.platform === "darwin" && !target?.includes("linux")) {
+    const signed = Bun.spawnSync(["codesign", "-f", "-s", "-", outfile]);
+    if (!signed.success) throw new Error(signed.stderr.toString().trim());
+  }
   return outfile;
 }
 

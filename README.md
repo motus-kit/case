@@ -21,7 +21,7 @@
 - **View**: `casekit open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
 - **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
 
-Web (React) works today, and React Native and SwiftUI work on the iOS simulator, Compose on an Android emulator or device. The packages aren't published yet, so case runs inside this workspace for now.
+Web (React) works today, and React Native and SwiftUI work on the iOS simulator, Compose on an Android emulator or device. The packages aren't published yet: until they are, use case inside this workspace.
 
 ## Screens
 
@@ -34,13 +34,26 @@ Web (React) works today, and React Native and SwiftUI work on the iOS simulator,
 
 ## Start
 
+Once the packages are published, in a React project (Node only, no Bun):
+
+```sh
+npm i @motus-kit/case-web
+npm i -D @motus-kit/case typescript
+npx casekit init            # --provider if components need a theme or context around them
+npx casekit shot Button     # the first one downloads the browser case shoots with, about 105 MB
+npx casekit open            # the viewer
+```
+
+macOS and Linux (glibc), arm64 and x64. The server starts when a command needs it and stops when idle.
+
+### From this repo
+
 To build it you need [Bun](https://bun.sh) (the version in `.bun-version`) and pnpm.
 
 ```sh
 pnpm install
 pnpm binary --install      # once: puts casekit in ~/.local/bin, which must be on your PATH
 cd examples/app
-casekit doctor --install   # once: downloads the browser case shoots with
 casekit ls                 # what there is
 casekit shot TaskRow:due   # a PNG in .case/shots
 casekit inspect TaskRow    # its props and types
@@ -49,12 +62,10 @@ casekit open               # the viewer
 
 `casekit` is one file and needs no Bun or Node to run. It works from any folder of any project that has the `@motus-kit` packages. Without installing it, `pnpm exec casekit` in a project does the same. After `pnpm binary --install` again, run `casekit stop` in projects whose server is up, so they start the new one.
 
-The server starts when a command needs it and stops when idle. `pnpm dev` in the same folder runs the app itself.
-
 ## Add case to a package
 
-1. In this workspace, add `@motus-kit/case`, `@motus-kit/case-cli` and `@motus-kit/case-web` as `workspace:*` dev dependencies. Copy [examples/app/package.json](examples/app/package.json) for the rest (`typescript` is what `inspect` reads types with), then run `pnpm install`.
-2. Run `casekit init`. Add `--provider` if your components need a theme or context around them.
+1. Install as above. In this workspace instead, add `@motus-kit/case`, `@motus-kit/case-cli` and `@motus-kit/case-web` as `workspace:*` dev dependencies, with the rest of [examples/app/package.json](examples/app/package.json).
+2. Run `casekit init`. `typescript` is what `inspect` reads types with.
 3. Put a doc beside a component:
 
    ```tsx
@@ -74,7 +85,7 @@ The server starts when a command needs it and stops when idle. `pnpm dev` in the
 
 `examples/expo` is a working setup. In short:
 
-1. In `metro.config.js`, wrap the config: `module.exports = withCase(getDefaultConfig(__dirname))`, with `withCase` from `@motus-kit/case-react-native/metro`.
+1. `npm i @motus-kit/case-react-native` and `npm i -D @motus-kit/case`. In `metro.config.js`, wrap the config: `module.exports = withCase(getDefaultConfig(__dirname))`, with `withCase` from `@motus-kit/case-react-native/metro`.
 2. Add a route that renders only the host, such as `app/case.tsx`: `export default () => <CaseHost />` from `@motus-kit/case-react-native`.
 3. Run a dev build in a simulator, then open the route from a cold start:
 
@@ -193,4 +204,5 @@ pnpm fix           # format
 pnpm test -u       # update goldens
 pnpm bench         # timings
 pnpm binary        # dist/casekit
+pnpm pack:npm      # what npm gets, in dist/npm; then bun scripts/fresh.ts installs it in a new project
 ```
