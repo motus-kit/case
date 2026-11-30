@@ -43,6 +43,8 @@ export const DocInterface = t.object({
   props: t.array(PropInfo),
   inherited: t.opt(t.array(t.string)),
   variants: t.record(Props),
+  /** Where the platforms' interfaces differ. */
+  parity: t.opt(t.array(t.string)),
   width: t.opt(t.number),
   shots: t.array(t.object({ ref: t.string, target: Target, path: t.string, time: t.opt(t.string) })),
   error: t.opt(t.string),
@@ -208,6 +210,8 @@ export const contract = {
         rev: t.string,
         protocol: t.int,
         files: t.opt(Files),
+        /** A native app's docs as it compiled them, by path from the root. */
+        docs: t.opt(t.record(t.string)),
       },
       t.object({ id: t.string, rev: t.string, overrides: t.record(Props) }),
     ),

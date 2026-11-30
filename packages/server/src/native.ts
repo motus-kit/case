@@ -12,7 +12,7 @@ import {
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import { type Job, PAD, RENDER_MS, strip, type TargetName } from "./capture";
-import type { Docs } from "./docs";
+import type { DocEntry, Docs, Ref } from "./docs";
 import { userFrame } from "./frames";
 import { clip, crop, readBmp, writePng } from "./image";
 import type { Log } from "./log";
@@ -29,6 +29,8 @@ type App = {
   client: Client;
   found: Promise<void>;
   files: Map<string, string>;
+  /** Docs as a native app compiled them. */
+  docs?: Files;
   /** Moves when a file the app already ran runs again with other text. New files can't change old shots. */
   epoch: number;
   session: string;
@@ -53,14 +55,15 @@ export class Native {
   ) {}
 
   /** The app may know its device; else it is found from the port it connected from. */
-  hello(client: Client, info: ClientInfo, files: Files = {}, port?: number): void {
+  hello(client: Client, info: ClientInfo, files: Files = {}, port?: number, docs?: Files): void {
     const find = info.device || !port ? undefined : this.d.devices.find(port);
     const found = Promise.resolve(find).then((device) => {
       if (device) info.device = device;
       if (find) this.d.log.info("device", `${info.id} ${device ?? "not found"}`);
     });
     const session = crypto.randomUUID();
-    this.#apps.set(client, { info, client, found, files: new Map(), epoch: 0, session });
+    const app = { info, client, found, files: new Map(), epoch: 0, session };
+    this.#apps.set(client, docs ? { ...app, docs } : app);
     info.rev = this.ran(client, files) ?? info.rev;
   }
 
@@ -95,6 +98,15 @@ export class Native {
     return undefined;
   }
 
+  /** Docs an app must be rebuilt for. */
+  async outdated(): Promise<Ref[]> {
+    const ids = new Set<string>();
+    for (const { docs } of this.#apps.values())
+      for (const e of this.d.docs.all())
+        if (docs && e.swift && (await this.d.docs.swift.outdated(e, docs, false))) ids.add(e.id);
+    return [...ids].map((id) => ({ id }));
+  }
+
   /** One shot per connected app of the target. */
   async shoot(job: Job, target: TargetName, fresh: boolean): Promise<Promise<ShotData>[]> {
     const of = () => [...this.#apps.values()].filter((a) => a.info.target === target);
@@ -122,19 +134,23 @@ export class Native {
     try {
       const { device } = app.info;
       if (!device) throw new RpcError(Code.capture, `${app.info.id} is not on a simulator this Mac runs`);
-      const doc = docs
-        .all()
-        .find((e) => e.id === job.ref.id && e.platforms.includes(app.info.target as "web"));
-      if (doc?.error) throw new RpcError(Code.capture, doc.error);
+      await docs.fresh(job.ref.id);
+      const { target } = app.info;
+      const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes(target));
+      if (!doc) throw new RpcError(Code.noDoc, `no ${target} doc`);
+      if (doc.error) throw new RpcError(Code.capture, doc.error);
       const overrides = docs.overrides(job.ref);
+      const props = app.docs
+        ? { ...doc.data?.props, ...doc.data?.variants[job.ref.variant ?? ""], ...overrides }
+        : overrides;
       const last = shots.get(folder(base), job.name);
       const t = { wait: 0, capture: 0 };
       const got = await this.#turn(device, async () => {
         t.wait = ms();
-        const now = await this.#ready(app, fresh);
-        const key = this.#key(now, job, overrides);
+        const now = await this.#ready(app, doc, fresh);
+        const key = this.#key(now, job, props);
         if (last?.key === key) return undefined;
-        return this.#take(now, job, overrides, fresh, (n) => {
+        return this.#take(now, doc, job, props, fresh, (n) => {
           t.capture = n;
         });
       });
@@ -176,16 +192,17 @@ export class Native {
     }
   }
 
-  #key(app: App, job: Job, overrides: Record<string, Json> | undefined): string {
-    const inputs = [job.name, app.session, app.epoch, overrides ?? null, job.width ?? 0, job.maxEdge];
+  #key(app: App, job: Job, props: Record<string, Json> | undefined): string {
+    const inputs = [job.name, app.session, app.epoch, props ?? null, job.width ?? 0, job.maxEdge];
     return hash(JSON.stringify(inputs));
   }
 
   /** Render and shoot, again if the code changed meanwhile or the app reloaded. */
   async #take(
     first: App,
+    doc: DocEntry,
     job: Job,
-    overrides: Record<string, Json> | undefined,
+    props: Record<string, Json> | undefined,
     fresh: boolean,
     took: (ms: number) => void,
   ): Promise<Taken> {
@@ -193,12 +210,12 @@ export class Native {
     for (let attempt = 0; ; attempt++) {
       const params = {
         ref: job.ref,
-        ...(overrides ? { props: overrides } : {}),
+        ...(props ? { props } : {}),
         ...(job.width ? { width: job.width } : {}),
       };
       const r = await app.client.call("render", params, RENDER_MS).catch((e: RpcError) => e);
       if (r instanceof Error && (r.code !== Code.noClient || attempt === 2)) throw r;
-      const key = this.#key(app, job, overrides);
+      const key = this.#key(app, job, props);
       if (!(r instanceof Error) && (!fresh || !this.#stale(app))) {
         if (r.error) return { bmp: new Uint8Array(), r, app, key };
         if (!r.rect.width || !r.rect.height)
@@ -206,15 +223,15 @@ export class Native {
         const t = performance.now();
         const bmp = await this.d.devices.screen(app.info.device ?? "");
         took(Math.round(performance.now() - t));
-        const same = key === this.#key(app, job, overrides) && this.#apps.has(app.client);
+        const same = key === this.#key(app, job, props) && this.#apps.has(app.client);
         if (same || attempt === 2) return { bmp, r, app, key };
       }
-      app = await this.#ready(app, fresh);
+      app = await this.#ready(app, doc, fresh);
     }
   }
 
   /** The app on this device, connected and running the saved code. */
-  async #ready(app: App, fresh: boolean): Promise<App> {
+  async #ready(app: App, doc: DocEntry, fresh: boolean): Promise<App> {
     const end = Date.now() + this.freshMs;
     for (;;) {
       const here = [...this.#apps.values()].filter(
@@ -222,15 +239,15 @@ export class Native {
       );
       const now = here.at(-1);
       const stale = now && fresh ? this.#stale(now) : undefined;
+      const old = now?.docs && (await this.d.docs.swift.outdated(doc, now.docs, fresh));
+      if (old) throw old;
       if (now && !stale) return now;
-      if (Date.now() >= end) {
-        if (!stale) throw new RpcError(Code.noClient, `${app.info.id} disconnected`);
+      if (Date.now() >= end || (stale && now?.docs)) {
+        if (!stale) throw new RpcError(Code.noClient, `${app.info.id} disconnected; it may have crashed`);
         const ago = ((Date.now() - Number(stamp(stale).split(" ")[0])) / 1000).toFixed(1);
         const file = displayPath(this.d.root, stale);
-        throw new RpcError(
-          Code.notFresh,
-          `not fresh: ${file} saved ${ago}s ago, no reload from ${now?.info.id}`,
-        );
+        const why = now?.docs ? "rebuild the app" : `no reload from ${now?.info.id}`;
+        throw new RpcError(Code.notFresh, `not fresh: ${file} saved ${ago}s ago, ${why}`);
       }
       await Bun.sleep(10);
     }

@@ -3,6 +3,8 @@ import { displayPath } from "./bundle";
 import type { Config } from "./config";
 import { isDoc, listFiles, platformsOf, stem } from "./discover";
 import { type Evaluated, Evaluator } from "./evaluate";
+import { Swift } from "./swift/swift";
+import { stamp } from "./util";
 
 export type DocEntry = Evaluated & { file: string; id: string; platforms: Infer<typeof Target>[] };
 export type Ref = { id: string; variant?: string };
@@ -15,10 +17,16 @@ const variantOf = (r: Ref) => r.variant ?? "default";
 /** Every doc in the project, by file. */
 export class Docs {
   readonly entries = new Map<string, DocEntry>();
-  #eval = new Evaluator();
+  readonly swift: Swift;
+  #eval: Evaluator;
+  /** What each Swift doc was read from. */
+  #read = new Map<string, string>();
   #overrides = new Map<string, Record<string, Props>>();
 
-  constructor(private readonly config: Config) {}
+  constructor(private readonly config: Config) {
+    this.swift = new Swift(config);
+    this.#eval = new Evaluator(200, this.swift);
+  }
 
   async scan(): Promise<void> {
     const files = (await listFiles(this.config)).filter((f) => isDoc(this.config, f));
@@ -27,7 +35,9 @@ export class Docs {
   }
 
   async refresh(file: string): Promise<DocEntry> {
+    const read = stamp(file);
     const r = await this.#eval.evaluate(file);
+    this.#read.set(file, read);
     if (r.error) r.error = r.error.replaceAll(`${this.config.root}/`, "");
     const id = r.data?.id ?? stem(file);
     const platforms = r.data?.platforms ?? platformsOf(file, this.config.root);
@@ -41,6 +51,14 @@ export class Docs {
 
   async refreshAll(files: string[]): Promise<void> {
     await Promise.all([...new Set(files)].map((f) => this.refresh(f)));
+  }
+
+  /** Swift docs reach the app from here, so a shot can't wait for the watcher. */
+  async fresh(id: string): Promise<void> {
+    const changed = [...this.entries.values()].filter(
+      (e) => e.id === id && e.file.endsWith(".swift") && stamp(e.file) !== this.#read.get(e.file),
+    );
+    await this.refreshAll(changed.map((e) => e.file));
   }
 
   remove(file: string): void {

@@ -9,5 +9,6 @@ export async function status(a: Args, io: Io): Promise<number> {
   io.out(`case ${s.version} ${s.url} up ${span(s.uptime)} docs ${s.docs} rev ${s.rev}`);
   io.out(`browser ${s.browser} queue ${s.queue}`);
   for (const c of s.clients) io.out(`client ${c.id} ${c.target} ${c.device ?? c.role} rev ${c.rev}`);
+  for (const d of s.stale ?? []) io.out(`stale ${d.id}: rebuild the app`);
   return 0;
 }

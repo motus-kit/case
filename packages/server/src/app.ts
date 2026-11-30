@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { Code, contract, type Handlers, Peer, RpcError, type ServerMethods, VERSION } from "@motus-kit/case";
 import { displayPath } from "./bundle";
-import { Capture } from "./capture";
+import { Capture, type TargetName } from "./capture";
 import { type Config, showConfig } from "./config";
 import { isDoc } from "./discover";
 import { type DocEntry, Docs, propDiff, refName } from "./docs";
@@ -65,10 +65,11 @@ export class App {
     this.pool.url = this.url;
     const t = performance.now();
     this.#scanned = this.docs.scan().then(() => {
-      const count = (p: string) => this.docs.all().filter((e) => e.platforms.includes(p as "web")).length;
+      const count = (p: string) =>
+        this.docs.all().filter((e) => e.platforms.includes(p as TargetName)).length;
       this.log.info(
         "docs",
-        `${this.docs.entries.size} web ${count("web")} react-native ${count("react-native")}`,
+        `${this.docs.entries.size} web ${count("web")} react-native ${count("react-native")} ios ${count("ios")}`,
       );
       for (const e of this.docs.all()) if (e.error) this.#docError(e);
       writeRegistry(this.config, this.docs, this.url);
@@ -85,7 +86,11 @@ export class App {
   }
 
   #docError(e: DocEntry): void {
-    this.log.error("error", `doc ${e.id} ${e.error} at ${displayPath(this.config.root, e.file)}`);
+    const file = displayPath(this.config.root, e.file);
+    this.log.error(
+      "error",
+      `doc ${e.id} ${e.error}${e.error?.includes(` at ${file}:`) ? "" : ` at ${file}`}`,
+    );
   }
 
   #webDocs(): { id: string; file: string }[] {
@@ -203,6 +208,7 @@ export class App {
       browser: this.pool.state,
       queue: this.pool.queue,
       clients: [...this.conns].flatMap((c) => c.info ?? []),
+      stale: await this.native.outdated(),
     }),
     "server.stop": () => {
       this.log.info("stop", "requested");
@@ -253,7 +259,7 @@ export class App {
       this.log.info("connect", `${id} ${target}${device ? ` ${device}` : ""} protocol ${q.protocol}`);
       const now = this.web.manifest.rev;
       const overrides = this.docs.allOverrides();
-      if (target !== "web") this.native.hello(conn.peer, conn.info, q.files, conn.port);
+      if (target !== "web") this.native.hello(conn.peer, conn.info, q.files, conn.port, q.docs);
       else if (role === "capture" && device) this.pool.hello(device, conn.peer, id);
       // It loaded an older build than the one out now.
       if (target === "web" && rev !== now) conn.peer.notify("reload", { rev: now });
