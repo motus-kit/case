@@ -64,6 +64,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 10 fixes (`feat/phase-10-fixes`): the browser downloads through `curl` where there is one (Bun's `fetch` tries dead IPv6 addresses one after another: 3 of 7 fresh installs took 101-107 s), and `doctor` passes in native-only projects.
 - Phase 10, release, prepared but not published (`feat/phase-10-npm`): `pnpm pack:npm [--all]` writes what npm gets to `dist/npm` (JS and types, per-platform binaries as `optionalDependencies`, a Node launcher), `bun scripts/fresh.ts` is the exit check, `.github/workflows/release.yml` (by hand, publishes only with its `publish` box ticked).
 - Phase 10 exit check, macOS arm64, Node 26 with no Bun on PATH, empty HOME and caches, packages from a registry on this machine: 6 of 6 runs in 30.5-38.0 s (limit 60).
+- Phase 10 Maven (`feat/phase-10-maven`): `publish` writes both Kotlin modules to `clients/kotlin/build/maven`, with sources, javadoc and a POM; signed when `signingKey` is set. Runs in `pnpm test:kotlin`. Not run locally: iCloud evicted the Android SDK here, so CI is the check.
 
 ## Next
 
