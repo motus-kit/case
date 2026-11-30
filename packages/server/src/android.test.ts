@@ -20,6 +20,7 @@ function adb(track: string): void {
 echo "$*" >> ${dir}/calls
 case "$*" in
   track-devices) ${track};;
+  "-s big exec-out screencap") printf '\\000\\004\\000\\000\\000\\004\\000\\000\\001\\000\\000\\000\\000\\000\\000\\000'; head -c 4194304 /dev/zero;;
   "-s none exec-out screencap") echo "error: device 'none' not found" >&2; exit 1;;
   *screencap) printf '${raw}';;
 esac
@@ -72,6 +73,9 @@ test("the screen, and why there is none", async () => {
   const b = await android.screen("e-1");
   expect([b.width, b.height, b.order, b.row(0)]).toEqual([2, 1, [0, 1, 2], 16]);
   expect([...b.data.subarray(16, 19)]).toEqual([255, 0, 0]);
+  // Larger than a pipe holds.
+  const big = await android.screen("big");
+  expect([big.width, big.data.length]).toEqual([1024, 4194320]);
   expect(android.screen("none")).rejects.toThrow("adb: error: device 'none' not found");
   expect(() => readRaw(Uint8Array.from(RAW.slice(0, 20)))).toThrow("half an image");
   expect(() => readRaw(new Uint8Array(20))).toThrow("no RGBA");

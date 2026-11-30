@@ -53,14 +53,17 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 6, React Native (`feat/phase-6`): BMP to PNG and a queue per device in the server, `clients/react-native` (`withCase`, `CaseHost`, `quiet`), `examples/expo`. On a simulator (iPhone 17, iOS 27.2): all 9 shots of `shot --target react-native --all`; an edit waits for Fast Refresh, then shoots; a throw is `-32007` with `file:line`; a syntax error is `-32005`; both recover; two simulators shoot in parallel.
 - Phase 6 exit check not met: the shot under 450 ms. Best was 550-630 ms, of which `simctl` took about 579 ms; the rest is about 50 ms. The machine was at load 270-330, so measure again when it is calm. Phase 9 decides on client-side capture.
 
-- Phase 7, Swift (`feat/phase-7`): the Swift doc scanner needs no toolchain (`packages/server/src/swift`), `CaseRPC.swift` is generated and checked (`gen-fresh`), `CaseKit` + `CasePlugin` + `CaseGen` at the root `Package.swift`, `examples/swiftui`. `pnpm test:swift` (CI, macOS) runs `fixtures/rpc` through the Swift Peer.
+- Phase 7, Swift (`feat/phase-7`): the Swift doc scanner needs no toolchain (`packages/server/src/scan`), `CaseRPC.swift` is generated and checked (`gen-fresh`), `CaseKit` + `CasePlugin` + `CaseGen` at the root `Package.swift`, `examples/swiftui`. `pnpm test:swift` (CI, macOS) runs `fixtures/rpc` through the Swift Peer.
 - Phase 7 exit checks, on a simulator (iPhone 17, iOS 27.2): a props edit shows in the next shot with no rebuild; a new `Props` field is `-32006 … rebuild the app`; a component change is `-32005`; `inspect` shows web/ios parity (a temporary web doc beside `PillButton`). Also: `set`/`--reset`, `--width`, reconnect after a server restart, and a Release build. 32 of 32 shots measured the right view after a fix for a late report from the view just replaced.
+
+- Phase 8, Kotlin/Compose (`feat/phase-8`): one scanner for Swift and Kotlin docs (`packages/server/src/scan`), `CaseRPC.kt` generated and checked, `clients/kotlin` (`case-android`, `case-ksp`), `adb` shots with `adb reverse` and device discovery, `examples/compose`. `pnpm test:kotlin` (CI, Linux) runs `fixtures/rpc` through the Kotlin Peer. `casekit doctor` names `adb`.
+- Phase 8 exit checks, on an emulator (API 35, arm64): a props edit shows in the next shot with no rebuild; a new `Props` field is `-32006 … rebuild the app`; a component change is `-32005`; `inspect` shows web/android parity (a temporary web doc beside `PillButton`). Also: `set` with type errors, a throw in composition with `file:line` and recovery, a crash in layout, the app in the background, a tap logged as an action, reconnect after a server restart, and a release build with no casekit strings. Shots 550-670 ms at load ~1000.
 
 ## Next
 
-1. Merge PR #2 (phase 6) and the phase 7 PR: the user's call. Boot own simulators; the ones already booted belong to other work.
-2. Phase 8 needs an Android SDK and an arm64 JDK; neither is on this machine (user's decision).
-3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. Releases per OS wait for that.
+1. Phase 9: measure `simctl`/`adb` against client-side snapshot on a calm machine.
+2. Phase 10: release. Publishing (npm, Maven Central, tags) is the user's call: ask first.
+3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. `doctor` exits 1 without React even in native-only projects.
 
 ## Notes
 
@@ -81,7 +84,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Binary: workers load by path, so they are entry points built with `--root .`; `--compile-autoload-package-json` is needed to find project packages; `--splitting` took `status` from 27 to 17 ms. Tested on macOS arm64 by hand, on Linux by CI. A rebuilt binary has the same version, so a running server keeps old code until `casekit stop`. The binary bundles the server but uses the project's `@motus-kit/case-web`; nothing checks that the two match.
 - Public files count toward every web doc's rev (path and mtime), so changing one reshoots all docs.
 - Build source maps name files relative to the server's cwd.
-- Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), `.kt` docs ignored, static builds show raw viewer stacks.
+- Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), static builds show raw viewer stacks.
 - tsgo's `openFiles` overlays are never re-read from disk. `checker.ts` closes and reopens files on each refresh, or types go stale after a save.
 - An input saved in the same millisecond it is read is stamped "?" and never trusted, so its result isn't cached. The schema test sleeps 5 ms after a save: without it the `typescript` run failed once. That cause fits but was not proven; 6 of 6 runs passed since.
 - Inspect limits: union members are sorted, not in source order. A new file or ambient `.d.ts` that isn't a recorded input doesn't drop the cache. Only the root tsconfig and package.json are stamped. Arrays and objects are checked shallowly. `casekit set X title=4` is refused for a string prop (use `title='"4"'`). Parity needs a second platform.
@@ -96,3 +99,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Swift gaps: a spinner or `TimelineView` never settles (shot after 60 frames); `AsyncImage` isn't awaited; a local package is covered only if it is a dependency; a dark simulator gets a white background unless `background:` is passed; a runtime crash shows as "disconnected; it may have crashed". `caseAction` was never tapped on a device. The socket uses Network.framework because ATS blocks `ws://`.
 - Native shots are 600-1700 ms here, with 6-10 s outliers. In the one outlier looked at, 6.3 s was `simctl` and 44 ms settle. Load was 300+; phase 9 measures.
 - macOS, load 300+: a new doc was not listed 1 s after it was written, and was within 3 s. The watcher was late; nothing rescans for new docs on a command.
+- Kotlin gaps: a throw in layout, draw or subcomposition (`LazyColumn`, `Scaffold`) crashes the app; only literals in `Props`; white background unless `background` is passed; only the module the KSP processor runs in is hashed for freshness; not on Maven; React Native on Android is out of scope.
+- Bun: `new Response(stream).bytes()` and `readableStreamToBytes` gave an ArrayBuffer for long streams. Use `arrayBuffer()`.
+- The Android toolchain used here is `.android-sdk/` (gitignored, 5.9 GB; `. .android-sdk/env.sh`). Deleting the folder removes it, apart from what adb and the emulator wrote in `~/.android`.
+- This machine: `~/Documents` is in iCloud Drive and the disk is 97% full, so macOS evicted files in `node_modules` (`ls -lO` shows `dataless`). `tsgo` then failed to start (ENOEXEC) and the type, schema and inspect tests failed. `brctl download <file>` restored them.

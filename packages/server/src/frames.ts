@@ -68,7 +68,7 @@ export async function mapStack(
 /** First frame in the user's own code. */
 export function userFrame(stack: string): string | undefined {
   for (const l of stack.split("\n")) {
-    const m = /([^\s()]+\.[cm]?[jt]sx?:\d+:\d+)/.exec(l);
+    const m = /([^\s()]+\.[cm]?[jt]sx?:\d+:\d+|[^\s()]+\/[^\s()]+\.kt:\d+)/.exec(l);
     if (m?.[1] && !/node_modules|clients\/(web|react-native)\/src|case-(web|react-native)|https?:/.test(m[1]))
       return m[1];
   }
