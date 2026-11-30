@@ -7,6 +7,8 @@
     "check": "bun scripts/check.ts",
     "fix": "bun scripts/fix.ts",
     "test": "bun scripts/test.ts",
+    "test:swift": "swift test",
+    "gen": "bun scripts/gen.ts",
     "readme": "bun scripts/readme.ts",
     "binary": "bun scripts/binary.ts",
     "bench": "bun scripts/bench.ts",

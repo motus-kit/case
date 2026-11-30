@@ -1,7 +1,8 @@
 // pnpm check [--changed] [--json] [--e2e]: format, lint, own rules, types, tests. Prints failures only, then one summary.
 // --e2e fails instead of skipping the browser tests when the pinned browser is missing.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { $, Glob } from "bun";
+import { generated } from "../packages/gen/src/index";
 import { env as fixed } from "./env";
 import { type Failure, lintFile, lintPackageJson } from "./lint/rules";
 import { parseBiome, parseTests, parseTypes } from "./parse";
@@ -49,6 +50,9 @@ const list = await files();
 const own = list.flatMap((f) =>
   f.endsWith("package.json") ? lintPackageJson(f) : /\.tsx?$/.test(f) ? lintFile(f) : [],
 );
+for (const [file, text] of Object.entries(generated()))
+  if (!existsSync(file) || readFileSync(file, "utf8") !== text)
+    own.push({ file, line: 1, rule: "gen-fresh", message: "differs from the contract; run pnpm gen" });
 const changed = args.has("--changed");
 const bin = "node_modules/.bin";
 const biome = ["check", "--reporter=github", "--max-diagnostics=200", "--no-errors-on-unmatched"];

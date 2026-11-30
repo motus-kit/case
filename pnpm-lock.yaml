@@ -148,7 +148,11 @@ importers:
 
   packages/core: {}
 
-  packages/gen: {}
+  packages/gen:
+    dependencies:
+      '@motus-kit/case':
+        specifier: workspace:*
+        version: link:../core
 
   packages/server:
     dependencies:
