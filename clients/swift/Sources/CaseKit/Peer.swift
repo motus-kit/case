@@ -15,6 +15,8 @@ struct RPCError: Error, Codable {
   static let internalError = -32603
   static let parse = -32700
   static let noClient = -32001
+  static let renderThrew = -32007
+  static let capture = -32009
   static let timeout = -32003
 
   var code: Int
@@ -27,13 +29,17 @@ final class Peer {
   typealias Handler = @MainActor (JSON) async throws -> JSON
 
   private let send: (String) -> Void
+  private let sendBytes: (Data) -> Void
+  /// Answers that are bytes.
+  private var binary: [String: @MainActor (JSON) async throws -> Data] = [:]
   private var handlers: [String: Handler] = [:]
   private var pending: [Int: CheckedContinuation<JSON, Error>] = [:]
   private var next = 1
   private var closed = false
 
-  init(send: @escaping (String) -> Void) {
+  init(send: @escaping (String) -> Void, bytes: @escaping (Data) -> Void = { _ in }) {
     self.send = send
+    sendBytes = bytes
   }
 
   func on(_ method: String, _ handler: @escaping Handler) {
@@ -42,6 +48,11 @@ final class Peer {
 
   func on<C: CaseCall>(_: C.Type, _ handler: @escaping @MainActor (C) async throws -> C.Result) {
     on(C.method) { try await JSON(of: handler($0.decode())) }
+  }
+
+  func on<C: CaseCall>(_: C.Type, _ handler: @escaping @MainActor (C) async throws -> Data)
+  where C.Result == Data {
+    binary[C.method] = { try await handler($0.decode()) }
   }
 
   func call<C: CaseCall>(_ call: C, seconds: Double = 10) async throws -> C.Result {
@@ -80,12 +91,20 @@ final class Peer {
       return
     }
     do {
-      guard let handler = handlers[method] else {
-        throw RPCError(code: RPCError.unknownMethod, message: "unknown method \(method)")
-      }
+      let params = msg["params"] ?? .object([:])
       let result: JSON
       do {
-        result = try await handler(msg["params"] ?? .object([:]))
+        if let handler = binary[method] {
+          let data = try await handler(params)
+          // The id, then the bytes, ahead of the reply that names them.
+          let n = UInt32(truncatingIfNeeded: id ?? 0)
+          sendBytes(withUnsafeBytes(of: n.bigEndian) { Data($0) } + data)
+          result = .object(["$bin": .number(Double(n))])
+        } else if let handler = handlers[method] {
+          result = try await handler(params)
+        } else {
+          throw RPCError(code: RPCError.unknownMethod, message: "unknown method \(method)")
+        }
       } catch let e as DecodingError {
         throw RPCError(code: RPCError.invalidParams, message: "\(method) \(e.problem)")
       }

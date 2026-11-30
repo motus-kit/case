@@ -1,5 +1,6 @@
 package com.motuskit.casekit
 
+import java.nio.ByteBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -19,18 +20,22 @@ internal class RpcError(val code: Int, message: String) : Exception(message) {
     const val INTERNAL = -32603
     const val PARSE = -32700
     const val NO_CLIENT = -32001
+    const val CAPTURE = -32009
     const val TIMEOUT = -32003
   }
 }
 
 /** One end of a JSON-RPC 2.0 socket. Used from one thread. */
-internal class Peer(private val send: (String) -> Unit) {
+internal class Peer(
+  private val sendBytes: (ByteArray) -> Unit = {},
+  private val send: (String) -> Unit,
+) {
   private val handlers = mutableMapOf<String, suspend (Node) -> Any?>()
   private val pending = mutableMapOf<Int, CompletableDeferred<Node>>()
   private var next = 1
   private var closed = false
 
-  /** The handler answers with something [write] can write. */
+  /** The handler answers with something [write] can write, or with bytes. */
   fun on(method: String, handler: suspend (Node) -> Any?) {
     handlers[method] = handler
   }
@@ -71,7 +76,12 @@ internal class Peer(private val send: (String) -> Unit) {
         } catch (e: DecodeError) {
           throw RpcError(RpcError.INVALID_PARAMS, "$method ${e.message}")
         }
-      if (id != null) message("id" to id, "result" to result)
+      if (id == null) return
+      if (result is ByteArray) {
+        // The id, then the bytes, ahead of the reply that names them.
+        sendBytes(ByteBuffer.allocate(4 + result.size).putInt(id).put(result).array())
+        message("id" to id, "result" to mapOf("\$bin" to id))
+      } else message("id" to id, "result" to result)
     } catch (e: CancellationException) {
       throw e
     } catch (e: RpcError) {

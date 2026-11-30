@@ -186,6 +186,8 @@ export const contract = {
         width: t.opt(t.number),
         maxEdge: t.opt(t.int),
         fresh: t.opt(t.bool),
+        /** Who takes a native picture. Unset, the app where it can. */
+        capture: t.opt(t.enum("device", "client")),
       },
       Batch,
     ),

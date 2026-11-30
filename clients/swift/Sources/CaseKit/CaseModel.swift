@@ -46,12 +46,15 @@ final class CaseModel: ObservableObject {
   private func connect(_ url: URL) async -> Bool {
     var receive: ((String) -> Void)?
     let socket = Socket(url) { receive?($0) }
-    let peer = Peer { socket.send($0) }
+    let peer = Peer(send: { socket.send($0) }, bytes: { socket.send($0) })
     receive = { text in Task { await peer.receive(text) } }
     peer.on(CaseRPC.Render.self) { [weak self] in
       guard let self else { throw CancellationError() }
-      return await self.render($0)
+      return try await self.render($0)
     }
+    #if canImport(UIKit)
+      peer.on(CaseRPC.Snapshot.self) { try snapshot($0) }
+    #endif
     defer {
       peer.close()
       socket.close()
@@ -80,7 +83,13 @@ final class CaseModel: ObservableObject {
     peer?.notify(CaseRPC.ClientAction(ref: .init(id: id), name: name, args: args))
   }
 
-  private func render(_ q: CaseRPC.Render) async -> CaseRPC.RenderResult {
+  private func render(_ q: CaseRPC.Render) async throws -> CaseRPC.RenderResult {
+    #if canImport(UIKit)
+      // It still answers for some seconds, and the screen is another app's.
+      if UIApplication.shared.applicationState == .background {
+        throw RPCError(code: RPCError.renderThrew, message: "the app is not in front")
+      }
+    #endif
     id = q.ref.id
     let start = Date()
     var error: CaseRPC.RenderError?

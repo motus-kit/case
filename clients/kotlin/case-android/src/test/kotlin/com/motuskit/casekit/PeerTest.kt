@@ -20,7 +20,7 @@ class PeerTest {
       val (name, want) = line.split(" → ")
       val fixture = parse(File(repo, "fixtures/rpc/$name").readText()) as Map<*, *>
       val sent = mutableListOf<String>()
-      val peer = Peer(sent::add)
+      val peer = Peer(send = sent::add)
       fun answer(method: String, check: (Node) -> Unit) =
         peer.on(method) {
           check(it)
@@ -57,6 +57,18 @@ class PeerTest {
     assertEquals(RpcError.NO_CLIENT, code { none.call(CaseRPC.Render(CaseRPC.DocRef("x"))) })
   }
 
+  @Test
+  fun bytes() = runBlocking {
+    val sent = mutableListOf<Any>()
+    val peer = Peer(sendBytes = { sent.add(it.toList()) }, send = { sent.add(it) })
+    peer.on(CaseRPC.Snapshot.METHOD) { byteArrayOf(9, 8) }
+    peer.receive(
+      """{"v":1,"id":258,"method":"snapshot","params":{"rect":{"x":0,"y":0,"width":1,"height":1},"maxEdge":9}}"""
+    )
+    assertEquals(listOf<Byte>(0, 0, 1, 2, 9, 8), sent[0])
+    assertTrue("\"\$bin\":258" in sent[1] as String)
+  }
+
   private suspend fun code(f: suspend () -> Unit): Int? =
     try {
       f()
@@ -69,7 +81,7 @@ class PeerTest {
   fun notJson() = runBlocking {
     for (text in listOf("{", "", "x")) {
       val sent = mutableListOf<String>()
-      Peer(sent::add).receive(text)
+      Peer(send = sent::add).receive(text)
       assertTrue(text, "-32700" in sent.single())
     }
   }

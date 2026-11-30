@@ -38,6 +38,7 @@ const shot: Spec = {
   width: "number",
   "max-edge": "number",
   fresh: "bool",
+  capture: "string",
   verbose: "bool",
   fields: "string",
 };
