@@ -1,8 +1,8 @@
 import type { Json, Platform } from "@motus-kit/case";
 import { bundle } from "./bundle";
 import type { Prop } from "./props";
-import type { Scanned } from "./swift/scan";
-import type { Swift } from "./swift/swift";
+import type { Scanned } from "./scan/parse";
+import { isNative, type Sources } from "./scan/sources";
 import { workerPath } from "./util";
 
 type DocData = {
@@ -19,7 +19,7 @@ export type Evaluated = {
   inputs: string[];
   /** Read with the doc, where no type checker is needed. */
   types?: Prop[];
-  swift?: Pick<Scanned, "schema" | "code">;
+  native?: Pick<Scanned, "schema" | "code">;
 };
 type Reply = { ok?: DocData; error?: string };
 
@@ -30,11 +30,11 @@ export class Evaluator {
 
   constructor(
     private readonly timeout = 200,
-    private readonly swift?: Swift,
+    private readonly sources?: Sources,
   ) {}
 
   async evaluate(file: string): Promise<Evaluated> {
-    if (this.swift && file.endsWith(".swift")) return this.swift.read(file);
+    if (this.sources && isNative(file)) return this.sources.read(file);
     try {
       const { code, inputs } = await bundle(file);
       const turn = this.#tail.then(() => this.#run(code));

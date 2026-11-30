@@ -1,60 +1,12 @@
+// How Swift writes a doc.
 import type { Token } from "./lex";
-
-export type Decl = {
-  kind: "struct" | "enum" | "other";
-  name: string;
-  inherits: string[];
-  /** Its braces. */
-  open: number;
-  close: number;
-  inner: Decl[];
-};
-/** `[Int]?` is Array of Int, optional. */
-export type Type = { name: string; args: Type[]; optional: boolean };
-export type Field = {
-  name: string;
-  at: Token;
-  constant: boolean;
-  type?: Type;
-  /** The default's tokens; empty when there is none. */
-  from: number;
-  to: number;
-  comment?: string;
-  deprecated?: string;
-};
+import { type Decl, type Enum, type Field, fail, type Grammar, is, skip, type Type, word } from "./parse";
 
 const KINDS = ["struct", "enum", "class", "extension", "actor", "protocol"];
-const CLOSE: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
 const MODIFIERS = ["public", "internal", "fileprivate", "private", "package", "open", "nonisolated"];
 
-/** For the caller to put a file in front of. */
-export class SwiftError extends Error {
-  constructor(
-    message: string,
-    readonly line: number,
-  ) {
-    super(message);
-  }
-}
-
-export function fail(at: Token | undefined, message: string): never {
-  throw new SwiftError(message, at?.line ?? 1);
-}
-
-/** The token after this one, or after the brackets it opens. */
-export function skip(tokens: Token[], i: number): number {
-  const close = tokens[i]?.kind === "op" ? CLOSE[tokens[i]?.text ?? ""] : undefined;
-  if (!close) return i + 1;
-  let n = i + 1;
-  while (n < tokens.length && !is(tokens[n], close)) n = skip(tokens, n);
-  return n + 1;
-}
-
-const is = (t: Token | undefined, text: string) => t?.kind === "op" && t.text === text;
-const word = (t: Token | undefined, text: string) => t?.kind === "name" && t.text === text;
-
 /** Types declared between two tokens, and those inside them. */
-export function declarations(tokens: Token[], from: number, to: number): Decl[] {
+function declarations(tokens: Token[], from: number, to: number): Decl[] {
   const out: Decl[] = [];
   for (let i = from; i < to; i = skip(tokens, i)) {
     const t = tokens[i];
@@ -73,7 +25,7 @@ export function declarations(tokens: Token[], from: number, to: number): Decl[] 
   return out;
 }
 
-export function readType(tokens: Token[], i: number): [Type, number] {
+function readType(tokens: Token[], i: number): [Type, number] {
   let type: Type;
   let end: number;
   if (is(tokens[i], "[")) {
@@ -133,7 +85,7 @@ function deprecation(tokens: Token[], i: number): string | undefined {
 }
 
 /** The stored properties of a type; with names, the static ones so named. */
-export function fields(tokens: Token[], d: Decl, names?: string[]): Field[] {
+function fields(tokens: Token[], d: Decl, names?: string[]): Field[] {
   const out: Field[] = [];
   let comment: string[] = [];
   let deprecated: string | undefined;
@@ -191,16 +143,7 @@ function field(tokens: Token[], i: number, to: number): [Field | undefined, numb
   return [{ ...f, from: end, to: end }, end];
 }
 
-/** The first of that name, outermost first. */
-export function named(ds: Decl[], kind: Decl["kind"], name: string): Decl | undefined {
-  const here = ds.find((d) => d.kind === kind && d.name === name);
-  return here ?? ds.map((d) => named(d.inner, kind, name)).find(Boolean);
-}
-
-/** Case names and what they encode to. */
-export type Enum = Map<string, string>;
-
-export function cases(tokens: Token[], d: Decl): Enum {
+function cases(tokens: Token[], d: Decl): Enum {
   const out: Enum = new Map();
   for (let i = d.open + 1; i < d.close; i = skip(tokens, i)) {
     if (tokens[i]?.text !== "case") continue;
@@ -216,11 +159,57 @@ export function cases(tokens: Token[], d: Decl): Enum {
   return out;
 }
 
-/** A token as it was written, whatever its spelling. */
-export const source = (t: Token): string => (t.kind === "string" ? JSON.stringify(t.text) : t.text);
-
-export function show({ name, args, optional }: Type): string {
+function show({ name, args, optional }: Type): string {
   const [a, b] = args.map(show);
   const text = name === "Array" ? `[${a}]` : name === "Dictionary" ? `[${a}: ${b}]` : name;
   return text + (optional ? "?" : "");
 }
+
+/** The type of `var title = "Save"`, as Swift infers it. */
+function infer(tokens: Token[], i: number, f: Field): Type {
+  const t = tokens[i];
+  const next = tokens[i + 1];
+  const named = (name: string): Type => ({ name, args: [], optional: false });
+  if (t?.kind === "string") return named("String");
+  if (t?.text === "-") return infer(tokens, i + 1, f);
+  if (t?.kind === "number") return named(/^\d+$|^0[xob]/.test(t.text) ? "Int" : "Double");
+  if (t?.text === "true" || t?.text === "false") return named("Bool");
+  if (t?.text === "[" && next?.text !== "]" && next?.text !== ":") {
+    const first = infer(tokens, i + 1, f);
+    const after = tokens[skip(tokens, i + 1)];
+    const of = after?.text === ":" ? infer(tokens, skip(tokens, i + 1) + 1, f) : undefined;
+    return of ? { ...named("Dictionary"), args: [first, of] } : { ...named("Array"), args: [first] };
+  }
+  if (t?.kind === "name" && (next?.text === "." || next?.text === "(")) {
+    // Style.primary, Button.Style.primary, Item(…)
+    let end = i;
+    while (tokens[end + 1]?.text === "." && tokens[end + 3]?.text === ".") end += 2;
+    return named(tokens[end]?.text ?? "");
+  }
+  return fail(f.at, `give ${f.name} a type`);
+}
+
+export const swift: Grammar = {
+  language: "swift",
+  doc: "struct that is a CaseDoc",
+  data: "struct",
+  null: "nil",
+  string: ["String", "Substring", "Character", "URL", "UUID"],
+  number: /^(U?Int(8|16|32|64)?|Double|Float|CGFloat|Decimal)$/,
+  list: ["Array", "Set"],
+  map: "Dictionary",
+  is: ":",
+  to: ":",
+  close: "]",
+  declarations,
+  isDoc: (d) => d.kind === "struct" && d.inherits.includes("CaseDoc"),
+  fields,
+  statics: (tokens, d) => fields(tokens, d, ["id", "variants"]),
+  infer,
+  cases,
+  show,
+  opens: (tokens, i) => (is(tokens[i], "[") ? i : undefined),
+  variants: "static let variants: [String: Props] = […]",
+  badEnum: (d) => (d.inherits.includes("String") ? undefined : `enum ${d.name} must be a String enum`),
+  positional: false,
+};

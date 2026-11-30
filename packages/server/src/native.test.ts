@@ -6,6 +6,7 @@ import { bmp } from "../../../scripts/bmp";
 import { project } from "../../../scripts/tmp";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
+import { type Bitmap, readBmp } from "./image";
 import { Log } from "./log";
 import { Native } from "./native";
 import type { Client } from "./pool";
@@ -61,7 +62,7 @@ beforeEach(async () => {
     async screen(d: string) {
       screens.push(d);
       await Bun.sleep(30);
-      return bmp(Array(60).fill(Array(60).fill(shades[d] ?? 0)));
+      return readBmp(bmp(Array(60).fill(Array(60).fill(shades[d] ?? 0))));
     },
   };
   const log = new Log();
@@ -134,8 +135,7 @@ test("two devices shoot at once, into their own folders", async () => {
 test("one device shoots one ref at a time", async () => {
   connect("rn-1", "D1", "v1");
   let on = 0;
-  const devices = (native as unknown as { d: { devices: { screen(d: string): Promise<Uint8Array> } } }).d
-    .devices;
+  const devices = (native as unknown as { d: { devices: { screen(d: string): Promise<Bitmap> } } }).d.devices;
   const real = devices.screen;
   devices.screen = async (d) => {
     expect(++on).toBe(1);
@@ -150,7 +150,7 @@ test("one device shoots one ref at a time", async () => {
 
 test("an app off any simulator says so", async () => {
   connect("rn-1", undefined, "v1");
-  expect((await shoot())[0]?.error?.message).toBe("rn-1 is not on a simulator this Mac runs");
+  expect((await shoot())[0]?.error?.message).toBe("rn-1 is on no device this machine can shoot");
 });
 
 test("the app reloading in the middle is followed", async () => {

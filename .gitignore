@@ -6,3 +6,5 @@ dist
 .build/
 .swiftpm/
 xcuserdata/
+.android-sdk/
+.gradle/
