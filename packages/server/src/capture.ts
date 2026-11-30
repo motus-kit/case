@@ -24,7 +24,7 @@ import type { Web } from "./web";
 export type TargetName = Infer<typeof Target>;
 type Method = (typeof contract.server)["shot.capture"];
 type Deps = { root: string; docs: Docs; web: Web; pool: Pool; native: Native; shots: Shots; log: Log };
-export type Job = { ref: Ref; name: string; width?: number; maxEdge: number };
+export type Job = { ref: Ref; name: string; maxEdge: number } & Pick<Params<Method>, "width" | "capture">;
 type Rendered = Result<ClientMethods["render"]>;
 
 export const ALL: TargetName[] = ["web", "react-native", "ios", "android"];
@@ -56,7 +56,8 @@ export class Capture {
     const jobs = refs.flatMap((ref) =>
       this.#targets(ref, asked).map(async (target) => {
         const name = refName(ref);
-        const job = { ref, name, maxEdge: q.maxEdge ?? MAX_EDGE, ...(q.width ? { width: q.width } : {}) };
+        const { width, capture, maxEdge = MAX_EDGE } = q;
+        const job = { ref, name, maxEdge, ...(width ? { width } : {}), ...(capture ? { capture } : {}) };
         if (!this.#platforms(ref).includes(target))
           return [
             done({ ref: name, target, status: "skip", reason: `no ${target} ${ref.variant ?? "doc"}` }),

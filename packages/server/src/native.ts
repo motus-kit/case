@@ -11,12 +11,12 @@ import {
   type Status,
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
-import { type Job, PAD, RENDER_MS, strip, type TargetName } from "./capture";
+import { type Job, RENDER_MS, strip, type TargetName } from "./capture";
 import type { Devices } from "./devices";
 import type { DocEntry, Docs, Ref } from "./docs";
 import { userFrame } from "./frames";
-import { type Bitmap, clip, crop, writePng } from "./image";
 import type { Log } from "./log";
+import { type Picture, picture } from "./pixels";
 import type { Client } from "./pool";
 import { folder, type ShotData, type Shots } from "./shots";
 import { hash, stamp } from "./util";
@@ -36,7 +36,7 @@ type App = {
   session: string;
 };
 type Rendered = Result<ClientMethods["render"]>;
-type Taken = { bmp?: Bitmap; r: Rendered; app: App; key: string };
+type Taken = { png?: Picture; r: Rendered; app: App; key: string };
 
 const FRESH_MS = 5000;
 /** An app that lost its server tries again within 2 s. */
@@ -161,7 +161,7 @@ export class Native {
           status: "cached",
           ms: ms(),
         };
-      if (!got.bmp)
+      if (!got.png)
         return {
           ...base,
           status: "error",
@@ -169,7 +169,7 @@ export class Native {
           error: this.#explain(got.r.error ?? { message: "no image" }),
         };
       const encode = performance.now();
-      const png = cut(got.bmp, got.r, job.maxEdge);
+      const png = got.png();
       const sha = hash(png).slice(0, 16);
       const file = shots.file(folder(base), job.name);
       const path = relative(root, file);
@@ -199,7 +199,15 @@ export class Native {
   }
 
   #key(app: App, job: Job, props: Record<string, Json> | undefined): string {
-    const inputs = [job.name, app.session, app.epoch, props ?? null, job.width ?? 0, job.maxEdge];
+    const inputs = [
+      job.name,
+      app.session,
+      app.epoch,
+      props ?? null,
+      job.width ?? 0,
+      job.maxEdge,
+      job.capture ?? "",
+    ];
     return hash(JSON.stringify(inputs));
   }
 
@@ -227,10 +235,10 @@ export class Native {
         if (!r.rect.width || !r.rect.height)
           throw new RpcError(Code.capture, "rendered nothing: the component has no size");
         const t = performance.now();
-        const bmp = await this.d.devices.screen(app.info.device ?? "");
+        const png = await picture(this.d.devices, app, job, r);
         took(Math.round(performance.now() - t));
         const same = key === this.#key(app, job, props) && this.#apps.has(app.client);
-        if (same || attempt === 2) return { bmp, r, app, key };
+        if (same || attempt === 2) return { png, r, app, key };
       }
       app = await this.#ready(app, doc, fresh);
     }
@@ -280,16 +288,4 @@ export class Native {
       ...(componentStack ? { componentStack } : {}),
     };
   }
-}
-
-function cut(bmp: Bitmap, { rect, scale }: Rendered, maxEdge: number): Uint8Array {
-  const box = {
-    x: (rect.x - PAD) * scale,
-    y: (rect.y - PAD) * scale,
-    width: (rect.width + 2 * PAD) * scale,
-    height: (rect.height + 2 * PAD) * scale,
-  };
-  const on = clip(box, bmp.width, bmp.height);
-  if (!on.width || !on.height) throw new RpcError(Code.capture, "rendered off the screen");
-  return writePng(crop(bmp, on, maxEdge));
 }

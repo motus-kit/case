@@ -49,6 +49,8 @@ SwiftUI: `--target ios` needs the app running in a simulator on its `CaseHost` s
 
 Compose: the same with `--target android` and `.doc.kt`, on an emulator or device that `adb devices` lists.
 
+SwiftUI and Compose shots are drawn by the app: no status bar, keyboard, or Compose dialogs and popups. Add `--capture device` to shoot the device's screen instead.
+
 `set` values last until `--reset` and change later shots, so reset when done.
 
 ## Writing a doc

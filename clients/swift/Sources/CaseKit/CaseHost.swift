@@ -19,8 +19,8 @@ public struct CaseHost: View {
       if let shown = model.shown {
         shown.view
           .frame(width: shown.width, alignment: .leading)
-          .onGeometryChange(for: CaseModel.Placed.self) {
-            .init(key: shown.key, rect: $0.frame(in: .global))
+          .onGeometryChange(for: CaseModel.Placed.self) { [key = shown.key] in
+            .init(key: key, rect: $0.frame(in: .global))
           } action: {
             model.placed = $0
           }

@@ -27,6 +27,7 @@ export async function shot(a: Args, io: Io): Promise<number> {
       ...(a.width ? { width: Number(a.width) } : {}),
       ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
       ...(a.fresh === false ? { fresh: false } : {}),
+      ...(a.capture ? { capture: side(String(a.capture)) } : {}),
     },
     text
       ? (p) => {
@@ -41,6 +42,11 @@ export async function shot(a: Args, io: Io): Promise<number> {
   else if (a.fields) for (const s of batch.shots) io.out(pick(s, String(a.fields)));
   else if (!single) io.out(summary(batch.shots, batch.ms, batch.req));
   return exitCode(batch.shots);
+}
+
+function side(text: string): "device" | "client" {
+  if (text === "device" || text === "client") return text;
+  throw new Usage(`--capture is device or client, not "${text}"`);
 }
 
 function keep(s: ShotData, fields: string): object {
