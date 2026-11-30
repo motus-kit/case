@@ -8,6 +8,7 @@
     "fix": "bun scripts/fix.ts",
     "test": "bun scripts/test.ts",
     "readme": "bun scripts/readme.ts",
+    "binary": "bun scripts/binary.ts",
     "bench": "bun scripts/bench.ts",
     "prepare": "git config core.hooksPath .githooks"
   },

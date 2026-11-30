@@ -4,7 +4,7 @@
   "type": "module",
   "version": "0.0.0",
   "bin": {
-    "case": "./src/main.ts"
+    "casekit": "./src/main.ts"
   },
   "exports": {
     ".": "./src/index.ts"

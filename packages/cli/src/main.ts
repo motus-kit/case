@@ -66,7 +66,7 @@ const EXIT: Record<number, number> = {
 
 async function help(topic: string | undefined, io: Io): Promise<number> {
   const { HELP, MORE } = await import("./help");
-  io.out(topic ? `case ${topic}\n${MORE[topic] ?? "no flags"}` : HELP);
+  io.out(topic ? `casekit ${topic}\n${MORE[topic] ?? "no flags"}` : HELP);
   return 0;
 }
 
@@ -76,9 +76,9 @@ export async function main(argv: string[], io: Io): Promise<number> {
     if (name === "help" || name === "--help") return await help(rest[0], io);
     if (rest.includes("--help")) return await help(name, io);
     const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
-    if (!c) throw new Usage(`unknown command ${name}`, "case help");
+    if (!c) throw new Usage(`unknown command ${name}`, "casekit help");
     const a = parseArgs(rest, { ...c.flags, json: "bool", color: "bool" });
-    if (a._.length > c.args) throw new Usage(`unexpected "${a._[c.args]}"`, `case help ${name}`);
+    if (a._.length > c.args) throw new Usage(`unexpected "${a._[c.args]}"`, `casekit help ${name}`);
     return await (await c.load())(a, io);
   } catch (e) {
     const err = e as Error;

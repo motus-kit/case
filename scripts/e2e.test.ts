@@ -1,4 +1,4 @@
-// The whole web path, in a real browser. Without the pinned browser (case doctor --install) it is skipped,
+// The whole web path, in a real browser. Without the pinned browser (casekit doctor --install) it is skipped,
 // or fails under pnpm check --e2e.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { closeSync, existsSync, openSync, readFileSync, symlinkSync } from "node:fs";

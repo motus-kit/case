@@ -76,7 +76,7 @@ test("shot output: one ref, a batch, fields, json", async () => {
   ] as [string, ShotData[]][]) {
     const f = fake(shots);
     const code = await main(args.split(" "), f.io);
-    seen.push(`$ case ${args}`, ...f.lines, `exit ${code}`);
+    seen.push(`$ casekit ${args}`, ...f.lines, `exit ${code}`);
   }
   expectGolden(import.meta.dir, "shot", `${seen.join("\n")}\n`);
 });
@@ -85,7 +85,7 @@ test("usage errors exit 2 with a hint, and reach no server", async () => {
   const seen: string[] = [];
   for (const args of ["shot Button --taget web", "nope", "toString", "shot", "set Button", "set Button x"]) {
     const f = fake();
-    seen.push(`$ case ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
     expect(f.calls).toEqual([]);
   }
   expectGolden(import.meta.dir, "usage", `${seen.join("\n")}\n`);

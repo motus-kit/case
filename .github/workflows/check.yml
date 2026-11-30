@@ -3,7 +3,9 @@ on: [push, pull_request]
 jobs:
   check:
     strategy:
-      matrix: { os: [macos-latest, ubuntu-latest] }
+      matrix:
+        # macOS minutes cost ten times Linux ones, so a push to a branch runs Linux only.
+        os: ${{ fromJSON((github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '["macos-latest", "ubuntu-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +19,7 @@ jobs:
           path: ~/.cache/case/browsers
           key: browser-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/server/src/browser.json') }}
       # From an example, because doctor also wants React to resolve.
-      - run: pnpm exec case doctor --install
+      - run: pnpm exec casekit doctor --install
         working-directory: examples/web
       # Ubuntu's AppArmor blocks the user namespaces Chrome's sandbox needs.
       - if: runner.os == 'Linux'

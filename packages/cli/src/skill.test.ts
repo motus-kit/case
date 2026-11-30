@@ -61,7 +61,7 @@ test("keeps what people wrote", () => {
 });
 
 test("the skill names only real commands, and this repo's copy is fresh", () => {
-  const used = [...SKILL.matchAll(/`case ([a-z]+)/g)].map((m) => m[1] ?? "");
+  const used = [...SKILL.matchAll(/`casekit ([a-z]+)/g)].map((m) => m[1] ?? "");
   expect(used.length).toBeGreaterThan(10);
   for (const name of used) expect(`${HELP} help`).toMatch(new RegExp(`\\b${name}\\b`));
   const copy = join(import.meta.dir, "../../../.claude/skills/case/SKILL.md");

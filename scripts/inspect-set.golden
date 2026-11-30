@@ -1,11 +1,11 @@
-$ case set Button titel=Hi
+$ casekit set Button titel=Hi
 error -32602 no prop "titel" in Button; it has title disabled tone onPress
 exit 2
 
-$ case set Button title=4
+$ casekit set Button title=4
 error -32602 title: expected string, got 4
 exit 2
 
-$ case set Button title=Hi
+$ casekit set Button title=Hi
 set Button title="Hi"
 exit 0

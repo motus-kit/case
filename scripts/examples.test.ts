@@ -1,28 +1,17 @@
 // Every example project builds, and every variant in it can be shot.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { cpSync, existsSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "../packages/server/src/config";
 import { findBrowser } from "../packages/server/src/install";
 import { Log } from "../packages/server/src/log";
 import { serve } from "../packages/server/src/server";
 import { staticBuild } from "../packages/server/src/static";
-import { project } from "./tmp";
+import { copy, EXAMPLES } from "./tmp";
 
 setDefaultTimeout(60_000);
-const EXAMPLES = join(import.meta.dir, "../examples");
 /** Docs that are meant to fail. */
 const BROKEN = ["Price:broken"];
-
-/** A copy, so a run leaves nothing behind and never meets a server already up there. */
-function copy(name: string): string {
-  const root = project();
-  const from = join(EXAMPLES, name);
-  for (const f of readdirSync(from))
-    if (f === "node_modules") symlinkSync(join(from, f), join(root, f));
-    else if (f !== ".case" && f !== "dist") cpSync(join(from, f), join(root, f), { recursive: true });
-  return root;
-}
 
 const names = readdirSync(EXAMPLES).filter((n) => existsSync(join(EXAMPLES, n, "package.json")));
 

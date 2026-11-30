@@ -1,4 +1,4 @@
-// `case build`: the viewer and every web doc as plain files. No server.
+// `casekit build`: the viewer and every web doc as plain files. No server.
 import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { loadConfig } from "./config";

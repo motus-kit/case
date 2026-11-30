@@ -10,7 +10,7 @@ export async function shot(a: Args, io: Io): Promise<number> {
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
-  if (!refs.length && !a.all) throw new Usage("which doc? e.g. case shot Button, or --all");
+  if (!refs.length && !a.all) throw new Usage("which doc? e.g. casekit shot Button, or --all");
   const single = !a.all && refs.length === 1 && !/[*?[{]/.test(refs[0] ?? "");
   const text = !a.json && !a.fields;
   let req = "";

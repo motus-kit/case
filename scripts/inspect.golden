@@ -1,4 +1,4 @@
-$ case inspect Button
+$ casekit inspect Button
 Button  web
   src/Button.tsx:8   src/Button.doc.tsx
   title: string                        = "Save"
@@ -8,7 +8,7 @@ Button  web
   variants: disabled { disabled: true } · quiet { title: "Cancel", tone: "quiet" } · danger { title: "Delete", tone: "danger" }
 exit 0
 
-$ case inspect Card
+$ casekit inspect Card
 Card  web
   src/Card.tsx:4   src/Card.doc.tsx
   title: string      = "Invite team"
@@ -17,7 +17,7 @@ Card  web
   variants: long { body: "Anyone you invite can see every project in this workspace. Anyone you invite c… }
 exit 0
 
-$ case inspect Field
+$ casekit inspect Field
 Field  web
   src/Field.tsx:3   src/Field.doc.tsx
   label: string        = "Work email"
@@ -27,20 +27,20 @@ Field  web
   variants: error { value: "you@", error: "Enter a full address." }
 exit 0
 
-$ case inspect Dialog
+$ casekit inspect Dialog
 Dialog  web
   src/Dialog.tsx:4   src/Dialog.doc.tsx
   title: string = "Discard draft?"
   body?: string = "You will lose what you wrote."
 exit 0
 
-$ case inspect Tabs
+$ casekit inspect Tabs
 Tabs  web
   src/Tabs.tsx:3   src/Tabs.doc.tsx
   items: string[] = ["Overview","Activity","Settings"]
 exit 0
 
-$ case inspect Button --json
+$ casekit inspect Button --json
 {
   "id": "Button",
   "platforms": [
@@ -110,15 +110,15 @@ $ case inspect Button --json
 }
 exit 0
 
-$ case inspect Nope
+$ casekit inspect Nope
 error -32002 no doc "Nope"
 exit 2
 
-$ case inspect Button --platform ios
+$ casekit inspect Button --platform ios
 error -32002 no ios doc for Button
 exit 2
 
-$ case ls --props
+$ casekit ls --props
 Avatar web variants default large
   src: string   = "/face.svg"
   size?: number = 48

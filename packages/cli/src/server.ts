@@ -168,7 +168,7 @@ export async function doctor(a: Args, io: Io): Promise<number> {
   if (io.data(result, a)) return found ? 0 : 1;
   io.out(`case ${VERSION} root ${c.root} config ${c.path ?? "none"}`);
   io.out(found ? `browser ${found.name} ${found.path}` : "error browser not installed");
-  if (!found) io.out("hint: case doctor --install");
+  if (!found) io.out("hint: casekit doctor --install");
   for (const [name, ok] of react) io.out(ok ? `ok ${name}` : `error ${name} not found from ${c.root}`);
   return found && react.every(([, ok]) => ok) ? 0 : 1;
 }

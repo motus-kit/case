@@ -11,7 +11,7 @@ const IMAGES = join(ROOT, "docs/images");
 const cli = (...args: string[]) =>
   $`bun ${join(ROOT, "packages/cli/src/main.ts")} ${args}`.cwd(join(ROOT, "examples/web")).quiet();
 const found = findBrowser("pinned");
-if (!found) throw new Error("no pinned browser; run case doctor --install");
+if (!found) throw new Error("no pinned browser; run casekit doctor --install");
 
 const { url } = (await cli("status", "--json")).json() as { url: string };
 const browser = new Browser(found, project());
@@ -58,7 +58,7 @@ const text = await cli("ls").text();
 await browser.viewport(session, 1280, 640);
 await send("Page.navigate", { url: `file://${IMAGES}/header.html` });
 await Bun.sleep(300);
-const cliText = `$ case ls
+const cliText = `$ casekit ls
 ${text}`;
 await run(`(async () => {
   for (const [id, src] of Object.entries(${JSON.stringify(pages)})) {
