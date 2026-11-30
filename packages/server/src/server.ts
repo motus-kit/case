@@ -25,7 +25,7 @@ function allowed(h: Headers): boolean {
 }
 
 /** macOS caps socket paths at 104 bytes. */
-function socketPath(root: string): string {
+export function socketPath(root: string): string {
   const path = join(root, ".case/rpc.sock");
   return path.length < 100 ? path : join(tmpdir(), `case-${hash(root).slice(0, 12)}.sock`);
 }

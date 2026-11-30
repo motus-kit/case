@@ -112,11 +112,12 @@ export class Capture {
       if ("error" in r) return { ...base, status: "error", ms: ms(), error: r.error };
       const sha = hash(r.png).slice(0, 16);
       const file = shots.file("web", job.name);
+      const path = relative(this.d.root, file);
       const shot: ShotData = {
         ...base,
-        status: last?.sha === sha ? "same" : "shot",
+        status: last?.sha === sha && last.path === path ? "same" : "shot",
         client: r.client,
-        path: relative(this.d.root, file),
+        path,
         size: [Math.round(r.rect.width), Math.round(r.rect.height)],
         sha,
         rev: entry.rev,

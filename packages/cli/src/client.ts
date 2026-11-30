@@ -35,6 +35,8 @@ export async function running(root: string): Promise<State | undefined> {
   if (!s) return undefined;
   try {
     process.kill(s.pid, 0);
+    // After a crash or a reboot the pid can be another program's, so ask the socket too.
+    (await Bun.connect({ unix: s.socket, socket: { data() {} } })).end();
     return s;
   } catch {
     return undefined;
