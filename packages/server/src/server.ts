@@ -83,7 +83,9 @@ async function get(app: App, path: string): Promise<Response> {
   const clean = normalize(path);
   const dir = clean.startsWith("/shots/") ? app.config.out : join(app.config.root, "public");
   const file = Bun.file(join(dir, clean));
-  return (await file.exists()) ? new Response(file) : new Response("not found", { status: 404 });
+  return (await file.exists())
+    ? new Response(file, { headers: { "cache-control": "no-cache" } })
+    : new Response("not found", { status: 404 });
 }
 
 export async function serve(config: Config, log: Log): Promise<Running> {

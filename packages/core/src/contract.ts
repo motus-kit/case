@@ -111,6 +111,7 @@ export const Manifest = t.object({
   rev: t.string,
   main: t.string,
   css: t.opt(t.string),
+  assets: t.opt(t.string),
   error: t.opt(t.string),
   static: t.opt(t.bool),
   docs: t.record(
