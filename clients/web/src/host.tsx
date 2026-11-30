@@ -37,6 +37,10 @@ class Boundary extends Component<{ onError(e: Error, stack: string): void; child
   }
 }
 
+const restart = (): Promise<never> => {
+  location.reload();
+  return new Promise(() => {});
+};
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 const revive = (v: Json): unknown => {
   const name = v && typeof v === "object" && !Array.isArray(v) ? v.$action : undefined;
@@ -81,7 +85,10 @@ export class Host {
 
   async #fetch(): Promise<ManifestData> {
     const r = await fetch("./manifest.json", { cache: "no-store" });
-    return (await r.json()) as ManifestData;
+    const m = (await r.json()) as ManifestData;
+    // A build finished between this page and its manifest: its code is older than the rev it would report.
+    if (m.main && !document.querySelector(`script[src="./${m.main}"]`)) return restart();
+    return m;
   }
 
   /** Take a new build. Reloads the page when the provider, React or a public file changed. */
@@ -90,8 +97,7 @@ export class Host {
     this.#manifest = this.#fetch();
     const now = await this.#manifest;
     if (now.main !== old.main || now.css !== old.css || now.assets !== old.assets) {
-      location.reload();
-      await new Promise(() => {});
+      await restart();
     }
     return now.rev;
   }
