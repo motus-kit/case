@@ -50,9 +50,12 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Second review, critical bugs fixed with tests: two refs could share one PNG (names that differ only by case or by odd characters); a reused pid after a crash or reboot blocked every command and `start`; a `package.json` caught mid-edit broke the whole scan. A page older than its provider's CSS now reloads (no test of its own). `running` now also connects to the socket (about 1 ms per command).
 - Phase 5: the user reviewed and signed off (2026-11-30: merge PR #1, start the remaining phases). No wire change, so no version bump. The agent dry run was not done.
 
+- Phase 6, React Native (`feat/phase-6`): BMP to PNG and a queue per device in the server, `clients/react-native` (`withCase`, `CaseHost`, `quiet`), `examples/expo`. On a simulator (iPhone 17, iOS 27.2): all 9 shots of `shot --target react-native --all`; an edit waits for Fast Refresh, then shoots; a throw is `-32007` with `file:line`; a syntax error is `-32005`; both recover; two simulators shoot in parallel.
+- Phase 6 exit check not met: the shot under 450 ms. Best was 550-630 ms, of which `simctl` took about 579 ms; the rest is about 50 ms. The machine was at load 270-330, so measure again when it is calm. Phase 9 decides on client-side capture.
+
 ## Next
 
-1. Phase 6, React Native, on a branch from `main`. Boot own simulators; the ones already booted belong to other work.
+1. Phase 7, Swift. Boot own simulators; the ones already booted belong to other work.
 2. Phase 8 needs an Android SDK and an arm64 JDK; neither is on this machine (user's decision).
 3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. Releases per OS wait for that.
 
@@ -84,3 +87,6 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Fixed: `Browser.close` closed the debugging pipes, and Bun closed the same fd numbers again at GC, so a file or socket that had taken them was lost (24 of 96 in a test, 0 after). It may explain the `http.test.ts` and other flakes; that is not proven. Seen once in 20 suite runs before the fix: `refs: exact…` timed out at 5 s, cause unknown.
 - A bare `case` is a reserved word in bash and zsh, hence `casekit`. Lines above that name an old command were renamed with it.
 - Fixed: a capture page that booted from one build and fetched a newer manifest reported the newer rev while running the old main script, so a shot could be stale (the "a provider that throws…" failures: 2 of 30 suite runs, 1 of 60 alone, always the old "Error: boom"). `Host` now reloads when its own script is not `manifest.main`. 0 of 300 alone after. A change to provider CSS alone or to public files in that same gap is not covered. It may also explain "a shot right after a save is never stale"; not proven.
+- React Native gaps: image assets aren't part of freshness; one file that fails to reload blocks every doc's shot; parts taller than the screen are clipped; `images.ts` walks fiber internals; RN `Animated` isn't stilled (Reanimated is); `quiet.ts` deep-imports the dev banner (one Metro warning). Fast Refresh went silent once (`/hot` pushed nothing while transforms were fresh) until Metro was restarted; cause unknown. Android isn't tried.
+- `CaseHost` must be the only mounted route: cold-open it (terminate, then the deep link). iOS asks "Open in app?" the first time.
+- Tests get explicit paths (`scripts/tests.ts`): a bare `bun test` walks `examples/expo/ios` (51k files once built), and that broke child process pipes in 33 tests.

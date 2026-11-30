@@ -21,7 +21,7 @@
 - **View**: `casekit open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
 - **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
 
-Web (React) works today. React Native, SwiftUI and Compose are planned. The packages aren't published yet, so case runs inside this workspace for now.
+Web (React) works today, and React Native works in a dev build on the iOS simulator. SwiftUI and Compose are planned. The packages aren't published yet, so case runs inside this workspace for now.
 
 ## Screens
 
@@ -69,6 +69,22 @@ The server starts when a command needs it and stops when idle. `pnpm dev` in the
    ```
 
 4. Run `casekit shot Button:disabled`.
+
+## React Native
+
+`examples/expo` is a working setup. In short:
+
+1. In `metro.config.js`, wrap the config: `module.exports = withCase(getDefaultConfig(__dirname))`, with `withCase` from `@motus-kit/case-react-native/metro`.
+2. Add a route that renders only the host, such as `app/case.tsx`: `export default () => <CaseHost />` from `@motus-kit/case-react-native`.
+3. Run a dev build in a simulator, then open the route from a cold start:
+
+   ```sh
+   xcrun simctl terminate booted <bundle id>
+   xcrun simctl openurl booted <scheme>://case
+   casekit shot --target react-native --all
+   ```
+
+A cold start mounts only the host. With a home screen under it, a component that throws takes the whole app down. A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart Metro. Each booted simulator with the route open gets its own shot.
 
 ## Use it with an agent
 
