@@ -5,7 +5,8 @@ import type { Failure } from "./lint/rules";
 
 export const BUDGETS: Record<string, number> = {
   "packages/core": 900,
-  "packages/server": 3500,
+  // 3500, and 400 for reading Swift docs without a toolchain.
+  "packages/server": 3900,
   "packages/cli": 900,
   "packages/gen": 500,
   "clients/web": 1200,
