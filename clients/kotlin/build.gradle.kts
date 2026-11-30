@@ -10,7 +10,8 @@ subprojects {
   version = "0.1.0"
 
   // ./gradlew publish fills build/maven, which is what Maven Central takes as a zip. Signed when a key is given.
-  plugins.withId("maven-publish") {
+  // Modules apply signing after maven-publish, so both are there.
+  plugins.withId("signing") {
     configure<PublishingExtension> {
       repositories { maven(rootDir.resolve("build/maven")) }
       publications.withType<MavenPublication>().configureEach {
