@@ -144,13 +144,14 @@ export async function build(a: Args, io: Io): Promise<number> {
 }
 
 export async function doctor(a: Args, io: Io): Promise<number> {
-  const { findAdb, findBrowser, install, loadConfig } = await import("@motus-kit/case-server");
+  const { findAdb, findBrowser, hasWeb, install, loadConfig } = await import("@motus-kit/case-server");
   const c = await loadConfig(io.client.root);
   let found = findBrowser(c.browser);
   if (!found && a.install && c.browser === "pinned") {
     io.err("downloading chrome-headless-shell");
     found = await install();
   }
+  const web = await hasWeb(c);
   const react = ["react", "react-dom", "@motus-kit/case-web"].map((name) => {
     try {
       Bun.resolveSync(name === "@motus-kit/case-web" ? `${name}/frame` : name, c.root);
@@ -166,11 +167,12 @@ export async function doctor(a: Args, io: Io): Promise<number> {
     adb: findAdb() ?? null,
     ...Object.fromEntries(react),
   };
-  if (io.data(result, a)) return found ? 0 : 1;
+  if (io.data(result, a)) return found || !web ? 0 : 1;
   io.out(`case ${VERSION} root ${c.root} config ${c.path ?? "none"}`);
-  io.out(found ? `browser ${found.name} ${found.path}` : "error browser not installed");
-  if (!found) io.out("hint: casekit doctor --install");
+  if (found) io.out(`browser ${found.name} ${found.path}`);
+  else if (web) io.out("error browser not installed\nhint: casekit doctor --install");
   io.out(`adb ${findAdb() ?? "not found, for Android only"}`);
+  if (!web) return 0;
   for (const [name, ok] of react) io.out(ok ? `ok ${name}` : `error ${name} not found from ${c.root}`);
   return found && react.every(([, ok]) => ok) ? 0 : 1;
 }

@@ -50,3 +50,9 @@ export function platformsOf(file: string, root: string): (Platform | "ios" | "an
   }
   return ["web"];
 }
+
+/** True for a project with no docs yet: web is the default. */
+export async function hasWeb(config: Config): Promise<boolean> {
+  const docs = (await listFiles(config)).filter((f) => isDoc(config, f));
+  return !docs.length || docs.some((f) => platformsOf(f, config.root).includes("web"));
+}

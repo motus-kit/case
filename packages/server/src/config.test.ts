@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { project } from "../../../scripts/tmp";
 import { autoPort, duration, IGNORE, loadConfig } from "./config";
+import { hasWeb } from "./discover";
 
 test("an empty config gets every default, found from a subfolder", async () => {
   const root = project({
@@ -58,4 +59,12 @@ test("no config: cwd is the root. Bad input says what is wrong", async () => {
   expect(autoPort("/a")).toBe(autoPort("/a"));
   const bad = project({ "case.config.ts": "export const x = 1" });
   expect(loadConfig(bad)).rejects.toThrow("no default export");
+});
+
+test("only a project whose docs are all native has no web", async () => {
+  const web = async (files: Record<string, string>) =>
+    hasWeb(await loadConfig(project({ "case.config.ts": "export default {};", ...files })));
+  expect(await web({})).toBe(true);
+  expect(await web({ "A.doc.swift": "", "b/B.doc.kt": "" })).toBe(false);
+  expect(await web({ "A.doc.swift": "", "B.doc.tsx": "" })).toBe(true);
 });
