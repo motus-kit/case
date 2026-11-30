@@ -19,3 +19,7 @@ test("no-runtime-deps allows workspace links only", () => {
   const f = lintPackageJson("p.json", JSON.stringify({ dependencies: { a: "workspace:*", b: "1.0.0" } }));
   expect(f.map((x) => x.message)).toEqual(["runtime dep b"]);
 });
+
+test("no-env allows the bundler's define key", () => {
+  expect(lintFile("packages/server/src/a.ts", 'const d = { "process.env.NODE_ENV": "1" };\n')).toEqual([]);
+});

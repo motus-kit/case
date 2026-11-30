@@ -1,0 +1,11 @@
+01-status.request.json → {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+02-shot.request.json → {"jsonrpc":"2.0","id":2,"result":{"ok":true}}
+03-set.request.json → {"jsonrpc":"2.0","id":3,"result":{"ok":true}}
+04-hello.request.json → {"jsonrpc":"2.0","id":4,"result":{"ok":true}}
+05-log.note.json → -
+06-render.request.json → {"jsonrpc":"2.0","id":5,"result":{"ok":true}}
+07-render.result.json → -
+08-render.error.json → -
+09-invalid.request.json → {"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"props.set ref.id: expected string"}}
+10-unknown.request.json → {"jsonrpc":"2.0","id":7,"error":{"code":-32601,"message":"unknown method nope"}}
+11-snapshot.request.json → {"jsonrpc":"2.0","id":8,"result":{"ok":true}}

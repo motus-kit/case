@@ -1,0 +1,17 @@
+{
+  "side": "client",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "render",
+    "params": {
+      "ref": {
+        "id": "Button",
+        "variant": "long"
+      },
+      "props": {
+        "title": "a"
+      }
+    }
+  }
+}

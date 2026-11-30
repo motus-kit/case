@@ -1,0 +1,229 @@
+import { relative, resolve } from "node:path";
+import {
+  type ClientMethods,
+  Code,
+  type contract,
+  type Infer,
+  type Json,
+  type Params,
+  type RenderError,
+  type Result,
+  RpcError,
+  type Target,
+} from "@motus-kit/case";
+import { displayPath } from "./bundle";
+import { type Docs, type Ref, refName } from "./docs";
+import { mapStack, userFrame } from "./frames";
+import type { Log } from "./log";
+import type { Page, Pool } from "./pool";
+import type { ShotData, Shots } from "./shots";
+import { hash } from "./util";
+import type { Web } from "./web";
+
+type TargetName = Infer<typeof Target>;
+type Method = (typeof contract.server)["shot.capture"];
+type Deps = { root: string; docs: Docs; web: Web; pool: Pool; shots: Shots; log: Log };
+type Job = { ref: Ref; name: string; width?: number; maxEdge: number };
+type Rendered = Result<ClientMethods["render"]>;
+
+const ALL: TargetName[] = ["web", "react-native", "ios", "android"];
+const MAX_EDGE = 1568;
+const SCALE = 2;
+const PAD = 8;
+const RENDER_MS = 5000;
+
+function targetsOf(names: string[] | undefined): TargetName[] {
+  if (!names?.length) return ["web"];
+  if (names.includes("all")) return ALL;
+  const bad = names.find((n) => !ALL.includes(n as TargetName));
+  if (bad) throw new RpcError(Code.invalidParams, `unknown target "${bad}": ${ALL.join(" ")} all`);
+  return ALL.filter((t) => names.includes(t));
+}
+
+export class Capture {
+  constructor(private readonly d: Deps) {}
+
+  async run(q: Params<Method>, req: string, onShot: (s: ShotData) => void): Promise<Result<Method>> {
+    const start = performance.now();
+    const refs = q.all ? this.d.docs.everyRef() : q.refs.flatMap((r) => this.d.docs.resolve(r));
+    const targets = targetsOf(q.targets);
+    const done = (s: ShotData): ShotData => {
+      this.#log(s, req);
+      onShot(s);
+      return s;
+    };
+    const jobs = refs.flatMap((ref) =>
+      targets
+        .filter((t) => q.targets?.length || this.#platforms(ref).includes(t))
+        .map(async (target) => {
+          const name = refName(ref);
+          const job = { ref, name, maxEdge: q.maxEdge ?? MAX_EDGE, ...(q.width ? { width: q.width } : {}) };
+          if (target !== "web") return done({ ref: name, target, status: "skip", reason: "no client" });
+          if (!this.#platforms(ref).includes("web"))
+            return done({ ref: name, target, status: "skip", reason: "no web doc" });
+          return done(await this.#web(job, q.fresh !== false));
+        }),
+    );
+    const shots = await Promise.all(jobs);
+    return { req, ms: Math.round(performance.now() - start), shots };
+  }
+
+  #platforms(ref: Ref): string[] {
+    return this.d.docs
+      .all()
+      .filter((e) => e.id === ref.id)
+      .flatMap((e) => e.platforms);
+  }
+
+  #log(s: ShotData, req: string): void {
+    if (s.status === "error")
+      this.d.log.error("error", `${s.target} ${s.ref} ${s.error?.code} ${s.error?.message}`, req);
+    else {
+      const size = s.size ? ` ${s.size.join("x")}` : "";
+      const rest = s.reason ?? `${s.path}${size} ${s.ms}ms`;
+      this.d.log.info(s.status, `${s.target} ${s.ref} ${rest}`, req);
+    }
+    // Where a later `logs --req` finds the rest.
+    const detail = [s.error?.stack, s.error?.componentStack].filter(Boolean).join("\n");
+    if (detail) this.d.log.error("stack", detail, req);
+  }
+
+  async #web(job: Job, fresh: boolean): Promise<ShotData> {
+    const { docs, web, shots } = this.d;
+    const base = { ref: job.name, target: "web" as const };
+    const start = performance.now();
+    const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes("web"));
+    const entry = web.manifest.docs[job.ref.id];
+    const broken = web.manifest.error ?? entry?.error ?? doc?.error;
+    if (broken || !entry) {
+      const message = broken ?? "not in the build";
+      const at = /([^\s]+:\d+)(?:\s|$)/.exec(message)?.[1];
+      const error = { code: Code.capture, message: message.replace(` at ${at}`, "") };
+      return { ...base, status: "error", error: { ...error, ...(at ? { at } : {}) } };
+    }
+    const overrides = docs.overrides(job.ref);
+    const inputs = [job.name, entry.rev, overrides ?? null, job.width ?? 0, job.maxEdge];
+    const key = () => hash(JSON.stringify([...inputs, this.d.pool.state]));
+    const last = shots.get("web", job.name);
+    const ms = () => Math.round(performance.now() - start);
+    if (last?.key === key()) return { ...strip(last), status: "cached", ms: ms() };
+    try {
+      const r = await this.#shoot(job, overrides, fresh);
+      if ("error" in r) return { ...base, status: "error", ms: ms(), error: r.error };
+      const sha = hash(r.png).slice(0, 16);
+      const file = shots.file("web", job.name);
+      const path = relative(this.d.root, file);
+      const shot: ShotData = {
+        ...base,
+        status: last?.sha === sha && last.path === path ? "same" : "shot",
+        client: r.client,
+        path,
+        size: [Math.round(r.rect.width), Math.round(r.rect.height)],
+        sha,
+        rev: entry.rev,
+        ...(overrides ? { overrides: true } : {}),
+        time: new Date().toISOString(),
+        ms: ms(),
+        timing: r.timing,
+      };
+      // The browser's name is part of the key and known only once it runs.
+      shots.save(shot, key(), shot.status === "same" ? undefined : { file, data: r.png });
+      return shot;
+    } catch (e) {
+      const code = e instanceof RpcError ? e.code : Code.capture;
+      return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };
+    }
+  }
+
+  async #shoot(job: Job, overrides: Record<string, Json> | undefined, fresh: boolean) {
+    const t0 = performance.now();
+    let page = await this.d.pool.acquire();
+    const t1 = performance.now();
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const want = this.d.web.manifest.rev;
+        const r = await this.#render(page, job, overrides).catch((e: RpcError) => e);
+        if (!(r instanceof Error) && (!fresh || r.rev === want)) {
+          if (r.error) return { error: await this.explain(r.error) };
+          const t2 = performance.now();
+          const png = await this.#screenshot(page, job, r.rect);
+          const timing = {
+            wait: Math.round(t1 - t0),
+            render: Math.round(t2 - t1 - r.settle),
+            settle: r.settle,
+            capture: Math.round(performance.now() - t2),
+            encode: 0,
+          };
+          return { png, rect: r.rect, client: page.clientId, timing };
+        }
+        // The page reloaded under us or the browser went away: take the new one and go again.
+        if (attempt === 2 || (r instanceof RpcError && r.code === Code.renderTimeout)) {
+          if (r instanceof Error) throw r;
+          throw new RpcError(Code.notFresh, `not fresh: page has rev ${r.rev}, build is ${want}`);
+        }
+        if (!(r instanceof Error)) await Bun.sleep(50 * (attempt + 1));
+        else page = await this.#next(page);
+      }
+    } catch (e) {
+      if (e instanceof RpcError && e.code === Code.renderTimeout) await this.d.pool.replace(page);
+      throw e;
+    } finally {
+      this.d.pool.release(page);
+    }
+  }
+
+  async #next(old: Page): Promise<Page> {
+    const { pool } = this.d;
+    const again = await pool.reconnected(old);
+    if (again) return again;
+    // Still listed but silent: it would hold its slot forever.
+    if (pool.current(old)) await pool.replace(old);
+    return pool.acquire();
+  }
+
+  async #render(page: Page, job: Job, overrides?: Record<string, Json>): Promise<Rendered> {
+    await this.d.pool.setWidth(page, job.width ?? 1280);
+    return page.client.call(
+      "render",
+      {
+        ref: job.ref,
+        ...(overrides ? { props: overrides } : {}),
+        ...(job.width ? { width: job.width } : {}),
+      },
+      RENDER_MS,
+    );
+  }
+
+  #screenshot(page: Page, job: Job, r: Rendered["rect"]): Promise<Uint8Array> {
+    if (!r.width || !r.height)
+      throw new RpcError(Code.capture, "rendered nothing: the component has no size");
+    const x = Math.max(0, r.x - PAD);
+    const y = Math.max(0, r.y - PAD);
+    const width = Math.ceil(r.x + r.width + PAD - x);
+    const height = Math.ceil(r.y + r.height + PAD - y);
+    const scale = Math.min(1, job.maxEdge / (Math.max(width, height) * SCALE));
+    const beyond = x + width > page.width || y + height > 800;
+    return this.d.pool.screenshot(page, { x, y, width, height, scale }, beyond);
+  }
+
+  async explain(e: Infer<typeof RenderError>) {
+    const read = async (f: string) => this.d.web.file(`${f}.map`)?.text();
+    // Source maps name files relative to the cwd, which may not be the root. A leading "/" may be missing.
+    const show = (s: string) => {
+      const i = s.indexOf(`${this.d.root.slice(1)}/`);
+      return i >= 0 ? s.slice(i + this.d.root.length) : displayPath(this.d.root, resolve(process.cwd(), s));
+    };
+    const stack = e.stack && (await mapStack(e.stack, read, show));
+    const componentStack = e.componentStack && (await mapStack(e.componentStack, read, show));
+    const at = userFrame(stack ?? "") ?? userFrame(componentStack ?? "");
+    return {
+      code: Code.renderThrew,
+      message: e.message,
+      ...(at ? { at } : {}),
+      ...(stack ? { stack } : {}),
+      ...(componentStack ? { componentStack } : {}),
+    };
+  }
+}
+
+const strip = ({ key: _, timing: _t, ...s }: ShotData & { key: string }): ShotData => s;

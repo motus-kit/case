@@ -1,0 +1,195 @@
+// The whole web path, in a real browser. Without the pinned browser (casekit doctor --install) it is skipped,
+// or fails under pnpm check --e2e.
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { closeSync, existsSync, openSync, readFileSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { Browser } from "../packages/server/src/browser";
+import { loadConfig } from "../packages/server/src/config";
+import { type Found, findBrowser } from "../packages/server/src/install";
+import { Log } from "../packages/server/src/log";
+import { type Running, serve } from "../packages/server/src/server";
+import { staticBuild } from "../packages/server/src/static";
+import { project, put } from "./tmp";
+
+// Only a hang should time out, however slow the machine.
+setDefaultTimeout(60_000);
+
+const button = (color: string) =>
+  `export const Button = (p: { title: string }) => <b style={{ color: "${color}" }}>{p.title}</b>;`;
+const doc = (title: string) =>
+  `import { doc } from "@motus-kit/case"; import { Button } from "./Button";
+  export default doc(Button, { props: { title: "${title}" }, variants: { big: { title: "BIG" } } });`;
+const provider = `import "./app.css"; export default (p: { children: unknown }) => p.children;`;
+
+function make(): string {
+  const root = project({
+    "case.config.tsx": `export default { web: { provider: "./case.provider.tsx" }, prewarm: false, pages: 2 };`,
+    "case.provider.tsx": provider,
+    "public/face.svg": "<svg/>",
+    "app.css": "b { font-size: 20px }",
+    "Button.tsx": button("red"),
+    "Button.doc.tsx": doc("Save"),
+    "Throws.doc.tsx": `import { doc } from "@motus-kit/case";
+      function Throws(): null { throw new Error("no luck"); }
+      export default doc(Throws, {});`,
+  });
+  symlinkSync(join(import.meta.dir, "../examples/web/node_modules"), join(root, "node_modules"));
+  return root;
+}
+
+test("static build: every page is a file", async () => {
+  const root = make();
+  expect((await staticBuild(root, join(root, "out"))).docs).toBe(2);
+  for (const f of ["face.svg", "index.html", "frame.html", "manifest.json", "docs.json"])
+    expect(existsSync(join(root, "out", f))).toBe(true);
+  const m = JSON.parse(readFileSync(join(root, "out/manifest.json"), "utf8"));
+  expect(m.static).toBe(true);
+  expect(existsSync(join(root, "out", m.docs.Button.js))).toBe(true);
+});
+
+test("a malformed url is refused", async () => {
+  const run = await serve(await loadConfig(make()), new Log());
+  expect((await fetch(`${run.app.url}/%`)).status).toBe(400);
+  await run.stop();
+});
+
+test("a save no watcher reports still reaches an open viewer", async () => {
+  const root = make();
+  // Outside the project, so no watcher sees it.
+  const shared = project({ "label.ts": `export const label = "one";` });
+  const doc = `import { label } from "${shared}/label"; import { doc } from "@motus-kit/case";
+    export default doc(() => label, {});`;
+  put(root, "Label.doc.tsx", doc);
+  const run = await serve(await loadConfig(root), new Log());
+  await run.app.start();
+  run.app.conns.add({ info: { id: "v", target: "web", rev: "0", role: "viewer" } });
+  const rev = () => run.app.web.manifest.docs.Label?.rev;
+  const before = rev();
+  put(shared, "label.ts", `export const label = "two";`);
+  while (rev() === before) await Bun.sleep(20);
+  await run.stop();
+  expect(before).toBeDefined();
+});
+
+test.skipIf(process.env.REQUIRE_BROWSER !== "1")("the pinned browser is installed", () => {
+  expect(findBrowser("pinned")).toBeDefined();
+});
+
+test.skipIf(!findBrowser("pinned"))("a page older than its manifest loads again", async () => {
+  const root = make();
+  const [before, after] = [join(root, "before"), join(root, "after")];
+  await staticBuild(root, before);
+  put(root, "case.provider.tsx", `${provider} console.log("new");`);
+  await staticBuild(root, after);
+  let pages = 0;
+  const server = Bun.serve({
+    port: 0,
+    async fetch(req) {
+      const path = new URL(req.url).pathname;
+      if (path === "/frame.html") return new Response(Bun.file(join(pages++ ? after : before, path)));
+      const now = Bun.file(join(after, path));
+      return new Response((await now.exists()) ? now : Bun.file(join(before, path)));
+    },
+  });
+  const browser = new Browser(findBrowser("pinned") as Found, project());
+  await browser.open(`${server.url}frame.html`);
+  const end = Date.now() + 5000;
+  while (pages < 2 && Date.now() < end) await Bun.sleep(20);
+  await Bun.sleep(300);
+  await browser.close();
+  await server.stop(true);
+  expect(pages).toBe(2);
+});
+
+test.skipIf(!findBrowser("pinned"))("a closed browser leaves other files open", async () => {
+  // In a function, so the browser can be collected.
+  const visit = async () => {
+    const browser = new Browser(findBrowser("pinned") as Found, project());
+    await browser.open("about:blank");
+    await browser.close();
+  };
+  await visit();
+  // These take the numbers its pipes had.
+  const files = Array.from({ length: 8 }, () => openSync("/dev/null", "r"));
+  for (let i = 0; i < 5; i++) {
+    Bun.gc(true);
+    await Bun.sleep(5);
+  }
+  for (const f of files) closeSync(f);
+});
+
+describe.skipIf(!findBrowser("pinned"))("browser", () => {
+  let root = "";
+  let run: Running;
+  const ctx = { req: "" };
+  const shot = async (ref: string) => {
+    const b = await run.app.handlers["shot.capture"]?.({ refs: [ref] }, ctx);
+    const s = b?.shots[0];
+    if (!s) throw new Error("no shot");
+    return s;
+  };
+  beforeAll(async () => {
+    root = make();
+    run = await serve(await loadConfig(root), new Log());
+    await run.app.start();
+  });
+  afterAll(() => run.stop());
+
+  test("shoots, caches, and reports a throw at the user's line", async () => {
+    put(root, "Button.tsx", button("purple"));
+    expect((await shot("Button")).status).toBe("shot");
+    expect((await shot("Button")).status).toBe("cached");
+    const bad = await shot("Throws");
+    expect([bad.status, bad.error?.message, bad.error?.at?.split(":")[0]]).toEqual([
+      "error",
+      "Error: no luck",
+      "Throws.doc.tsx",
+    ]);
+  });
+
+  test("maps a viewer's error to the user's line", async () => {
+    const js = run.app.web.manifest.docs.Throws?.js ?? "";
+    const line =
+      (await run.app.web.file(js)?.text())?.split("\n").findIndex((l) => l.includes("no luck")) ?? 0;
+    const stack = `Error: no luck\n    at Throws (${run.app.url}/${js}:${line + 1}:9)`;
+    const reply = await run.app.handlers["error.explain"]?.({ error: { message: "x", stack } }, ctx);
+    expect(reply?.stack).toMatch(/^Error: no luck\n {4}at Throws \(Throws\.doc\.tsx:2:\d+\)$/);
+  });
+
+  test("a shot right after a save is never stale", async () => {
+    for (let i = 0; i < 12; i++) {
+      put(root, "Button.tsx", button(`rgb(${i * 20}, 0, 0)`));
+      const s = await shot("Button");
+      expect([i, s.status, s.error?.message]).toEqual([i, "shot", undefined]);
+    }
+  });
+
+  test("a changed public file is a new shot", async () => {
+    for (const r of [1, 2, 3]) {
+      put(root, "public/face.svg", `<svg r="${r}"/>`);
+      const s = await shot("Button");
+      put(root, "public/face.svg", `<svg  r="${r}"/>`);
+      expect((await shot("Button")).rev).not.toBe(s.rev);
+    }
+  });
+
+  test("overrides survive a late report of an old save", async () => {
+    for (let i = 0; i < 5; i++) {
+      put(root, "Button.doc.tsx", doc(`Save ${i}`));
+      await shot("Button");
+      const ref = { id: "Button" };
+      await run.app.handlers["props.set"]?.({ ref, props: { title: `Set ${i}` } }, ctx);
+      await Bun.sleep(150);
+      expect((await shot("Button")).overrides).toBe(true);
+    }
+  });
+
+  test("a provider that throws or won't build fails with its own error, then recovers", async () => {
+    put(root, "case.provider.tsx", `${provider} throw new Error("boom");`);
+    expect((await shot("Button")).error?.message).toBe("Error: boom");
+    put(root, "case.provider.tsx", "const = ;");
+    expect((await shot("Button")).error?.at).toBe("case.provider.tsx:1");
+    put(root, "case.provider.tsx", provider);
+    expect((await shot("Button")).error?.message).toBeUndefined();
+  });
+});
