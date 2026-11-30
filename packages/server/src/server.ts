@@ -1,5 +1,5 @@
 // Sockets and routes: RPC over WS, POST and the unix socket; the viewer, capture page and built files over GET.
-import { chmodSync, existsSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import { contract, dispatch, type RpcError } from "@motus-kit/case";
@@ -132,6 +132,7 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     }),
   );
   const socket = socketPath(config.root);
+  mkdirSync(join(config.root, ".case"), { recursive: true });
   if (existsSync(socket)) rmSync(socket);
   // Bun's types leave idleTimeout out for unix sockets, but it applies: a long batch must not be cut off.
   const options = { unix: socket, idleTimeout: 0, websocket, fetch: route };

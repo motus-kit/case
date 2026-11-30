@@ -48,6 +48,7 @@ export async function dispatch<M, C>(
 
 export class Peer<Remote, Local, C = undefined> {
   #next = 1;
+  #closed = false;
   #pending = new Map<number, Pending>();
   #bins = new Map<number, Uint8Array>();
 
@@ -63,6 +64,7 @@ export class Peer<Remote, Local, C = undefined> {
     params: Params<Remote[K]>,
     timeout = 10_000,
   ): Promise<Result<Remote[K]>> {
+    if (this.#closed) return Promise.reject(new RpcError(Code.noClient, "connection closed"));
     const id = this.#next++;
     const reply = new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -123,6 +125,7 @@ export class Peer<Remote, Local, C = undefined> {
   }
 
   close(reason = "connection closed"): void {
+    this.#closed = true;
     for (const p of this.#pending.values()) {
       clearTimeout(p.timer);
       p.reject(new RpcError(Code.noClient, reason));

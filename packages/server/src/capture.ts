@@ -1,5 +1,6 @@
-import { relative } from "node:path";
+import { relative, resolve } from "node:path";
 import { Code, type Infer, type Json, RpcError, type ServerMethods, type Target } from "@motus-kit/case";
+import { displayPath } from "./bundle";
 import { type Docs, type Ref, refName } from "./docs";
 import { mapStack, userFrame } from "./frames";
 import type { Log } from "./log";
@@ -170,7 +171,7 @@ export class Capture {
           throw new RpcError(Code.notFresh, `not fresh: page has rev ${r.rev}, build is ${want}`);
         }
         if (!(r instanceof Error)) await Bun.sleep(50 * (attempt + 1));
-        else page = (await this.d.pool.reconnected(page)) ?? (await this.d.pool.acquire());
+        else page = await this.#next(page);
       }
     } catch (e) {
       if (e instanceof RpcError && e.code === Code.renderTimeout) await this.d.pool.replace(page);
@@ -178,6 +179,15 @@ export class Capture {
     } finally {
       this.d.pool.release(page);
     }
+  }
+
+  async #next(old: Page): Promise<Page> {
+    const { pool } = this.d;
+    const again = await pool.reconnected(old);
+    if (again) return again;
+    // Still listed but silent: it would hold its slot forever.
+    if (pool.current(old)) await pool.replace(old);
+    return pool.acquire();
   }
 
   async #render(page: Page, job: Job, overrides?: Record<string, Json>): Promise<Rendered> {
@@ -207,7 +217,11 @@ export class Capture {
 
   async #explain(e: RenderFail) {
     const read = async (f: string) => this.d.web.file(`${f}.map`)?.text();
-    const show = (s: string) => s.replace(`${this.d.root}/`, "").replace(/^(\.\.?\/)+/, "");
+    // Source maps name files relative to the cwd, which may not be the root. A leading "/" may be missing.
+    const show = (s: string) => {
+      const i = s.indexOf(`${this.d.root.slice(1)}/`);
+      return i >= 0 ? s.slice(i + this.d.root.length) : displayPath(this.d.root, resolve(process.cwd(), s));
+    };
     const stack = e.stack && (await mapStack(e.stack, read, show));
     const componentStack = e.componentStack && (await mapStack(e.componentStack, read, show));
     const at = userFrame(stack ?? "") ?? userFrame(componentStack ?? "");

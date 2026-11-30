@@ -124,5 +124,8 @@ test("overrides merge, reset, and end when the doc changes", async () => {
   expect(d.overrides(a)).toBeUndefined();
   d.set(a, { x: 1 });
   await d.refresh(`${root}/A.doc.tsx`);
+  expect(d.overrides(a)).toEqual({ x: 1 });
+  put(root, "A.doc.tsx", `${head}export default doc(null, { props: { changed: true } });`);
+  await d.refresh(`${root}/A.doc.tsx`);
   expect(d.overrides(a)).toBeUndefined();
 });

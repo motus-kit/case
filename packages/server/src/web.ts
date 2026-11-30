@@ -12,14 +12,32 @@ export type WebEntry = { id: string; file: string };
 type Built = { files: Map<string, Blob>; manifest: ManifestData; inputs: Map<string, number> };
 type Outputs = NonNullable<BuildOutput["metafile"]>["outputs"];
 
-const MAIN = "case:main";
+const MAIN = "case-main";
+const found = new Map<string, string>();
 const find = (spec: string, from: string): string => {
+  const key = `${spec} ${from}`;
+  const hit = found.get(key);
+  if (hit && existsSync(hit)) return hit;
   try {
-    return Bun.resolveSync(spec, from);
+    const path = Bun.resolveSync(spec, from);
+    found.set(key, path);
+    return path;
   } catch {
     throw new Error(`cannot find ${spec.split("/").slice(0, 2).join("/")} from ${from}; install it there`);
   }
 };
+
+const REACT = ["react", "react/jsx-runtime", "react/jsx-dev-runtime", "react-dom", "react-dom/client"];
+
+/** Bun's resolver can answer "not found" while a build reads the same folders, so ask before building. */
+function resolveEarly(root: string): void {
+  try {
+    find("@motus-kit/case", dirname(find("@motus-kit/case-web/frame", root)));
+    for (const spec of REACT) find(spec, root);
+  } catch {
+    // The build reports it.
+  }
+}
 
 /** One React and one case core, whoever imports them. */
 function singletons(config: Config, main: string): BunPlugin {
@@ -29,7 +47,7 @@ function singletons(config: Config, main: string): BunPlugin {
     setup(b) {
       b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (a) => ({ path: find(a.path, config.root) }));
       b.onResolve({ filter: /^@motus-kit\/case$/ }, (a) => ({ path: find(a.path, dirname(web)) }));
-      b.onResolve({ filter: /^case:main$/ }, () => ({ path: "main", namespace: "case" }));
+      b.onResolve({ filter: /^case-main$/ }, () => ({ path: "case-main", namespace: "case" }));
       b.onLoad({ filter: /.*/, namespace: "case" }, () => ({
         contents: main,
         loader: "js",
@@ -90,7 +108,9 @@ export class Web {
   constructor(
     private readonly config: Config,
     private readonly prod = false,
-  ) {}
+  ) {
+    resolveEarly(config.root);
+  }
 
   get manifest(): ManifestData {
     return this.#current?.manifest ?? { rev: "0", main: "", docs: {} };
@@ -173,7 +193,7 @@ export class Web {
     for (const [path, o] of Object.entries(meta)) {
       if (!o.entryPoint || !path.endsWith(".js")) continue;
       const out = { js: base(path), ...(o.cssBundle ? { css: base(o.cssBundle) } : {}) };
-      if (o.entryPoint.startsWith("case:")) {
+      if (o.entryPoint.endsWith("case-main")) {
         manifest.main = out.js;
         if (out.css) manifest.css = out.css;
       } else entries.push([byFile.get(resolve(process.cwd(), o.entryPoint)) ?? "", out]);

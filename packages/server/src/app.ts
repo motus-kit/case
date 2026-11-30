@@ -173,8 +173,9 @@ export class App {
   }
 
   readonly handlers: Handlers<ServerMethods, Ctx> = {
-    "server.status": () => ({
-      version: VERSION,
+    // Waits for the first scan: a status taken while starting would say "docs 0".
+    "server.status": async () => ({
+      version: await this.#scanned.then(() => VERSION),
       pid: process.pid,
       url: this.url,
       root: this.config.root,
