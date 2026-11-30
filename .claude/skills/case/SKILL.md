@@ -10,8 +10,9 @@ metadata:
 
 case renders each component from a `*.doc.tsx` file and saves screenshots. Use it to look at your work.
 
-Run `case <command>` from the project. If it is not on the PATH use `pnpm exec case` or
-`npx --no-install case`; plain `npx case` can fetch an unrelated package. The server starts by itself.
+`case` is a reserved word in bash and zsh, so a bare `case ls` is a syntax error. Type `pnpm case ls`,
+or `npx --no-install case ls` without pnpm (plain `npx case` can fetch an unrelated package). Commands
+below leave that prefix out. The server starts by itself.
 
 ## Loop
 
