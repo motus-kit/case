@@ -13,6 +13,7 @@ export const HERE = `${process.platform}-${process.arch}`;
 const SOURCES = ["packages/core", "clients/web", "clients/react-native"];
 const META = {
   version: VERSION,
+  license: "MIT",
   homepage: "https://github.com/motus-kit/case",
   repository: { type: "git", url: "git+https://github.com/motus-kit/case.git" },
   publishConfig: { access: "public" },
@@ -82,7 +83,7 @@ function pack(source: string, built: string): void {
   }
   for (const f of ["bin", "metro.js", "transformer.js"])
     if (existsSync(join(from, f))) cpSync(join(from, f), join(to, f), { recursive: true });
-  cpSync(join(ROOT, "README.md"), join(to, "README.md"));
+  for (const f of ["README.md", "LICENSE"]) cpSync(join(ROOT, f), join(to, f));
   json(join(to, "package.json"), manifest(p));
 }
 
@@ -90,6 +91,7 @@ async function platform(name: string): Promise<void> {
   const [os, cpu] = name.split("-");
   const to = join(OUT, `case-${name}`);
   mkdirSync(to, { recursive: true });
+  cpSync(join(ROOT, "LICENSE"), join(to, "LICENSE"));
   await binary(join(to, "casekit"), name === HERE ? undefined : `bun-${name}`);
   json(join(to, "package.json"), {
     name: `@motus-kit/case-${name}`,

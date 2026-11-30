@@ -25,7 +25,9 @@ jobs:
         with: { name: npm, path: dist/*.tgz }
       # Binaries first: an install between two of these must not miss one.
       - if: inputs.publish
-        run: for d in case-darwin-* case-linux-* case case-web case-react-native; do npm publish "./$d" --provenance; done
+        # npm signs provenance only for a public repo.
+        run: for d in case-darwin-* case-linux-* case case-web case-react-native; do npm publish "./$d" $PROVENANCE; done
         working-directory: dist/npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PROVENANCE: ${{ github.event.repository.private && '' || '--provenance' }}

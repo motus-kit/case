@@ -68,7 +68,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 
 ## Next
 
-1. Publishing is the user's call. Needs: a licence, the `@motus-kit` npm scope and an `NPM_TOKEN` secret, a Maven namespace (`com.motus-kit` needs the domain) and a signing key. Provenance and a public SwiftPM package need the repo public. The first tag is `0.1.0`.
+1. User's call (2026-11-30): MIT, repo stays private, npm only. Once the user has the `@motus-kit` scope and the `NPM_TOKEN` secret: run `release` with `publish` ticked, then tag `v0.1.0`. No provenance while private. Maven Central (namespace, domain proof, signing key) and a public SwiftPM package wait.
 
 ## Notes
 

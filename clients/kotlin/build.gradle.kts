@@ -20,6 +20,7 @@ subprojects {
           description = "case: component docs and screenshots, for agents and people"
           url = "https://github.com/motus-kit/case"
           scm { url = "https://github.com/motus-kit/case" }
+          licenses { license { name = "MIT"; url = "https://opensource.org/license/mit" } }
         }
       }
     }
