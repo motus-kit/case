@@ -1,0 +1,272 @@
+// Shots on devices: one queue per device, and nothing is shot until the app runs the saved code.
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import {
+  type ClientMethods,
+  Code,
+  type Infer,
+  type Json,
+  type Result,
+  RpcError,
+  type Status,
+} from "@motus-kit/case";
+import { displayPath } from "./bundle";
+import { type Job, PAD, RENDER_MS, strip, type TargetName } from "./capture";
+import type { Docs } from "./docs";
+import { userFrame } from "./frames";
+import { clip, crop, readBmp, writePng } from "./image";
+import type { Log } from "./log";
+import type { Client } from "./pool";
+import { folder, type ShotData, type Shots } from "./shots";
+import type { Devices } from "./simulator";
+import { hash, stamp } from "./util";
+
+type Deps = { root: string; docs: Docs; shots: Shots; log: Log; devices: Devices };
+type Files = Record<string, string>;
+export type ClientInfo = Infer<typeof Status>["clients"][number];
+type App = {
+  info: ClientInfo;
+  client: Client;
+  found: Promise<void>;
+  files: Map<string, string>;
+  /** Moves when a file the app already ran runs again with other text. New files can't change old shots. */
+  epoch: number;
+  session: string;
+};
+type Rendered = Result<ClientMethods["render"]>;
+type Taken = { bmp: Uint8Array; r: Rendered; app: App; key: string };
+
+const FRESH_MS = 5000;
+/** An app that lost its server tries again within 2 s. */
+const JOIN_MS = 3000;
+
+export class Native {
+  #apps = new Map<Client, App>();
+  #tails = new Map<string, Promise<unknown>>();
+  #disk = new Map<string, { at: string; hash: string }>();
+  #started = Date.now();
+
+  constructor(
+    private readonly d: Deps,
+    private readonly freshMs = FRESH_MS,
+    private readonly joinMs = JOIN_MS,
+  ) {}
+
+  /** The app may know its device; else it is found from the port it connected from. */
+  hello(client: Client, info: ClientInfo, files: Files = {}, port?: number): void {
+    const find = info.device || !port ? undefined : this.d.devices.find(port);
+    const found = Promise.resolve(find).then((device) => {
+      if (device) info.device = device;
+      if (find) this.d.log.info("device", `${info.id} ${device ?? "not found"}`);
+    });
+    const session = crypto.randomUUID();
+    this.#apps.set(client, { info, client, found, files: new Map(), epoch: 0, session });
+    info.rev = this.ran(client, files) ?? info.rev;
+  }
+
+  gone(client: Client): void {
+    this.#apps.delete(client);
+  }
+
+  /** What the app ran since the last call. Returns its rev: the same for the same code. */
+  ran(client: Client, files: Files = {}): string | undefined {
+    const app = this.#apps.get(client);
+    if (!app) return undefined;
+    for (const [f, h] of Object.entries(files)) {
+      if (app.files.has(f) && app.files.get(f) !== h) app.epoch++;
+      app.files.set(f, h);
+    }
+    return hash(JSON.stringify([...app.files].sort())).slice(0, 8);
+  }
+
+  /** A file the app ran that has other text on disk now. */
+  #stale(app: App): string | undefined {
+    for (const [f, ran] of app.files) {
+      const at = stamp(f);
+      if (!at) continue;
+      let disk = this.#disk.get(f);
+      if (disk?.at !== at) {
+        disk = { at, hash: hash(readFileSync(f, "utf8")).slice(0, 12) };
+        this.#disk.set(f, disk);
+      }
+      if (disk.hash !== ran) return f;
+    }
+    return undefined;
+  }
+
+  /** One shot per connected app of the target. */
+  async shoot(job: Job, target: TargetName, fresh: boolean): Promise<Promise<ShotData>[]> {
+    const of = () => [...this.#apps.values()].filter((a) => a.info.target === target);
+    while (!of().length && Date.now() - this.#started < this.joinMs) await Bun.sleep(20);
+    const apps = of();
+    await Promise.all(apps.map((a) => a.found));
+    if (!apps.length)
+      return [Promise.resolve({ ref: job.name, target, status: "skip", reason: "no client" })];
+    // The newest app wins when two run on one device: it is the one in front.
+    const byDevice = new Map(apps.map((a) => [a.info.device ?? a.info.id, a]));
+    const many = byDevice.size > 1;
+    return [...byDevice.values()].map((app) => this.#one(job, app, many, fresh));
+  }
+
+  async #one(job: Job, app: App, many: boolean, fresh: boolean): Promise<ShotData> {
+    const { docs, shots, root } = this.d;
+    const start = performance.now();
+    const ms = () => Math.round(performance.now() - start);
+    const base = {
+      ref: job.name,
+      target: app.info.target,
+      client: app.info.id,
+      ...(many && app.info.device ? { device: app.info.device } : {}),
+    };
+    try {
+      const { device } = app.info;
+      if (!device) throw new RpcError(Code.capture, `${app.info.id} is not on a simulator this Mac runs`);
+      const doc = docs
+        .all()
+        .find((e) => e.id === job.ref.id && e.platforms.includes(app.info.target as "web"));
+      if (doc?.error) throw new RpcError(Code.capture, doc.error);
+      const overrides = docs.overrides(job.ref);
+      const last = shots.get(folder(base), job.name);
+      const t = { wait: 0, capture: 0 };
+      const got = await this.#turn(device, async () => {
+        t.wait = ms();
+        const now = await this.#ready(app, fresh);
+        const key = this.#key(now, job, overrides);
+        if (last?.key === key) return undefined;
+        return this.#take(now, job, overrides, fresh, (n) => {
+          t.capture = n;
+        });
+      });
+      if (!got)
+        return {
+          ...strip(last as ShotData & { key: string }),
+          client: app.info.id,
+          status: "cached",
+          ms: ms(),
+        };
+      if (got.r.error) return { ...base, status: "error", ms: ms(), error: this.#explain(got.r.error) };
+      const encode = performance.now();
+      const png = cut(got.bmp, got.r, job.maxEdge);
+      const sha = hash(png).slice(0, 16);
+      const file = shots.file(folder(base), job.name);
+      const path = relative(root, file);
+      const { rect, settle } = got.r;
+      const encoded = Math.round(performance.now() - encode);
+      const shot: ShotData = {
+        ...base,
+        status: last?.sha === sha && last.path === path ? "same" : "shot",
+        path,
+        size: [Math.round(rect.width), Math.round(rect.height)],
+        sha,
+        rev: this.ran(got.app.client) ?? "",
+        ...(overrides ? { overrides: true } : {}),
+        time: new Date().toISOString(),
+        ms: ms(),
+        timing: {
+          ...{ wait: t.wait, settle, capture: t.capture, encode: encoded },
+          render: Math.max(0, ms() - t.wait - settle - t.capture - encoded),
+        },
+      };
+      shots.save(shot, got.key, shot.status === "same" ? undefined : { file, data: png });
+      return shot;
+    } catch (e) {
+      const code = e instanceof RpcError ? e.code : Code.capture;
+      return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };
+    }
+  }
+
+  #key(app: App, job: Job, overrides: Record<string, Json> | undefined): string {
+    const inputs = [job.name, app.session, app.epoch, overrides ?? null, job.width ?? 0, job.maxEdge];
+    return hash(JSON.stringify(inputs));
+  }
+
+  /** Render and shoot, again if the code changed meanwhile or the app reloaded. */
+  async #take(
+    first: App,
+    job: Job,
+    overrides: Record<string, Json> | undefined,
+    fresh: boolean,
+    took: (ms: number) => void,
+  ): Promise<Taken> {
+    let app = first;
+    for (let attempt = 0; ; attempt++) {
+      const params = {
+        ref: job.ref,
+        ...(overrides ? { props: overrides } : {}),
+        ...(job.width ? { width: job.width } : {}),
+      };
+      const r = await app.client.call("render", params, RENDER_MS).catch((e: RpcError) => e);
+      if (r instanceof Error && (r.code !== Code.noClient || attempt === 2)) throw r;
+      const key = this.#key(app, job, overrides);
+      if (!(r instanceof Error) && (!fresh || !this.#stale(app))) {
+        if (r.error) return { bmp: new Uint8Array(), r, app, key };
+        if (!r.rect.width || !r.rect.height)
+          throw new RpcError(Code.capture, "rendered nothing: the component has no size");
+        const t = performance.now();
+        const bmp = await this.d.devices.screen(app.info.device ?? "");
+        took(Math.round(performance.now() - t));
+        const same = key === this.#key(app, job, overrides) && this.#apps.has(app.client);
+        if (same || attempt === 2) return { bmp, r, app, key };
+      }
+      app = await this.#ready(app, fresh);
+    }
+  }
+
+  /** The app on this device, connected and running the saved code. */
+  async #ready(app: App, fresh: boolean): Promise<App> {
+    const end = Date.now() + this.freshMs;
+    for (;;) {
+      const here = [...this.#apps.values()].filter(
+        (a) => a.info.device === app.info.device && a.info.target === app.info.target,
+      );
+      const now = here.at(-1);
+      const stale = now && fresh ? this.#stale(now) : undefined;
+      if (now && !stale) return now;
+      if (Date.now() >= end) {
+        if (!stale) throw new RpcError(Code.noClient, `${app.info.id} disconnected`);
+        const ago = ((Date.now() - Number(stamp(stale).split(" ")[0])) / 1000).toFixed(1);
+        const file = displayPath(this.d.root, stale);
+        throw new RpcError(
+          Code.notFresh,
+          `not fresh: ${file} saved ${ago}s ago, no reload from ${now?.info.id}`,
+        );
+      }
+      await Bun.sleep(10);
+    }
+  }
+
+  #turn<T>(device: string, f: () => Promise<T>): Promise<T> {
+    const turn = (this.#tails.get(device) ?? Promise.resolve()).then(f, f);
+    this.#tails.set(
+      device,
+      turn.catch(() => {}),
+    );
+    return turn;
+  }
+
+  #explain(e: NonNullable<Rendered["error"]>): Infer<typeof import("@motus-kit/case").ErrorInfo> {
+    const local = (s: string) => s.replaceAll(`${this.d.root}/`, "");
+    const stack = e.stack && local(e.stack);
+    const componentStack = e.componentStack && local(e.componentStack);
+    const at = userFrame(stack ?? "") ?? userFrame(componentStack ?? "");
+    return {
+      ...{ code: Code.renderThrew, message: e.message },
+      ...(at ? { at } : {}),
+      ...(stack ? { stack } : {}),
+      ...(componentStack ? { componentStack } : {}),
+    };
+  }
+}
+
+function cut(data: Uint8Array, { rect, scale }: Rendered, maxEdge: number): Uint8Array {
+  const bmp = readBmp(data);
+  const box = {
+    x: (rect.x - PAD) * scale,
+    y: (rect.y - PAD) * scale,
+    width: (rect.width + 2 * PAD) * scale,
+    height: (rect.height + 2 * PAD) * scale,
+  };
+  const on = clip(box, bmp.width, bmp.height);
+  if (!on.width || !on.height) throw new RpcError(Code.capture, "rendered off the screen");
+  return writePng(crop(bmp, on, maxEdge));
+}

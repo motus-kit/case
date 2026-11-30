@@ -82,3 +82,9 @@ export function autoPort(root: string): number {
   for (let i = 0; i < root.length; i++) h = (Math.imul(h, 33) ^ root.charCodeAt(i)) >>> 0;
   return 41000 + (h % 1000);
 }
+
+export function showConfig({ match, idle, ...c }: Config) {
+  const span = (n: number) => (Number.isFinite(n) ? `${n / 1000}s` : "off");
+  const times = { server: span(idle.server), browser: span(idle.browser) };
+  return { ...c, match: match.source, idle: times };
+}
