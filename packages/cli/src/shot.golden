@@ -1,23 +1,23 @@
-$ case shot Button
+$ casekit shot Button
 shot web Button a.png 61x37 40ms r1
 exit 0
-$ case shot Button
+$ casekit shot Button
 cached web Button a.png 61x37 40ms r1
 exit 0
-$ case shot --all
+$ casekit shot --all
 shot web Button a.png 61x37 40ms r1
 error web Price:broken -32007 RangeError: no at src/Price.tsx:3:14 r1
-hint: fix src/Price.tsx, then case shot Price:broken; full stack: case logs --req r1
+hint: fix src/Price.tsx, then casekit shot Price:broken; full stack: casekit logs --req r1
 skip ios Button no client
 summary 1 shot 1 cached 1 skip 1 error 12ms r1
 exit 4
-$ case shot --all --verbose
+$ casekit shot --all --verbose
 same web Button a.png 61x37 40ms r1
 summary 1 same 12ms r1
 exit 0
-$ case shot Button --fields path,size
+$ casekit shot Button --fields path,size
 a.png 61x37
 exit 0
-$ case shot Button --json
+$ casekit shot Button --json
 [{"target":"web","rev":"1","ref":"Button","status":"shot","path":"a.png","size":[61,37],"ms":40}]
 exit 0

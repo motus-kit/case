@@ -34,7 +34,7 @@ export class Docs {
     const entry = { ...r, file, id, platforms };
     const old = this.entries.get(file);
     this.entries.set(file, entry);
-    // The watcher reports a save late, or twice. Only a real change drops what `case set` did.
+    // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
     if (JSON.stringify(old?.data) !== JSON.stringify(r.data)) this.#overrides.delete(id);
     return entry;
   }

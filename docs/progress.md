@@ -29,27 +29,29 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 1: spikes (`docs/spikes/`, tried on macOS arm64 only), `core` (`t`, contract, `Peer`, doc API, `fixtures/rpc`), config loader (`packages/server/src/config.ts`, in the server because browsers import core).
 - Phase 2, part 1: doc bundling/eval (`bundle`, `evaluate`, `eval.worker`), discovery, `docs.ts` (ids, refs, overrides), `log.ts`.
 - Phase 2: web build (`web.ts`), server, daemon, watch, CLI (all commands), `fixtures`/goldens.
-- Phase 3: web frame and host, browser pool, capture, shot cache, `case build`, viewer (`clients/web/src/viewer`), `examples/web` and `examples/plain`. Viewer checked by hand in a browser on both the live server and the static build: index, component, variant, props edit, actions, shoot, compare, shots, reload on save, server stop and return, unknown doc. `scripts/e2e.test.ts` runs the path in the pinned browser; it is skipped where that isn't installed (`case doctor --install`), but `pnpm check --e2e` fails without it. CI installs the browser and runs that on macOS and Linux (green, run 46328286181).
+- Phase 3: web frame and host, browser pool, capture, shot cache, `casekit build`, viewer (`clients/web/src/viewer`), `examples/web` and `examples/plain`. Viewer checked by hand in a browser on both the live server and the static build: index, component, variant, props edit, actions, shoot, compare, shots, reload on save, server stop and return, unknown doc. `scripts/e2e.test.ts` runs the path in the pinned browser; it is skipped where that isn't installed (`casekit doctor --install`), but `pnpm check --e2e` fails without it. CI installs the browser and runs that on macOS and Linux (green, run 46328286181).
 - Viewer has no status or log page, and the server no longer pushes log lines to viewers (user's decision; the CLI has both).
-- Agent skill: `case skill [claude github opencode]` adds or updates `skills/case/SKILL.md`; source `packages/cli/skills/case/SKILL.md`, this repo uses `.claude/skills/case` (a test fails when it is stale: run `bun packages/cli/src/main.ts skill`). Biome skips `SKILL.md`: its formatter breaks nested frontmatter.
+- Agent skill: `casekit skill [claude github opencode]` adds or updates `skills/case/SKILL.md`; source `packages/cli/skills/case/SKILL.md`, this repo uses `.claude/skills/case` (a test fails when it is stale: run `bun packages/cli/src/main.ts skill`). Biome skips `SKILL.md`: its formatter breaks nested frontmatter.
 - Viewer errors show source positions: the `error.explain` method maps them on the server (checked by hand in the viewer; a server cwd other than the root and a server lost mid lookup are untested).
 - CLI thin entry (`http.ts`, `status.ts`): no fetch, node:fs, node:path or process.stdout on the common path.
-- `case stop` took its full 5 s and could leave the process up. Connections closing during a stop re-armed the idle timer, and a page that had not connected kept a 10 s timer. Now 0.13-0.34 s: no re-arm after stop, and the CLI exits once output is flushed. No test times this yet.
+- `casekit stop` took its full 5 s and could leave the process up. Connections closing during a stop re-armed the idle timer, and a page that had not connected kept a 10 s timer. Now 0.13-0.34 s: no re-arm after stop, and the CLI exits once output is flushed. No test times this yet.
 
 - Viewer style: the user signed off on design 1, Grid (playground with code and props on top, variants under it, light/dark/system, light blue title name). Built in `33a43f7`.
 - Viewer tests (`scripts/viewer.test.ts`, pinned browser): DOM outlines as goldens for 8 pages, prop edits, modes, no sideways scroll at 390 and 1280. `pnpm bench` is in CI (Linux). Numbers per round: [bench.md](bench.md). What is left is marginal or needs a bigger change.
-- Phase 4, Inspect (TSX): the schema worker (`schema.ts`, `schema.worker.ts`, `checker.ts`, `props.ts`; tsgo, else `typescript`; cached in `.case/cache/schema.json`), `case inspect`, `ls --props/--grep`, `props.set` validation. Both compilers give the same golden. Exit checks: goldens of `examples/web` (`scripts/inspect.test.ts`), 25 ms warm, 108 ms first call (`pnpm bench`, macOS arm64).
+- Phase 4, Inspect (TSX): the schema worker (`schema.ts`, `schema.worker.ts`, `checker.ts`, `props.ts`; tsgo, else `typescript`; cached in `.case/cache/schema.json`), `casekit inspect`, `ls --props/--grep`, `props.set` validation. Both compilers give the same golden. Exit checks: goldens of `examples/web` (`scripts/inspect.test.ts`), 25 ms warm, 108 ms first call (`pnpm bench`, macOS arm64).
 
 - Compare is removed from the viewer (user will do it another way). The phase 3 line above that names compare is history.
 - `examples/app` (a runnable app with docs), `examples/README.md`, `scripts/examples.test.ts` (every example is static-built and shot; a new folder is picked up). `README.md`; `pnpm readme` retakes its pictures (it stops a server running for `examples/web`).
+
+- The command is `casekit` (user's decision; the product, `case.config.tsx`, `.case/` and the skill folder keep "case"). `pnpm binary [--install [dir]]` compiles it to one file (`scripts/binary.ts`, `--install` defaults to `~/.local/bin`); `scripts/binary.test.ts` runs it with no Bun or Node on PATH.
+- CI: Linux on every push, macOS on pull requests and `main` only (user's decision). Status target is 25 ms (user's decision).
+- Soak after the stale page fix: 30 of 30 full suite runs clean.
 
 ## Next
 
 1. **Stopped at phase 5**, the user's review gate. No native work before sign-off.
 2. User reviews screenshots of the real viewer.
-3. User decides on `status` speed (see Notes).
-4. User decides on the command name: `case` is a reserved word in bash, sh and zsh, so a bare `case ls` is a syntax error. See Notes.
-5. User decides whether CI keeps macOS on every push.
+3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. Releases per OS wait for that.
 
 ## Notes
 
@@ -65,16 +67,17 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Suspected, not seen: `Web.build` treats a file as read if its mtime is before the build began; Linux mtimes lag by up to a clock tick, so a save within ~4 ms of a build start could count as built.
 - CI red on ubuntu, cause unknown: e2e "a shot right after a save is never stale" once, and the provider test once. Clean since in 3 full CI runs, 15 runs alone and 8 under load, so unexplained, not fixed. Failures now print the error message.
 - Flake, cause unknown, not reproduced (2160 loaded calls clean), seen twice: `http.test.ts` "bodies larger…" got "the server closed the connection". The two tests now use separate sockets so one can't fail the other.
-- Timings measured on macOS arm64 only (tests pass on Linux in CI): status with auto-start 142-145 ms (target 150), status on a running server ~36 ms by the pnpm bin, ~20 ms direct (target 15, **not met**: Bun startup alone is 13.6-14.6 ms; options for the user: `.npmrc` `prefer-symlinked-executables=true` 22.1 ms, compiled binary 16.6 ms, a small non-Bun client), warm shot 40-50 ms server / 90-105 ms wall, save to shot ~100 ms, 100 changed shots 1.9 s (target 2 s, narrow).
+- Timings measured on macOS arm64 only (tests pass on Linux in CI): status with auto-start 142-145 ms (target 150), status on a running server ~36 ms by the pnpm bin, ~20 ms direct, 17 ms by the compiled binary (target 25), warm shot 40-50 ms server / 90-105 ms wall, save to shot ~100 ms, 100 changed shots 1.9 s (target 2 s, narrow).
 - Bun's resolver can answer "not found" when `Bun.resolveSync` runs while a build reads the same folders, then keep that answer. `web.ts` resolves React and case before building.
+- Binary: workers load by path, so they are entry points built with `--root .`; `--compile-autoload-package-json` is needed to find project packages; `--splitting` took `status` from 27 to 17 ms. Tested on macOS arm64 by hand, on Linux by CI. A rebuilt binary has the same version, so a running server keeps old code until `casekit stop`. The binary bundles the server but uses the project's `@motus-kit/case-web`; nothing checks that the two match.
 - Public files count toward every web doc's rev (path and mtime), so changing one reshoots all docs.
 - Build source maps name files relative to the server's cwd.
 - Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), `.swift`/`.kt` docs ignored, static builds show raw viewer stacks.
 - tsgo's `openFiles` overlays are never re-read from disk. `checker.ts` closes and reopens files on each refresh, or types go stale after a save.
 - An input saved in the same millisecond it is read is stamped "?" and never trusted, so its result isn't cached. The schema test sleeps 5 ms after a save: without it the `typescript` run failed once. That cause fits but was not proven; 6 of 6 runs passed since.
-- Inspect limits: union members are sorted, not in source order. A new file or ambient `.d.ts` that isn't a recorded input doesn't drop the cache. Only the root tsconfig and package.json are stamped. Arrays and objects are checked shallowly. `case set X title=4` is refused for a string prop (use `title='"4"'`). Parity needs a second platform. The worker in a `--compile` binary is untested.
-- `pnpm check --e2e` is 12.7 s, over the 10 s target, since the schema tests run two compilers.
+- Inspect limits: union members are sorted, not in source order. A new file or ambient `.d.ts` that isn't a recorded input doesn't drop the cache. Only the root tsconfig and package.json are stamped. Arrays and objects are checked shallowly. `casekit set X title=4` is refused for a string prop (use `title='"4"'`). Parity needs a second platform.
+- `pnpm check --e2e` is ~17 s, over the 10 s target, since the schema tests run two compilers.
 - React prebuild isn't done. Idle memory 138 MB (target 50) and doc save to preview 55-71 ms (target 20) still miss.
 - Fixed: `Browser.close` closed the debugging pipes, and Bun closed the same fd numbers again at GC, so a file or socket that had taken them was lost (24 of 96 in a test, 0 after). It may explain the `http.test.ts` and other flakes; that is not proven. Seen once in 20 suite runs before the fix: `refs: exact…` timed out at 5 s, cause unknown.
-- `case` as a command: `case ls` and a package.json script `"case": "case"` both fail with a syntax error. `pnpm case ls` (no such script, so pnpm runs the bin), `pnpm exec case ls`, `npx --no-install case ls`, `command case ls` and `\\case ls` work. `bunx case ls` printed nothing, not investigated. The broken scripts are gone from the examples, and SKILL.md and the README say to use `pnpm case`. Help text and error hints still print bare `case …`.
+- A bare `case` is a reserved word in bash and zsh, hence `casekit`. Lines above that name an old command were renamed with it.
 - Fixed: a capture page that booted from one build and fetched a newer manifest reported the newer rev while running the old main script, so a shot could be stale (the "a provider that throws…" failures: 2 of 30 suite runs, 1 of 60 alone, always the old "Error: boom"). `Host` now reloads when its own script is not `manifest.main`. 0 of 300 alone after. A change to provider CSS alone or to public files in that same gap is not covered. It may also explain "a shot right after a save is never stale"; not proven.

@@ -27,7 +27,7 @@ export function shotLines(s: ShotData, req: string): string[] {
   const file = at?.replace(/:\d+(:\d+)?$/, "");
   return [
     `error ${s.target} ${s.ref} ${s.error?.code} ${oneLine(s.error?.message ?? "")}${at ? ` at ${at}` : ""} ${req}`,
-    `hint: ${file ? `fix ${file}, then case shot ${s.ref}; full stack: ` : ""}case logs --req ${req}`,
+    `hint: ${file ? `fix ${file}, then casekit shot ${s.ref}; full stack: ` : ""}casekit logs --req ${req}`,
   ];
 }
 

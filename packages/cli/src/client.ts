@@ -71,7 +71,7 @@ export async function launch(root: string, flags: string[] = []): Promise<State>
     if (s) return s;
     if (exited) break;
   }
-  throw new Error(`the server did not start; run case start in ${root} to see why`);
+  throw new Error(`the server did not start; run casekit start in ${root} to see why`);
 }
 
 async function stopped(s: State): Promise<void> {
@@ -136,5 +136,5 @@ async function notes(res: Response, on: (params: unknown) => void): Promise<Repl
       on(m.params);
     }
   }
-  throw new Error("the server closed the connection; see case logs");
+  throw new Error("the server closed the connection; see casekit logs");
 }

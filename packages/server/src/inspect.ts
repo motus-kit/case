@@ -1,4 +1,4 @@
-// What a component takes: for `case inspect`, `ls --props`, `ls --grep` and checking `case set`.
+// What a component takes: for `casekit inspect`, `ls --props`, `ls --grep` and checking `casekit set`.
 import {
   Code,
   type DocInfo,

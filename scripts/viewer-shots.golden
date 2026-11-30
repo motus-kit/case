@@ -13,4 +13,4 @@ nav
 h1 Screenshots
 button Shoot all
 p No shots yet. Run .
-  code case shot --all
+  code casekit shot --all

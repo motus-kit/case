@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/header.jpg" alt="case: the viewer's overview, a component page and case ls in a terminal" width="100%"></p>
+<p align="center"><img src="docs/images/header.jpg" alt="case: the viewer's overview, a component page and casekit ls in a terminal" width="100%"></p>
 
 <p align="center">
   <b>Component docs and screenshots, for agents and people.</b><br>
@@ -16,9 +16,9 @@
 
 ## What it does
 
-- **Shoot**: `case shot Button:danger` renders a component in a real browser and writes a PNG. A shot that hasn't changed isn't taken again.
-- **Inspect**: `case inspect Button` prints props, types, defaults, variants and files, read from your TypeScript.
-- **View**: `case open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
+- **Shoot**: `casekit shot Button:danger` renders a component in a real browser and writes a PNG. A shot that hasn't changed isn't taken again.
+- **Inspect**: `casekit inspect Button` prints props, types, defaults, variants and files, read from your TypeScript.
+- **View**: `casekit open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
 - **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
 
 Web (React) works today. React Native, SwiftUI and Compose are planned. The packages aren't published yet, so case runs inside this workspace for now.
@@ -34,26 +34,27 @@ Web (React) works today. React Native, SwiftUI and Compose are planned. The pack
 
 ## Start
 
-You need [Bun](https://bun.sh) (the version in `.bun-version`) and pnpm.
+To build it you need [Bun](https://bun.sh) (the version in `.bun-version`) and pnpm.
 
 ```sh
 pnpm install
+pnpm binary --install      # once: puts casekit in ~/.local/bin, which must be on your PATH
 cd examples/app
-pnpm case doctor --install   # once: downloads the browser case shoots with
-pnpm case ls                 # what there is
-pnpm case shot TaskRow:due   # a PNG in .case/shots
-pnpm case inspect TaskRow    # its props and types
-pnpm case open               # the viewer
+casekit doctor --install   # once: downloads the browser case shoots with
+casekit ls                 # what there is
+casekit shot TaskRow:due   # a PNG in .case/shots
+casekit inspect TaskRow    # its props and types
+casekit open               # the viewer
 ```
 
-`case` is a reserved word in bash and zsh, so it needs a prefix: `pnpm case`, not a bare `case` (a package script named `case` breaks too).
+`casekit` is one file and needs no Bun or Node to run. It works from any folder of any project that has the `@motus-kit` packages. Without installing it, `pnpm exec casekit` in a project does the same. After `pnpm binary --install` again, run `casekit stop` in projects whose server is up, so they start the new one.
 
 The server starts when a command needs it and stops when idle. `pnpm dev` in the same folder runs the app itself.
 
 ## Add case to a package
 
-1. In this workspace, add `@motus-kit/case`, `@motus-kit/case-cli` and `@motus-kit/case-web` as `workspace:*` dev dependencies. Copy [examples/app/package.json](examples/app/package.json) for the rest, then run `pnpm install`.
-2. Run `pnpm case init`. Add `--provider` if your components need a theme or context around them.
+1. In this workspace, add `@motus-kit/case`, `@motus-kit/case-cli` and `@motus-kit/case-web` as `workspace:*` dev dependencies. Copy [examples/app/package.json](examples/app/package.json) for the rest (`typescript` is what `inspect` reads types with), then run `pnpm install`.
+2. Run `casekit init`. Add `--provider` if your components need a theme or context around them.
 3. Put a doc beside a component:
 
    ```tsx
@@ -67,30 +68,30 @@ The server starts when a command needs it and stops when idle. `pnpm dev` in the
    });
    ```
 
-4. Run `pnpm case shot Button:disabled`.
+4. Run `casekit shot Button:disabled`.
 
 ## Use it with an agent
 
 ```sh
-pnpm case skill                    # for the tools this project already uses
-pnpm case skill claude opencode    # or name them: claude, github, opencode
+casekit skill                    # for the tools this project already uses
+casekit skill claude opencode    # or name them: claude, github, opencode
 ```
 
 This adds or updates `skills/case/SKILL.md` in each tool's folder.
 
 ## Commands
 
-| Command                         | What it does                                   |
-| ------------------------------- | ---------------------------------------------- |
-| `case ls`                       | List docs and variants                         |
-| `case shot <id>[:variant]`      | Screenshot one, several, or `--all`            |
-| `case inspect <id>`             | Props, types, defaults, variants, files        |
-| `case open [<id>]`              | The viewer, in your browser                    |
-| `case show <id>` / `set <id> …` | Drive an open viewer: pick a doc, change props |
-| `case build`                    | A static copy of the viewer                    |
-| `case status` / `logs` / `stop` | The server                                     |
+| Command                            | What it does                                   |
+| ---------------------------------- | ---------------------------------------------- |
+| `casekit ls`                       | List docs and variants                         |
+| `casekit shot <id>[:variant]`      | Screenshot one, several, or `--all`            |
+| `casekit inspect <id>`             | Props, types, defaults, variants, files        |
+| `casekit open [<id>]`              | The viewer, in your browser                    |
+| `casekit show <id>` / `set <id> …` | Drive an open viewer: pick a doc, change props |
+| `casekit build`                    | A static copy of the viewer                    |
+| `casekit status` / `logs` / `stop` | The server                                     |
 
-`case help <command>` lists flags.
+`casekit help <command>` lists flags.
 
 ## Repo
 
@@ -98,7 +99,7 @@ This adds or updates `skills/case/SKILL.md` in each tool's folder.
 | ----------------- | --------------------------------------------------------------------------------- |
 | `packages/core`   | The doc API and the protocol, published later as `@motus-kit/case`                |
 | `packages/server` | Finds docs, builds them, drives the browser, caches shots                         |
-| `packages/cli`    | The `case` command and the agent skill                                            |
+| `packages/cli`    | The `casekit` command and the agent skill                                         |
 | `clients/web`     | What renders a component, and the viewer                                          |
 | `examples`        | Projects using case, all built and shot by the tests ([more](examples/README.md)) |
 | `docs`            | [Plan](docs/plan.md), [progress](docs/progress.md), [benchmarks](docs/bench.md)   |
@@ -113,4 +114,5 @@ pnpm check --e2e   # the same, and fails if the browser isn't installed
 pnpm fix           # format
 pnpm test -u       # update goldens
 pnpm bench         # timings
+pnpm binary        # dist/casekit
 ```

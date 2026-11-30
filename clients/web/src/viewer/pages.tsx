@@ -82,7 +82,7 @@ export function Shots() {
       </header>
       {!shots.length && (
         <p className="pad">
-          No shots yet. Run <code>case shot --all</code>.
+          No shots yet. Run <code>casekit shot --all</code>.
         </p>
       )}
       <div className="grid">

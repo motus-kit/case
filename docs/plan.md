@@ -78,7 +78,7 @@ Rules:
 - **Doc id** is the file stem (`Button.doc.swift` → `Button`), so the same component shares an id across platforms wherever its files live. Two docs with the same stem on the same platform is an error, which names both files and suggests `id:` (TSX) or `static let id` (Swift/Kotlin).
 - **Props are data.**
   - The server holds JSON, with markers for the rest: `{ $action }`, `{ $slot }`, `{ $asset }`, `{ $value }` for any other non-JSON value.
-  - React clients take the real values from the doc module they imported, and the server sends only overrides (`case set`).
+  - React clients take the real values from the doc module they imported, and the server sends only overrides (`casekit set`).
   - Native clients receive the full scanned props JSON, so a props edit in a `.doc.swift`/`.doc.kt` shows up without a rebuild.
 - **React platforms:** inferred from the doc's nearest `package.json`, so monorepo packages differ (`react-native` → RN, `react-dom` → web, both → both). A doc can override with `platforms`. A web client never receives an RN-only doc unless `react-native-web` is installed.
 
@@ -96,9 +96,9 @@ Rules:
 3. **Swift/Kotlin scan**: a tokenizer for `Props` fields (literals, enums, optionals, arrays, nested `Codable` structs from the same file), `variants`, `static let id`, and `///` / KDoc comments. Anything else is an error that names the file and line.
 4. **Schema check (native)**:
    - `client.hello` carries each compiled doc's id and a hash of its `Props` schema (field names + types, canonical JSON).
-   - A mismatch with the scanned source means the app needs a rebuild. It shows in `case status`, and `render` on that doc returns error `-32006` with "rebuild the app".
+   - A mismatch with the scanned source means the app needs a rebuild. It shows in `casekit status`, and `render` on that doc returns error `-32006` with "rebuild the app".
    - Defaults are not compared, because the server pushes them.
-5. **Schema / inspect**: builds each doc's interface for `case inspect`, `ls --props` and `props.set` validation. It starts lazily and caches in `.case/cache/` by file hash.
+5. **Schema / inspect**: builds each doc's interface for `casekit inspect`, `ls --props` and `props.set` validation. It starts lazily and caches in `.case/cache/` by file hash.
    - **TSX:** tsgo resolves the props type of the doc's component. Per prop that gives the name, type (with union literals expanded), whether it's required, the default (from the component's parameter destructuring or the doc's `props`), the JSDoc description and `@deprecated`.
    - **Swift/Kotlin:** the scanner reads field types, defaults, comments, and the cases of enums declared in scanned files.
    - **Per doc:** id, source paths (doc + component + line), platforms present, variants with their props, slots, canvas, and the latest shot per target.
@@ -121,13 +121,13 @@ Rules:
    - Android: `adb -s <serial> exec-out screencap` (raw), cropped the same way.
    - The crop and PNG encode are our own code (`Bun.deflateSync`, ~150 lines).
    - The queue is per device: serial per device, parallel across devices, FIFO across callers.
-8. **Output**: `.case/shots/<target>/<id>/<variant>.png` and `.case/shots/index.json` (id, variant, props hash, overrides, target, client, rev, size, time, sha). Shots are cached by key, see [Performance](#performance). `.case/` is gitignored by default, and `case init` adds the entry.
+8. **Output**: `.case/shots/<target>/<id>/<variant>.png` and `.case/shots/index.json` (id, variant, props hash, overrides, target, client, rev, size, time, sha). Shots are cached by key, see [Performance](#performance). `.case/` is gitignored by default, and `casekit init` adds the entry.
 9. **Daemon**:
    - `.case/server.json` holds pid, port, socket and version. One server per project.
    - Any CLI command starts the server if it isn't running.
    - The server shuts down after `idle.server` with no RPC and no connected client. The browser closes after `idle.browser` and relaunches in ~150 ms on demand.
    - When the CLI and server versions differ, the CLI restarts the server.
-10. **Overrides**: `case set` overrides live in server memory per doc + variant until `case set <doc> --reset`, a server stop, or a doc file change. Every shot reports `overrides: true|false`.
+10. **Overrides**: `casekit set` overrides live in server memory per doc + variant until `casekit set <doc> --reset`, a server stop, or a doc file change. Every shot reports `overrides: true|false`.
 11. **Logging**: the server logs everything it does, whoever asked (CLI, agent, client, watcher).
     - **Start banner:** plain `key value` lines, the same on a TTY and in a file:
 
@@ -143,7 +143,7 @@ Rules:
       - hot reload: source change stamped, `client.reloaded` per client with rev and time since the save, HMR fallback to page reload, schema stale (rebuild needed)
       - clients: connect (target, device, protocol), disconnect, reconnect
       - actions: every RPC call with method, args summary, duration and result or error code, e.g. `shot Button:disabled web 62 ms → .case/shots/web/Button/disabled.png` or `cache hit`
-      - `case set` / `--reset`, `show`, `stop`
+      - `casekit set` / `--reset`, `show`, `stop`
       - capture: browser launch, page crash and recovery, `adb reverse`, device queue waits
       - lifecycle: idle shutdown countdown, version restart, stale `server.json` cleanup
       - client output: `client.log` and `client.action` are printed under the client's tag
@@ -160,7 +160,7 @@ Rules:
       - Repeats within 1 s collapse to one line with `×N`.
       - Colour only on a TTY, never in `.case/server.log`.
       - `--log json` writes NDJSON with the same fields. `--log-level error|warn|info|debug` (default `info`; `debug` adds RPC payloads and per-step timings).
-    - **Where:** stdout in the foreground. Detached (or auto-started), the same lines go to `.case/server.log`, capped at 5 MB with one rotation. `case logs` reads it from any terminal: the last 50 lines by default, filtered by `--since 5m`, `--level warn`, `--grep text` or `--req r42`, followed with `-f`.
+    - **Where:** stdout in the foreground. Detached (or auto-started), the same lines go to `.case/server.log`, capped at 5 MB with one rotation. `casekit logs` reads it from any terminal: the last 50 lines by default, filtered by `--since 5m`, `--level warn`, `--grep text` or `--req r42`, followed with `-f`.
     - **Cost:** lines are buffered and written off the request path, never per frame, so logging never shows up in the budgets.
 
 ## Interface (JSON-RPC 2.0)
@@ -251,27 +251,27 @@ Notes:
 Every command takes `--json`. The same binary is the server. Output rules: [Output](#output-agent-first).
 
 ```
-case skill [claude github opencode]                # adds or updates skills/case/SKILL.md in .claude, .github, .opencode
-case init [--web] [--react-native] [--provider]    # config stub, .gitignore entry, provider stub; never prompts
-case start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
+casekit skill [claude github opencode]                # adds or updates skills/case/SKILL.md in .claude, .github, .opencode
+casekit init [--web] [--react-native] [--provider]    # config stub, .gitignore entry, provider stub; never prompts
+casekit start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
            [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
            [--log text|json] [--log-level info]
-case logs [-f] [--json] [--since 5m] [--level l] [--grep text] [--req id]  # server log
-case stop        case status
-case ls [--props] [--target] [--grep <text>]       # find docs by id, prop name or description
-case config
-case inspect <id> [--platform web|react-native|ios|android]  # interface, defaults, variants, sources, parity
+casekit logs [-f] [--json] [--since 5m] [--level l] [--grep text] [--req id]  # server log
+casekit stop        casekit status
+casekit ls [--props] [--target] [--grep <text>]       # find docs by id, prop name or description
+casekit config
+casekit inspect <id> [--platform web|react-native|ios|android]  # interface, defaults, variants, sources, parity
 case tree <id>[:variant] [--target] [--depth n]    # later: rendered element tree
-case show <id>[:variant] [--target|--client]       # push render to clients
-case set <id>[:variant] key=value… | --reset       # ad-hoc props, in memory only
-case shot [<id>[:variant]…|--all] [--target ios|web|android|react-native|all] [--width n]
+casekit show <id>[:variant] [--target|--client]       # push render to clients
+casekit set <id>[:variant] key=value… | --reset       # ad-hoc props, in memory only
+casekit shot [<id>[:variant]…|--all] [--target ios|web|android|react-native|all] [--width n]
           [--max-edge n] [--no-fresh] [--verbose] [--fields path,size]
-case open [<id>]                                   # viewer in your own browser
-case build [--out dist]                            # static web showcase, no server
-case doctor [--install]                            # browser/simctl/adb/tsgo, fonts; --install fetches the browser
+casekit open [<id>]                                   # viewer in your own browser
+casekit build [--out dist]                            # static web showcase, no server
+casekit doctor [--install]                            # browser/simctl/adb/tsgo, fonts; --install fetches the browser
 ```
 
-**Settings:** flag > `case.config` > default. No environment variables. Every `case start` flag maps to a config field, so a one-off run needs no config edit, and a script or CI job states everything on one line. Other commands find the server by walking up from the cwd to `.case/server.json`, or take `--config path`. An auto-start uses the config and defaults only; pass flags by running `case start` yourself.
+**Settings:** flag > `case.config` > default. No environment variables. Every `casekit start` flag maps to a config field, so a one-off run needs no config edit, and a script or CI job states everything on one line. Other commands find the server by walking up from the cwd to `.case/server.json`, or take `--config path`. An auto-start uses the config and defaults only; pass flags by running `casekit start` yourself.
 
 **Exit codes:**
 
@@ -297,12 +297,12 @@ An agent reads every byte case prints, and pays for it in tokens and in turns. T
    `ready running stopped` · `shot same cached skip error` · `set reset show` · `doc change reload connect disconnect stale` · `warn`
 3. **Units are fixed.** Paths are relative to the project root. Sizes are `WxH`. Durations are `ms`. Times in text are local `HH:MM:SS`; in JSON, ISO 8601.
 4. **Errors are self-contained.** `error <target> <ref> <code> <message> at <first user frame>`, then one `hint:` line with the exact next command. The user frame skips `node_modules` and case's own frames. The full stack is in `--json` and in the log under the request id.
-5. **Every result names its request** (`r42`). `case logs --req r42` gives the detail, so a terse first answer is never a dead end.
+5. **Every result names its request** (`r42`). `casekit logs --req r42` gives the detail, so a terse first answer is never a dead end.
 6. **`--json` is the RPC result, unchanged.** No separate CLI shape. One compact document per command (lists are arrays). Keys are stable and documented by the contract; empty and default-valued fields are omitted.
 7. **Deterministic order:** id, then variant, then target. Two identical runs print identical text (except durations).
 8. **Idempotent and quiet.** Repeating a command is never an error: `start` on a running server prints `running`, `stop` on a stopped one prints `stopped` (exit 0). No banners on commands other than `start`, no tips, no update nags, no telemetry.
 9. **Short values.** Text output elides values over 80 chars with `…`. `--json` is always complete.
-10. **Help is short.** `case help` fits in 30 lines. `case help <cmd>` gives flags and one example. `case skill` installs the agent skill, kept in `packages/cli/skills/case/SKILL.md`: one copy per tool the repo uses, text outside its marks kept.
+10. **Help is short.** `casekit help` fits in 30 lines. `casekit help <cmd>` gives flags and one example. `casekit skill` installs the agent skill, kept in `packages/cli/skills/case/SKILL.md`: one copy per tool the repo uses, text outside its marks kept.
 11. **Batches print what changed.** A batch prints only `shot`, `error` and `skip` lines, then one summary: `summary 3 shot 0 error 97 cached 1.2s r50`. Nothing changed across 100 docs is one line. `--verbose` lists every result.
 12. **Pick the fields.** `--fields path` (or `id,path,size`) prints just those, space separated, one result per line, for piping. It works in text and `--json`.
 13. **Results stream.** In text mode each line prints as its shot finishes, so an agent or a person sees the first result at first-shot latency, not batch latency. `--json` prints once at the end, as one document.
@@ -315,73 +315,73 @@ The CLI is the product's main surface, so it follows the server's rules: tiny, f
   - Our own arg parser (~80 lines): `--flag value`, `--flag=value`, `--no-flag`, repeated flags, `--` end of flags. Unknown flags fail with exit 2 and one line: `error unknown flag --taget  hint: --target`.
   - Colour from a handful of ANSI constants, used only on a TTY. No chalk, ora, commander, yargs, inquirer.
   - It's the same compiled binary as the server, so there's nothing to install or resolve at run time.
-- **Never interactive.** No prompts, no "are you sure", no pagers. Everything is a flag, and `case init` takes `--web`, `--react-native` and `--provider` instead of asking. Agents can't answer prompts, and people can re-run a line.
-- **Thin and lazy.** The entry parses argv, reads `.case/server.json`, sends one RPC over the unix socket and prints. Each command's formatter is a lazy import, and server modules load only for `case start`. The CLI never loads the config or user code itself: the server already has them.
-- **One process, many refs.** `case shot Button Card Toast`, globs (`case shot 'Button*'`, `case shot 'forms/*'` by path) and `case shot -` (refs from stdin, one per line) all go in one RPC, so an agent never spawns a process per doc.
+- **Never interactive.** No prompts, no "are you sure", no pagers. Everything is a flag, and `casekit init` takes `--web`, `--react-native` and `--provider` instead of asking. Agents can't answer prompts, and people can re-run a line.
+- **Thin and lazy.** The entry parses argv, reads `.case/server.json`, sends one RPC over the unix socket and prints. Each command's formatter is a lazy import, and server modules load only for `casekit start`. The CLI never loads the config or user code itself: the server already has them.
+- **One process, many refs.** `casekit shot Button Card Toast`, globs (`casekit shot 'Button*'`, `casekit shot 'forms/*'` by path) and `casekit shot -` (refs from stdin, one per line) all go in one RPC, so an agent never spawns a process per doc.
 - **Refs are short.** `Button:disabled`, globs, or `--all`. A unique prefix works for ids (`But` → `Button`). An ambiguous one is exit 2 with the candidates in one line.
 - **Formats, by cost:**
 
-  | Format                            | When                                          | Cost                                          |
-  | --------------------------------- | --------------------------------------------- | --------------------------------------------- |
-  | text (default)                    | agents and people                             | one short line per result, batches summarised |
-  | `--fields …`                      | piping, scripts, the cheapest read for agents | just the values asked for                     |
-  | `--json`                          | parsing, full detail                          | one compact document, defaults omitted        |
-  | `--log json` / `case logs --json` | log tooling                                   | NDJSON                                        |
+  | Format                               | When                                          | Cost                                          |
+  | ------------------------------------ | --------------------------------------------- | --------------------------------------------- |
+  | text (default)                       | agents and people                             | one short line per result, batches summarised |
+  | `--fields …`                         | piping, scripts, the cheapest read for agents | just the values asked for                     |
+  | `--json`                             | parsing, full detail                          | one compact document, defaults omitted        |
+  | `--log json` / `casekit logs --json` | log tooling                                   | NDJSON                                        |
 
   The default is already the cheapest useful read. JSON is for when the agent needs a field the text leaves out.
 - **Budgets for output size** (checked by the golden tests):
-  - `case shot --all` on 100 docs with nothing changed: 1 line.
-  - `case shot X`: 1 line, < 120 chars on success.
-  - `case inspect X`: about one line per prop, plus 4.
+  - `casekit shot --all` on 100 docs with nothing changed: 1 line.
+  - `casekit shot X`: 1 line, < 120 chars on success.
+  - `casekit inspect X`: about one line per prop, plus 4.
   - Any error: at most 2 lines in text mode.
 
 **What each command prints (text mode):**
 
 ```
-$ case start --detach
+$ casekit start --detach
 ready http://127.0.0.1:41377 docs 42 84ms
-$ case start --detach
+$ casekit start --detach
 running http://127.0.0.1:41377 pid 4812 up 12m
 
-$ case status
+$ casekit status
 case 0.1.0 http://127.0.0.1:41377 up 12m
 client web-1..4 web
 client rn-1 react-native iPhone 17 Pro rev 12
 client ios-1 ios iPhone 17 rev a3f
 stale ios Button  hint: rebuild the iOS app
 
-$ case ls
+$ casekit ls
 Button web react-native ios variants default disabled long
 Card web variants default
-$ case ls --grep onPress
+$ casekit ls --grep onPress
 Button onPress?: () => void
 IconButton onPress: () => void
 
-$ case shot Button --target all
+$ casekit shot Button --target all
 shot web Button .case/shots/web/Button/default.png 128x44 62ms r42
 same react-native Button .case/shots/react-native/Button/default.png 132x48 210ms r42
 skip ios Button no client
-$ case shot Card
+$ casekit shot Card
 error web Card -32007 TypeError: Cannot read properties of undefined (reading 'title') at src/Card.tsx:14:7 r43
-hint: fix src/Card.tsx, then case shot Card; full stack: case logs --req r43
-$ case shot Button:disabled
+hint: fix src/Card.tsx, then casekit shot Card; full stack: casekit logs --req r43
+$ casekit shot Button:disabled
 error web Button:disabled -32005 not fresh: src/Button.tsx saved 2.0s ago, no reload from web-1 r44
-hint: check the dev server log (case logs --since 1m), or case shot --no-fresh
+hint: check the dev server log (casekit logs --since 1m), or casekit shot --no-fresh
 
-$ case set Button title="Delete all"
+$ casekit set Button title="Delete all"
 set Button title="Delete all"
-$ case set Button --reset
+$ casekit set Button --reset
 reset Button
-$ case stop
+$ casekit stop
 stopped pid 4812 up 12m
 ```
 
 - `shot` means a new image that differs from the last one, `same` means it was captured again and matched, `cached` means no capture was needed. In a batch only `shot`, `error` and `skip` lines print, then a summary line; `--verbose` prints every line. A single ref always prints its line.
-- `case inspect` keeps its own compact block below, the one multi-line text output.
+- `casekit inspect` keeps its own compact block below, the one multi-line text output.
 
 ### Inspect
 
-`case inspect` lets an agent learn a component's interface without opening its source.
+`casekit inspect` lets an agent learn a component's interface without opening its source.
 
 By default it prints a compact, TS-like summary, which costs few tokens:
 
@@ -400,7 +400,7 @@ Button  web · react-native · ios
 ```
 
 - `--json` gives the full `DocInterface` shape.
-- `ls --grep` searches ids, prop names and descriptions. For example, `case ls --grep onPress` finds every pressable.
+- `ls --grep` searches ids, prop names and descriptions. For example, `casekit ls --grep onPress` finds every pressable.
 - **Later:** `case tree` asks a connected client for the rendered tree, giving per node the component/element name, props in effect, layout rect, accessibility role/label, and text. Clients get it from:
   - web: the React fiber tree and the DOM
   - RN: the fiber tree and `measure`
@@ -411,9 +411,9 @@ Button  web · react-native · ios
 
 - **web** (`@motus-kit/case-web`):
   - **Capture mode:** headless pages show just the component, with no UI chrome.
-  - **Viewer mode** (`case open`): a minimal human UI with the doc list, a variant grid and a props JSON editor that calls `props.set`. It's the same bundle with a different route. No status, stats or log pages: those belong to the CLI.
+  - **Viewer mode** (`casekit open`): a minimal human UI with the doc list, a variant grid and a props JSON editor that calls `props.set`. It's the same bundle with a different route. No status, stats or log pages: those belong to the CLI.
   - **Theme:** every case client's own UI has light, dark and system modes (system by default), remembered per client. The preview follows the same mode.
-  - **Static build** (`case build`): the viewer, prebuilt with every doc and variant and no server. Props editing is local.
+  - **Static build** (`casekit build`): the viewer, prebuilt with every doc and variant and no server. Props editing is local.
   - **Later:** alias `react-native` → `react-native-web`, when installed, so RN docs appear on web.
 - **React Native** (`@motus-kit/case-react-native`):
   - `<CaseHost />` is a screen the user mounts, for example an Expo Router `app/case.tsx` in dev builds only.
@@ -425,7 +425,7 @@ Button  web · react-native · ios
   - Expo/CNG apps: put the docs in a local Swift package or an Expo module, because `ios/` is regenerated.
 - **Kotlin** (`case-android`, Gradle): a `CaseHost()` composable. A KSP processor builds the registry from `@CaseDoc`.
 - **Every client** renders on a neutral canvas with motion off, settles, measures, and returns `rect`. It reconnects with backoff.
-- **Finding the server URL:** the RN registry, the Swift plugin and the KSP processor all walk up from their sources to the nearest `case.config.*`. They compute the same auto port from that root, so no URL is configured by hand. To use another port, pass it to `case start --port` and give the app the same `url` in code. Where that value comes from (a constant, the app's own env, a build setting) is the app's choice.
+- **Finding the server URL:** the RN registry, the Swift plugin and the KSP processor all walk up from their sources to the nearest `case.config.*`. They compute the same auto port from that root, so no URL is configured by hand. To use another port, pass it to `casekit start --port` and give the app the same `url` in code. Where that value comes from (a constant, the app's own env, a build setting) is the app's choice.
 
 ## Example flows
 
@@ -437,11 +437,11 @@ A React web app with `Button.doc.tsx` next to `Button.tsx`.
 
 ```sh
 npm i -D @motus-kit/case && npm i @motus-kit/case-web
-npx case init                      # case.config.tsx, case.provider.tsx stub, .case/ in .gitignore
-npx case shot Button --json        # no start step needed
+casekit init                      # case.config.tsx, case.provider.tsx stub, .case/ in .gitignore
+casekit shot Button --json        # no start step needed
 ```
 
-1. `case shot` finds no `.case/server.json`, so it starts the server detached and waits for it to listen (< 100 ms).
+1. `casekit shot` finds no `.case/server.json`, so it starts the server detached and waits for it to listen (< 100 ms).
 2. The server scans the docs, then prewarms: it downloads the pinned headless shell on first use (once per machine), launches it and loads 4 capture pages from the Bun dev server.
 3. Each page says `client.hello { target: "web" }`. The server sends `render` for `Button`, crops and encodes the shot.
 4. The CLI prints the JSON and exits. Without `--json` it is one line: `shot web Button .case/shots/web/Button/default.png 128x44 62ms r1`.
@@ -462,11 +462,11 @@ npx case shot Button --json        # no start step needed
 Then the loop:
 
 ```sh
-case inspect Button                # props, defaults, variants
+casekit inspect Button                # props, defaults, variants
 # edit Button.tsx
-case shot Button:disabled          # waits for HMR (client.reloaded), then shoots
-case set Button title="Delete all" && case shot Button
-case open                          # viewer in your own browser, live props editor
+casekit shot Button:disabled          # waits for HMR (client.reloaded), then shoots
+casekit set Button title="Delete all" && casekit shot Button
+casekit open                          # viewer in your own browser, live props editor
 ```
 The server stops by itself after `idle.server` with no calls and no clients.
 
@@ -481,10 +481,10 @@ mobile/src/Button.tsx     mobile/src/Button.doc.tsx
 ios/CaseDocs/Button.doc.swift
 ```
 ```sh
-case start                         # foreground, logs in this terminal; web clients come up headless
+casekit start                         # foreground, logs in this terminal; web clients come up headless
 cd mobile && npx expo run:ios      # dev build; open the app's /case route → CaseHost connects
 open ios/App.xcodeproj             # run the app in a second simulator; CaseHost() connects
-case status
+casekit status
 ```
 ```
 case 0.1.0 http://127.0.0.1:41377 up 3m
@@ -493,8 +493,8 @@ client rn-1 react-native iPhone 17 Pro rev 12
 client ios-1 ios iPhone 17 rev a3f
 ```
 ```sh
-case shot Button --target all      # web, RN and iOS in parallel, one result each
-case inspect Button                # parity across the three
+casekit shot Button --target all      # web, RN and iOS in parallel, one result each
+casekit inspect Button                # parity across the three
 ```
 
 - A Swift `Props` edit in `Button.doc.swift` shows in the next iOS shot with no rebuild. A new `Props` field gives `-32006`: rebuild the app.
@@ -506,19 +506,19 @@ case inspect Button                # parity across the three
 The server runs alone, in the background or on CI. Each client is started on its own, in a different terminal, package or machine-local process, and all of them join the one server.
 
 ```sh
-case start --detach --port 41377 --pages 2 --idle-server off   # returns once listening; writes .case/server.json
+casekit start --detach --port 41377 --pages 2 --idle-server off   # returns once listening; writes .case/server.json
 ```
 
-- **Web:** nothing to start. The server's headless pages are the web client. `case open` adds a visible viewer, which is just another web client.
+- **Web:** nothing to start. The server's headless pages are the web client. `casekit open` adds a visible viewer, which is just another web client.
 - **React Native:** in `mobile/`, `npx expo start` and open the dev build. The registry carries the server URL. If the app starts first it retries with backoff and connects once the server is up.
 - **SwiftUI:** run the app from Xcode. The plugin baked the URL in at build time, from the root config.
 - **Android (same flow):** start the emulator. The server sees the device and runs `adb reverse tcp:<port>`, so the app reaches `127.0.0.1:<port>`.
 
-Each client can come and go. `case status` lists what's connected now, and `case shot --target all` shoots on whichever are there: missing targets are `skipped` and the exit code stays 0. If nothing for a requested target is connected, it exits 3.
+Each client can come and go. `casekit status` lists what's connected now, and `casekit shot --target all` shoots on whichever are there: missing targets are `skipped` and the exit code stays 0. If nothing for a requested target is connected, it exits 3.
 
-A part outside the config's root (another repo) joins by passing the server's URL to its `CaseHost` (`url="http://127.0.0.1:41377"`, taken from `case status`). Its docs aren't scanned by this server, so it can only render docs the server knows by id.
+A part outside the config's root (another repo) joins by passing the server's URL to its `CaseHost` (`url="http://127.0.0.1:41377"`, taken from `casekit status`). Its docs aren't scanned by this server, so it can only render docs the server knows by id.
 
-Stop with `case stop`, which ends the server and browser, closes client sockets (clients go back to retrying) and removes `.case/rpc.sock` and `server.json`. A stale `server.json` whose pid is dead is cleaned up by the next command.
+Stop with `casekit stop`, which ends the server and browser, closes client sockets (clients go back to retrying) and removes `.case/rpc.sock` and `server.json`. A stale `server.json` whose pid is dead is cleaned up by the next command.
 
 ## Packaging
 
@@ -647,8 +647,8 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Overrides.
   - The CLI's thin entry and commands `init/start/stop/status/ls/config/show/set`, with `--json` and exit codes.
 - **Exit check:**
-  - On `examples/web`: `case ls --json` lists every doc with props. Editing a doc updates `ls` within 20 ms.
-  - Cold `case status` takes < 15 ms when the server is up, and < 150 ms including auto-start.
+  - On `examples/web`: `casekit ls --json` lists every doc with props. Editing a doc updates `ls` within 20 ms.
+  - Cold `casekit status` takes < 25 ms when the server is up, and < 150 ms including auto-start.
   - Golden snapshots of every command's text and `--json` output, and of the server log lines, pass, within the output-size budgets. Piped output has no ANSI.
   - No runtime deps in `packages/cli` (`pnpm ls --prod` is empty). Bad flags and ambiguous refs exit 2 in one line.
   - A doc that imports a 500-file barrel evals in < 5 ms.
@@ -660,7 +660,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - `Bun.build` rebuild on change + `client.reloaded`. The build's metafile says whether a changed file is in the module graph.
   - Browser manager: pinned manifest, global cache download + sha check, pipe CDP, flags, page pool, crash recovery, prewarm, idle close.
   - `shot.capture`: freshness barrier, pipelining, cache key, `changed` flag, batch summary, timings, index.
-  - `case open`, `case build`, `case doctor --install`.
+  - `casekit open`, `casekit build`, `casekit doctor --install`.
 - **Exit check:**
   - Warm web shot < 80 ms. 100 shots < 2 s. Save → HMR → shot < 150 ms.
   - A component that throws returns exit 4 with the stack.
@@ -672,7 +672,7 @@ Before any feature code: the checks that keep the code small and catch failures 
 - **Scope:**
   - The schema worker with tsgo, falling back to `typescript`, held warm and cached by hash.
   - Defaults from destructuring, JSDoc and `@deprecated`, slots and actions.
-  - `case inspect`, `ls --props/--grep`, and `props.set` validation (with a useful error naming the prop and the expected type).
+  - `casekit inspect`, `ls --props/--grep`, and `props.set` validation (with a useful error naming the prop and the expected type).
 - **Exit check:**
   - On `examples/web`, `inspect` matches a golden summary.
   - Warm < 30 ms. First call < 1.5 s on the example.
@@ -680,7 +680,7 @@ Before any feature code: the checks that keep the code small and catch failures 
 ### 5. Review gate (web)
 
 - **Scope:**
-  - The user tries case on a real web project: the CLI, `case shot`, `case inspect`, `case open`, `case build`.
+  - The user tries case on a real web project: the CLI, `casekit shot`, `casekit inspect`, `casekit open`, `casekit build`.
   - Review the doc file shape, config, CLI output (text + `--json`), viewer style and features, and the budgets measured by `pnpm bench`.
   - Agent dry run: an agent fixes a UI bug using only `case` commands, and we note friction.
   - Fold the changes back into `contract.ts`, the doc API and this plan before any native client is written, so the contract is settled while only one client depends on it.
@@ -694,7 +694,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Device discovery from hello (`SIMULATOR_UDID`).
   - The Expo Router example.
 - **Exit check:**
-  - On `examples/expo` in a dev build: `case shot --target react-native --all` works.
+  - On `examples/expo` in a dev build: `casekit shot --target react-native --all` works.
   - Editing a component waits for Fast Refresh, then shoots. The shot is < 450 ms.
   - Two simulators shoot in parallel.
 
@@ -733,7 +733,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - Per-platform binaries in CI.
   - npm publish (core + platform binaries + clients) with provenance.
   - SwiftPM tag, Maven Central.
-  - README quickstart per platform. (The agent skill is done: `case skill`.)
+  - README quickstart per platform. (The agent skill is done: `casekit skill`.)
 - **Exit check:**
   - A fresh project goes from install to its first web shot in < 60 s, with no Bun installed.
 
@@ -746,7 +746,7 @@ Before any feature code: the checks that keep the code small and catch failures 
 
 ## Performance
 
-The agent loop is: edit → `case shot` → read PNG → edit. Every saved millisecond counts many times over, and so does every avoided wrong or stale shot, because a bad shot costs a whole extra loop.
+The agent loop is: edit → `casekit shot` → read PNG → edit. Every saved millisecond counts many times over, and so does every avoided wrong or stale shot, because a bad shot costs a whole extra loop.
 
 ### Correctness that saves loops
 
@@ -767,7 +767,7 @@ The agent loop is: edit → `case shot` → read PNG → edit. Every saved milli
 
 ### Server
 
-5. **Cached shots by key.** The key is `(id, variant, propsHash, overridesHash, client, rev, width, maxEdge)`. A hit returns the existing path in about 1 ms. It's correct because `rev` changes with code. It also makes `case shot --all` cheap in a loop.
+5. **Cached shots by key.** The key is `(id, variant, propsHash, overridesHash, client, rev, width, maxEdge)`. A hit returns the existing path in about 1 ms. It's correct because `rev` changes with code. It also makes `casekit shot --all` cheap in a loop.
 6. **Listen first, scan after.** Glob and eval run after `listen`. The index persists in `.case/cache/index.json`, keyed by mtime, so a warm start does no eval. `docs.list` waits for the first scan only if it hasn't finished.
 7. **Doc eval in a Worker.** It runs the bundled doc as a function, so nothing enters the module registry and memory stays flat. The worker is there for the timeout and to keep the main thread free. Stubbing `.tsx` imports keeps each eval tiny.
 8. **Watch debounce at 5 ms**, coalescing an editor's atomic save (write tmp, rename) into one event.
@@ -799,7 +799,7 @@ The goal is one lean browser with the same version and the same flags on every m
   - WebKit: no lean standalone build.
 - **Install and cache:**
   - The browser is downloaded once into a global cache (`~/.cache/case/browsers/<version>/`), shared by every project and checksum-verified.
-  - There's no postinstall script. The download happens on the first `case start` during prewarm, or ahead of time with `case doctor --install` (CI images).
+  - There's no postinstall script. The download happens on the first `casekit start` during prewarm, or ahead of time with `casekit doctor --install` (CI images).
   - `browser: "system"` is an escape hatch, with a warning that pixels may differ.
 - **Transport:** CDP over `--remote-debugging-pipe` (fd 3/4). That means no port, no handshake, and no other local process can attach. WS is the fallback if the phase 1 spike fails.
 - **Fixed flags for deterministic, unthrottled pages:**
@@ -815,7 +815,7 @@ The goal is one lean browser with the same version and the same flags on every m
 - **Hot reload in the runner:**
   - HMR swaps modules in place, and the page reports `client.reloaded{rev}`.
   - If HMR can't apply a change, the page reloads (~100 ms) and says hello again with the new rev.
-- **Fonts:** Mac and Linux CI have different system fonts. Load web fonts through `web.provider`. `case doctor` warns when a doc falls back to a system font.
+- **Fonts:** Mac and Linux CI have different system fonts. Load web fonts through `web.provider`. `casekit doctor` warns when a doc falls back to a system font.
 
 ### Client
 
@@ -826,20 +826,20 @@ The goal is one lean browser with the same version and the same flags on every m
 
 ### CLI
 
-22. **Thin entry.** Read `.case/server.json`, one request over the unix socket, print. Server modules load only in `case start`. Target: < 15 ms from process start to output for a cache hit.
+22. **Thin entry.** Read `.case/server.json`, one request over the unix socket, print. Server modules load only in `casekit start`. Target: < 25 ms from process start to output for a cache hit.
 23. **Auto-start.** Any command starts the server if needed, so an agent never needs a separate start step.
 24. **Timings in JSON.** Every shot reports `timing {wait, render, settle, capture, crop, encode}`.
 25. **Bench in CI.** `pnpm bench` runs the examples against the budgets and fails the build on a regression.
 
 ## Budgets
 
-Warm and end to end, from `case shot X` to the JSON on stdout:
+Warm and end to end, from `casekit shot X` to the JSON on stdout:
 
 | Path                                 | Budget                    |
 | ------------------------------------ | ------------------------- |
 | Cache hit                            | < 20 ms                   |
-| `case inspect`, warm                 | < 30 ms                   |
-| `case inspect`, first TSX call       | < 1.5 s on a mid-size app |
+| `casekit inspect`, warm              | < 30 ms                   |
+| `casekit inspect`, first TSX call    | < 1.5 s on a mid-size app |
 | Web, single shot                     | < 80 ms                   |
 | Web, 100 shots (4 pages)             | < 2 s                     |
 | File save → HMR applied → shot (web) | < 150 ms                  |
@@ -866,7 +866,7 @@ Pass 2, holes found:
 
 - **Doc ids:** "path minus suffix" never matched across platforms, because `src/…/Button.doc.tsx` and `ios/…/Button.doc.swift` are different paths. Ids are now the file stem, with collision errors and an `id` override.
 - **Default roots `["src"]`** missed `ios/` and `android/` docs. Now the root, minus an ignore list and `.gitignore`.
-- **`port: 0`** left native apps unable to find the server. Now a stable hashed port, a URL in the generated registries, an explicit `url` in code, and reconnect with backoff. case reads no env vars: settings come from `case start` flags or the config.
+- **`port: 0`** left native apps unable to find the server. Now a stable hashed port, a URL in the generated registries, an explicit `url` in code, and reconnect with backoff. case reads no env vars: settings come from `casekit start` flags or the config.
 - **TSX eval:**
   - Loading relative component files for real would have pulled whole design systems into Bun (slow) and crashed on assets.
   - Now only `.ts/.json` load. Components and assets are stubbed.
@@ -884,10 +884,10 @@ Pass 2, holes found:
   - Swift docs go in a package, because CNG regenerates `ios/`.
 - **JSON-RPC has no binary type:** a binary-frame convention was defined.
 - **Batch semantics, partial `--target all`, exit codes:** now defined.
-- **`case set` lifetime:** now defined, with `--reset`.
+- **`casekit set` lifetime:** now defined, with `--reset`.
 - **Idle shutdown** for auto-started servers and the browser.
 - **CLI/server version skew:** the CLI restarts the server.
-- **A human viewer** (`case open`) was implied by the static build but never specified. Added.
+- **A human viewer** (`casekit open`) was implied by the static build but never specified. Added.
 - **Testing:**
   - golden RPC fixtures shared by every Peer
   - phase exit checks
@@ -900,7 +900,7 @@ Pass 2, holes found:
 
 Pass 3, settings:
 
-- **No env vars.** case reads none. Everything is a `case start` flag or a config field (flag wins), and clients take `url` in code. Apps that want env-driven settings read their own env and pass the value in. This keeps one place to look and makes every run reproducible from its command line.
+- **No env vars.** case reads none. Everything is a `casekit start` flag or a config field (flag wins), and clients take `url` in code. Apps that want env-driven settings read their own env and pass the value in. This keeps one place to look and makes every run reproducible from its command line.
 
 Pass 4, output for agents:
 

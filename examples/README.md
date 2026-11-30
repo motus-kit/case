@@ -11,9 +11,9 @@ Small projects that use case the way any project would: their own package, their
 ```sh
 cd examples/app
 pnpm dev                     # the app itself
-pnpm case ls                 # what can be shot
-pnpm case shot TaskRow:due   # a PNG
-pnpm case open               # the viewer
+casekit ls                 # what can be shot
+casekit shot TaskRow:due   # a PNG
+casekit open               # the viewer
 ```
 
 A new example is a new folder with a `package.json` like the others. Run `pnpm install` from the root; the tests pick it up.

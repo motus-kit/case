@@ -106,7 +106,7 @@ export class App {
   async #changed(files: string[]): Promise<void> {
     await this.#scanned;
     const { root, path, config } = { ...this.config, config: this.config };
-    if (path && files.includes(path)) this.log.warn("warn", "config changed; run case stop to apply it");
+    if (path && files.includes(path)) this.log.warn("warn", "config changed; run casekit stop to apply it");
     const docs = new Set(files.flatMap((f) => this.docs.dependents(f)));
     for (const f of files) if (isDoc(config, f)) docs.add(f);
     const matters = files.filter((f) => docs.has(f) || this.web.uses(f) || this.docs.dependents(f).length);
@@ -226,7 +226,7 @@ export class App {
       const found = await this.#ref(refName(ref));
       this.broadcast("viewer", (p) => p.notify("show", { ref: found }));
       if (![...this.conns].some((c) => c.info?.role === "viewer"))
-        throw new RpcError(Code.noClient, "no viewer is open; run case open");
+        throw new RpcError(Code.noClient, "no viewer is open; run casekit open");
       this.log.info("show", refName(found));
     },
     "props.set": async ({ ref, props, reset }) => {

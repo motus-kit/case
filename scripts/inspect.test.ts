@@ -37,7 +37,7 @@ async function say(...args: string[]): Promise<string> {
     return Boolean(a.json);
   };
   const code = await main(args, { cwd: root, client, out, err: out, data });
-  return `$ case ${args.join(" ")}\n${lines.join("\n")}\nexit ${code}\n`;
+  return `$ casekit ${args.join(" ")}\n${lines.join("\n")}\nexit ${code}\n`;
 }
 
 test("inspect and ls --props on the example app", async () => {

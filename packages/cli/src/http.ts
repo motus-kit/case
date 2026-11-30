@@ -27,7 +27,7 @@ export async function postText(unix: string, body: object): Promise<string> {
         end = start + Number(length);
         if (size >= end) resolve(got.toString("utf8", start, end));
       },
-      close: () => reject(new Error("the server closed the connection; see case logs")),
+      close: () => reject(new Error("the server closed the connection; see casekit logs")),
       error: (_, e) => reject(e),
     },
   });

@@ -4,8 +4,8 @@ Every UI component, on every platform, renderable on demand from one tiny server
 
 ## Why
 
-- Agents change UI they can't see. case gives them eyes: `case shot Button --target all --json` returns PNG paths in under a second.
-- Teams ship the same component in React, React Native, SwiftUI and Compose. case shows all of them under one id (the file stem), side by side, and `case inspect` flags where their interfaces drift.
+- Agents change UI they can't see. case gives them eyes: `casekit shot Button --target all --json` returns PNG paths in under a second.
+- Teams ship the same component in React, React Native, SwiftUI and Compose. case shows all of them under one id (the file stem), side by side, and `casekit inspect` flags where their interfaces drift.
 - Storybook-style tools are web-first, heavy, and built around addons. case is a protocol plus a CLI, and nothing more.
 
 ## Principles

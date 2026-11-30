@@ -44,7 +44,7 @@ symlinkSync(join(ROOT, "examples/web/node_modules"), join(root, "node_modules"))
 
 const cli = (...args: string[]) => $`bun ${CLI} ${args}`.cwd(root).quiet();
 const found = findBrowser("pinned");
-if (!found) throw new Error("no pinned browser; run case doctor --install");
+if (!found) throw new Error("no pinned browser; run casekit doctor --install");
 
 // CLI and server, as a person meets them.
 add(

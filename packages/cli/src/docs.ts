@@ -50,7 +50,7 @@ export function parseProp(text: string): [string, Json] {
 
 export async function set(a: Args, io: Io): Promise<number> {
   const [name, ...pairs] = a._;
-  if (!a.reset && !pairs.length) throw new Usage("nothing to set; e.g. case set Button title=Hi");
+  if (!a.reset && !pairs.length) throw new Usage("nothing to set; e.g. casekit set Button title=Hi");
   const props = Object.fromEntries(pairs.map(parseProp));
   const result = await io.client.call("props.set", {
     ref: ref(name),
