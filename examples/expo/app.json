@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "case-expo",
+    "slug": "case-expo",
+    "scheme": "caseexpo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "dev.motuskit.caseexpo" },
+    "android": { "package": "dev.motuskit.caseexpo" },
+    "plugins": ["expo-router"]
+  }
+}

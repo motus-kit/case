@@ -3,6 +3,7 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "../packages/server/src/config";
+import { Docs } from "../packages/server/src/docs";
 import { findBrowser } from "../packages/server/src/install";
 import { Log } from "../packages/server/src/log";
 import { serve } from "../packages/server/src/server";
@@ -13,7 +14,9 @@ setDefaultTimeout(60_000);
 /** Docs that are meant to fail. */
 const BROKEN = ["Price:broken"];
 
-const names = readdirSync(EXAMPLES).filter((n) => existsSync(join(EXAMPLES, n, "package.json")));
+const has = (n: string, f: string) => existsSync(join(EXAMPLES, n, f));
+// One with its own workspace isn't installed here.
+const names = readdirSync(EXAMPLES).filter((n) => has(n, "package.json") && !has(n, "pnpm-workspace.yaml"));
 
 test("there are examples", () => expect(names).toContain("app"));
 
@@ -46,4 +49,16 @@ describe.each(names)("example %s", (name) => {
 test("the runnable app bundles", async () => {
   const r = await Bun.build({ entrypoints: [join(EXAMPLES, "app/index.html")] });
   expect(r.success).toBe(true);
+});
+
+// Shooting it needs a simulator; see docs/progress.md.
+test("the expo example's docs load without its dependencies", async () => {
+  const root = copy("expo");
+  const docs = new Docs(await loadConfig(root));
+  await docs.scan();
+  const all = docs.all();
+  expect(all.map((e) => e.id)).toEqual(["Button", "Pulse", "Stat"]);
+  expect(all.flatMap((e) => e.error ?? [])).toEqual([]);
+  expect(all.every((e) => e.platforms.join() === "react-native")).toBe(true);
+  docs.close();
 });

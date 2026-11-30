@@ -9,6 +9,7 @@ export const BUDGETS: Record<string, number> = {
   "packages/cli": 900,
   "packages/gen": 500,
   "clients/web": 1200,
+  "clients/react-native": 400,
 };
 
 export function countLines(text: string): number {

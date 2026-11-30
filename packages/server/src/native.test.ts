@@ -1,0 +1,179 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Code, type Json } from "@motus-kit/case";
+import { bmp } from "../../../scripts/bmp";
+import { project } from "../../../scripts/tmp";
+import { loadConfig } from "./config";
+import { Docs } from "./docs";
+import { Log } from "./log";
+import { Native } from "./native";
+import type { Client } from "./pool";
+import { writeRegistry } from "./registry";
+import { Shots } from "./shots";
+import { hash } from "./util";
+
+let root = "";
+let native: Native;
+let docs: Docs;
+let screens: string[] = [];
+let shades: Record<string, number> = {};
+const job = { ref: { id: "Button" }, name: "Button", maxEdge: 1000 };
+const sha = (s: string) => hash(s).slice(0, 12);
+const source = () => join(root, "Button.tsx");
+const shoot = async (fresh = true) => Promise.all(await native.shoot(job, "react-native", fresh));
+
+type Fake = { client: Client; renders: Json[] };
+function connect(id: string, device: string | undefined, ran: string, onRender = () => {}): Fake {
+  const renders: Json[] = [];
+  const client = {
+    async call(_: string, params: Json) {
+      renders.push(params);
+      onRender();
+      return { rev: "", rect: { x: 10, y: 10, width: 20, height: 10 }, scale: 1, settle: 1 };
+    },
+    notify() {},
+  } as unknown as Client;
+  const info = {
+    id,
+    target: "react-native",
+    rev: "",
+    role: "capture",
+    ...(device ? { device } : {}),
+  } as const;
+  native.hello(client, info, { "Button.tsx": sha(ran) });
+  return { client, renders };
+}
+
+beforeEach(async () => {
+  root = project({
+    "package.json": '{"dependencies":{"react-native":"1"}}',
+    "Button.tsx": "v1",
+    "Button.doc.tsx": `import { doc } from "@motus-kit/case"; import { Button } from "./Button"; export default doc(Button, { props: {} });`,
+  });
+  const config = await loadConfig(root);
+  docs = new Docs(config);
+  await docs.scan();
+  screens = [];
+  shades = {};
+  const devices = {
+    find: async () => undefined,
+    async screen(d: string) {
+      screens.push(d);
+      await Bun.sleep(30);
+      return bmp(Array(60).fill(Array(60).fill(shades[d] ?? 0)));
+    },
+  };
+  const log = new Log();
+  native = new Native({ root, docs, shots: new Shots(root, config.out), log, devices }, 150, 0);
+});
+afterEach(() => {
+  docs.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("no app is a skip", async () => {
+  expect(await shoot()).toEqual([
+    { ref: "Button", target: "react-native", status: "skip", reason: "no client" },
+  ]);
+});
+
+test("shot, then cached, then same", async () => {
+  const a = connect("rn-1", "D1", "v1");
+  const [first] = await shoot();
+  expect(first).toMatchObject({ status: "shot", size: [20, 10], client: "rn-1" });
+  expect(first?.path).toBe(".case/shots/react-native/Button/default.png");
+  expect((await shoot())[0]?.status).toBe("cached");
+  native.ran(a.client, { [join(root, "Lazy.tsx")]: sha("x") });
+  expect((await shoot())[0]?.status).toBe("cached");
+  writeFileSync(source(), "v2");
+  native.ran(a.client, { "Button.tsx": sha("v2") });
+  expect((await shoot())[0]?.status).toBe("same");
+});
+
+test("waits for the app to run the saved code", async () => {
+  const a = connect("rn-1", "D1", "v1");
+  writeFileSync(source(), "v2");
+  setTimeout(() => native.ran(a.client, { "Button.tsx": sha("v2") }), 60);
+  expect((await shoot())[0]?.status).toBe("shot");
+  expect(a.renders.length).toBe(1);
+});
+
+test("code that never arrives is not fresh, unless asked for", async () => {
+  connect("rn-1", "D1", "v1");
+  writeFileSync(source(), "v2 and more");
+  const [s] = await shoot();
+  expect(s?.error?.code).toBe(Code.notFresh);
+  expect(s?.error?.message).toMatch(/^not fresh: Button.tsx saved \d\.\ds ago, no reload from rn-1$/);
+  expect((await shoot(false))[0]?.status).toBe("shot");
+});
+
+test("a save while rendering renders again", async () => {
+  const a = connect("rn-1", "D1", "v1", () => {
+    if (a.renders.length > 1) return;
+    writeFileSync(source(), "v2 saved");
+    setTimeout(() => native.ran(a.client, { "Button.tsx": sha("v2 saved") }), 30);
+  });
+  expect((await shoot())[0]?.status).toBe("shot");
+  expect(a.renders.length).toBe(2);
+});
+
+test("two devices shoot at once, into their own folders", async () => {
+  shades = { "AAAAAAAA-1": 10, "BBBBBBBB-2": 200 };
+  connect("rn-1", "AAAAAAAA-1", "v1");
+  connect("rn-2", "BBBBBBBB-2", "v1");
+  const shots = await shoot();
+  expect(shots.map((s) => s.path)).toEqual([
+    ".case/shots/react-native-AAAAAAAA/Button/default.png",
+    ".case/shots/react-native-BBBBBBBB/Button/default.png",
+  ]);
+  expect(shots.map((s) => s.device)).toEqual(["AAAAAAAA-1", "BBBBBBBB-2"]);
+  expect(shots[0]?.sha).not.toBe(shots[1]?.sha);
+});
+
+test("one device shoots one ref at a time", async () => {
+  connect("rn-1", "D1", "v1");
+  let on = 0;
+  const devices = (native as unknown as { d: { devices: { screen(d: string): Promise<Uint8Array> } } }).d
+    .devices;
+  const real = devices.screen;
+  devices.screen = async (d) => {
+    expect(++on).toBe(1);
+    const data = await real(d);
+    on--;
+    return data;
+  };
+  const all = [1, 2, 3].map((n) => native.shoot({ ...job, name: `Button:${n}` }, "react-native", true));
+  const shots = await Promise.all((await Promise.all(all)).flat());
+  expect(shots.map((s) => s.status)).toEqual(["shot", "shot", "shot"]);
+});
+
+test("an app off any simulator says so", async () => {
+  connect("rn-1", undefined, "v1");
+  expect((await shoot())[0]?.error?.message).toBe("rn-1 is not on a simulator this Mac runs");
+});
+
+test("the app reloading in the middle is followed", async () => {
+  const a = connect("rn-1", "D1", "v1", () => {
+    if (a.renders.length > 1) return;
+    native.gone(a.client);
+    connect("rn-2", "D1", "v1");
+  });
+  const [s] = await shoot();
+  expect(s?.status).toBe("shot");
+});
+
+test("the registry lists docs and is rewritten only when the list changes", async () => {
+  const config = await loadConfig(root);
+  const file = join(root, ".case/registry.ts");
+  writeRegistry(config, docs, "http://x:1");
+  const text = readFileSync(file, "utf8");
+  expect(text).toContain('export const url = "http://x:1";');
+  expect(text).toContain('"Button": () => require("../Button.doc.tsx"),');
+  rmSync(file);
+  writeRegistry(config, docs, "http://x:1");
+  const { mtimeMs } = statSync(file);
+  await Bun.sleep(5);
+  writeRegistry(config, docs, "http://x:1");
+  expect(statSync(file).mtimeMs).toBe(mtimeMs);
+});
