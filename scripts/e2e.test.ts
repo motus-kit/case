@@ -79,6 +79,15 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     ]);
   });
 
+  test("maps a viewer's error to the user's line", async () => {
+    const js = run.app.web.manifest.docs.Throws?.js ?? "";
+    const line =
+      (await run.app.web.file(js)?.text())?.split("\n").findIndex((l) => l.includes("no luck")) ?? 0;
+    const stack = `Error: no luck\n    at Throws (${run.app.url}/${js}:${line + 1}:9)`;
+    const reply = await run.app.handlers["error.explain"]?.({ error: { message: "x", stack } }, ctx);
+    expect(reply?.stack).toMatch(/^Error: no luck\n {4}at Throws \(Throws\.doc\.tsx:2:\d+\)$/);
+  });
+
   test("a shot right after a save is never stale", async () => {
     for (let i = 0; i < 12; i++) {
       put(root, "Button.tsx", button(`rgb(${i * 20}, 0, 0)`));

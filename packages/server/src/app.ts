@@ -225,6 +225,7 @@ export class App {
       return this.#capture.run(q as Request, req, onShot);
     },
     "shots.list": () => this.shots.list(),
+    "error.explain": ({ error }) => this.#capture.explain(error),
     "logs.list": (q) => this.log.list(q),
     "client.hello": (q, { conn }) => {
       if (!conn?.peer) throw new RpcError(Code.invalidRequest, "client.hello needs a WebSocket");

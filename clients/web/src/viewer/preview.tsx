@@ -1,7 +1,7 @@
 // One doc in an iframe, so its styles and the viewer's never meet.
 import { useEffect, useRef, useState } from "react";
 import type { FromFrame, ToFrame } from "../frame";
-import { reportAction, useStore } from "./state";
+import { explain, reportAction, useStore } from "./state";
 
 type Done = Extract<FromFrame, { case: "done" }>;
 let calls = 0;
@@ -29,8 +29,11 @@ export function Preview(p: {
       if (!ref.current || e.source !== ref.current.contentWindow) return;
       const m = e.data;
       if (m.case === "ready") setReady((n) => n + 1);
-      else if (m.case === "done") setDone(m);
-      else if (m.case === "action") {
+      else if (m.case === "done") {
+        setDone(m);
+        // A later render may have replaced it while the server looked.
+        if (m.error) explain(m.error).then((error) => setDone((d) => (d === m ? { ...m, error } : d)));
+      } else if (m.case === "action") {
         reportAction(id, m.name, m.args);
         onAction.current?.({ key: ++calls, name: m.name, args: JSON.stringify(m.args) });
       }
@@ -64,7 +67,7 @@ export function Preview(p: {
       {done?.error && (
         <details open>
           <summary className="error">{done.error.message.split("\n")[0]}</summary>
-          <pre>{done.error.componentStack ?? done.error.stack}</pre>
+          <pre>{[done.error.stack, done.error.componentStack].filter(Boolean).join("\n")}</pre>
         </details>
       )}
     </div>
