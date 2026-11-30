@@ -77,12 +77,13 @@ export class Android {
       stderr: "pipe",
     });
     const [out, error] = await Promise.all([
-      Bun.readableStreamToBytes(p.stdout),
+      // Bun's own bytes() is no Uint8Array when the stream is long.
+      new Response(p.stdout).arrayBuffer(),
       Bun.readableStreamToText(p.stderr),
       p.exited,
     ]);
     if (p.exitCode) throw new RpcError(Code.capture, `adb: ${error.trim()}`);
-    return out;
+    return new Uint8Array(out);
   }
 
   close(): void {

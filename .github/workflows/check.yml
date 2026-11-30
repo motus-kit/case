@@ -29,6 +29,12 @@ jobs:
       - run: pnpm check --e2e
       - if: runner.os == 'macOS'
         run: pnpm test:swift
+      # Ubuntu's image has the Android SDK.
+      - if: runner.os == 'Linux'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - if: runner.os == 'Linux'
+        run: pnpm test:kotlin
       # One OS is enough to catch a regression, and the limits are loose.
       - if: runner.os == 'Linux'
         run: pnpm bench --ci
