@@ -1,5 +1,6 @@
 package com.motuskit.casekit
 
+import android.os.Build
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,13 @@ internal class Stage(val view: FrameLayout) {
       current = run
       run.settle()
     }
+
+  /** Older ones can't say when a frame is on the screen. */
+  val snapshots: Boolean
+    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+  suspend fun snapshot(q: CaseRPC.Snapshot): ByteArray =
+    withContext(AndroidUiDispatcher.Main) { view.snapshot(q) }
 
   fun clear() {
     current?.end()

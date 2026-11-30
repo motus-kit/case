@@ -7,6 +7,7 @@
       "!**/dist",
       "!**/.case",
       "!**/.android-sdk",
+      "!**/.build",
       "!**/.gradle",
       "!**/build",
       "!**/ios",

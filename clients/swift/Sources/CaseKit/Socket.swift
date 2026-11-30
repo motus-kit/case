@@ -36,10 +36,14 @@ final class Socket {
     await withCheckedContinuation { ended = $0 }
   }
 
-  func send(_ text: String) {
-    let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
-    let context = NWConnection.ContentContext(identifier: "text", metadata: [metadata])
-    connection.send(content: Data(text.utf8), contentContext: context, completion: .idempotent)
+  func send(_ text: String) { send(Data(text.utf8), .text) }
+
+  func send(_ data: Data) { send(data, .binary) }
+
+  private func send(_ data: Data, _ opcode: NWProtocolWebSocket.Opcode) {
+    let metadata = NWProtocolWebSocket.Metadata(opcode: opcode)
+    let context = NWConnection.ContentContext(identifier: "message", metadata: [metadata])
+    connection.send(content: data, contentContext: context, completion: .idempotent)
   }
 
   func close() {

@@ -11,7 +11,7 @@ import java.net.URI
 import java.util.concurrent.Executors
 import kotlin.random.Random
 
-/** A WebSocket client: text messages only, and only to a server we wrote. */
+/** A WebSocket client: it reads text only, and talks only to a server we wrote. */
 internal class WebSocket(url: String) : Closeable {
   private val uri = URI(url)
   private val socket = Socket()
@@ -79,6 +79,8 @@ internal class WebSocket(url: String) : Closeable {
 
   fun send(text: String) = frame(TEXT, text.toByteArray())
 
+  fun send(data: ByteArray) = frame(BINARY, data)
+
   /** Never on the caller's thread: Android forbids it on the main one. */
   private fun frame(kind: Int, data: ByteArray) {
     if (writer.isShutdown) return
@@ -114,6 +116,7 @@ internal class WebSocket(url: String) : Closeable {
   private companion object {
     const val CONTINUED = 0
     const val TEXT = 1
+    const val BINARY = 2
     const val CLOSE = 8
     const val PING = 9
     const val PONG = 10

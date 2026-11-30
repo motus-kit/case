@@ -45,6 +45,18 @@ final class PeerTests: XCTestCase {
     }
   }
 
+  func testBytes() async {
+    var frames: [Data] = []
+    var sent: [String] = []
+    let peer = Peer(send: { sent.append($0) }, bytes: { frames.append($0) })
+    peer.on(CaseRPC.Snapshot.self) { _ in Data([9, 8]) }
+    let rect = #"{"x":0,"y":0,"width":1,"height":1}"#
+    await peer.receive(
+      #"{"v":1,"id":258,"method":"snapshot","params":{"rect":\#(rect),"maxEdge":9}}"#)
+    XCTAssertEqual(frames, [Data([0, 0, 1, 2, 9, 8])])
+    XCTAssertTrue(sent.first?.contains(#""$bin":258"#) == true, sent.first ?? "")
+  }
+
   private func answer<C: CaseCall>(_ peer: Peer, _: C.Type) {
     peer.on(C.method) {
       let _: C = try $0.decode()

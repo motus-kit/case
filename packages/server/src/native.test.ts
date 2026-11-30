@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Code, type Json } from "@motus-kit/case";
+import { Code, type Json, RpcError } from "@motus-kit/case";
 import { bmp } from "../../../scripts/bmp";
 import { project } from "../../../scripts/tmp";
 import { loadConfig } from "./config";
@@ -22,13 +22,21 @@ let shades: Record<string, number> = {};
 const job = { ref: { id: "Button" }, name: "Button", maxEdge: 1000 };
 const sha = (s: string) => hash(s).slice(0, 12);
 const source = () => join(root, "Button.tsx");
-const shoot = async (fresh = true) => Promise.all(await native.shoot(job, "react-native", fresh));
+const shoot = async (fresh = true, capture?: "device" | "client") =>
+  Promise.all(await native.shoot({ ...job, ...(capture ? { capture } : {}) }, "react-native", fresh));
 
 type Fake = { client: Client; renders: Json[] };
+/** What an app answers to `snapshot`: bytes, or an error. */
+let snapshot: () => Uint8Array;
+let snapshots: Json[] = [];
 function connect(id: string, device: string | undefined, ran: string, onRender = () => {}): Fake {
   const renders: Json[] = [];
   const client = {
-    async call(_: string, params: Json) {
+    async call(method: string, params: Json) {
+      if (method === "snapshot") {
+        snapshots.push(params);
+        return snapshot();
+      }
       renders.push(params);
       onRender();
       return { rev: "", rect: { x: 10, y: 10, width: 20, height: 10 }, scale: 1, settle: 1 };
@@ -56,6 +64,10 @@ beforeEach(async () => {
   docs = new Docs(config);
   await docs.scan();
   screens = [];
+  snapshots = [];
+  snapshot = () => {
+    throw new RpcError(Code.unknownMethod, "unknown method snapshot");
+  };
   shades = {};
   const devices = {
     find: async () => undefined,
@@ -176,4 +188,34 @@ test("the registry lists docs and is rewritten only when the list changes", asyn
   await Bun.sleep(5);
   writeRegistry(config, docs, "http://x:1");
   expect(statSync(file).mtimeMs).toBe(mtimeMs);
+});
+
+test("the app takes its own picture, unless the device is asked for", async () => {
+  connect("ios-1", "D1", "v1");
+  snapshot = () => Uint8Array.of(1, 2, 3);
+  const [own] = await shoot();
+  expect(own?.status).toBe("shot");
+  expect([...readFileSync(join(root, own?.path ?? ""))]).toEqual([1, 2, 3]);
+  expect(snapshots).toEqual([{ rect: { x: 2, y: 2, width: 36, height: 26 }, maxEdge: 1000 }]);
+  expect(screens).toEqual([]);
+  expect((await shoot(true, "device"))[0]?.status).toBe("shot");
+  expect(screens).toEqual(["D1"]);
+  expect(snapshots.length).toBe(1);
+});
+
+test("an app that can't is shot from outside, unless it was asked to", async () => {
+  connect("rn-1", "D1", "v1");
+  expect((await shoot())[0]?.status).toBe("shot");
+  expect(screens).toEqual(["D1"]);
+  expect((await shoot(true, "client"))[0]?.error?.message).toBe("this app can't take its own picture");
+  expect(screens).toEqual(["D1"]);
+});
+
+test("a picture that failed is an error, not a picture of the device", async () => {
+  connect("ios-1", "D1", "v1");
+  snapshot = () => {
+    throw new RpcError(Code.capture, "rendered off the screen");
+  };
+  expect((await shoot())[0]?.error?.message).toBe("rendered off the screen");
+  expect(screens).toEqual([]);
 });
