@@ -35,14 +35,29 @@ export function findBrowser(setting: string): Found | undefined {
   return path ? { path, name: "system" } : undefined;
 }
 
+/** curl first: where IPv6 is broken, Bun's fetch tries each dead address in turn, 7-70 s before the first byte. */
+async function download(url: string): Promise<Uint8Array> {
+  const curl = Bun.which("curl");
+  if (!curl) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`browser download failed: HTTP ${res.status}`);
+    return res.bytes();
+  }
+  const p = Bun.spawn([curl, "-fsSL", "--retry", "2", url], { stdout: "pipe", stderr: "pipe" });
+  const [data, err] = await Promise.all([
+    new Response(p.stdout).arrayBuffer(),
+    new Response(p.stderr).text(),
+  ]);
+  if (await p.exited) throw new Error(`browser download failed: ${err.trim()}`);
+  return new Uint8Array(data);
+}
+
 /** Download, verify, unpack beside the final folder, then rename, so a killed install leaves nothing half done. */
 export async function install(): Promise<Found> {
   const key = platform();
   const dest = join(homedir(), ".cache/case/browsers", pin.version);
   const temp = `${dest}.${process.pid}`;
-  const res = await fetch(`${pin.url}/${pin.version}/${key}/chrome-headless-shell-${key}.zip`);
-  if (!res.ok) throw new Error(`browser download failed: HTTP ${res.status}`);
-  const zip = await res.bytes();
+  const zip = await download(`${pin.url}/${pin.version}/${key}/chrome-headless-shell-${key}.zip`);
   const sha = hash(zip);
   if (sha !== pin.sha256[key])
     throw new Error(`browser checksum mismatch: got ${sha}, pinned ${pin.sha256[key]}`);

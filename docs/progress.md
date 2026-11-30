@@ -61,10 +61,11 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 
 - Phase 9, native capture (`feat/phase-9`): apps take their own picture (`snapshot`: CaseKit, case-android on API 29+); `--capture device|client`; unset is the app, or the device where the app has no `snapshot`. Numbers and overlays in `docs/spikes/native-capture.md`: shots 67 ms (iOS) and 72 ms (Android) at p50, against 596 and 565 from the device; same pixels in 40 of 40 rounds. Not checked: the fallback on a running React Native app (unit tests only), a physical device.
 
+- Phase 10 fixes (`feat/phase-10-fixes`): the browser downloads through `curl` where there is one (Bun's `fetch` tries dead IPv6 addresses one after another: 3 of 7 fresh installs took 101-107 s), and `doctor` passes in native-only projects.
+
 ## Next
 
-1. Phase 10: release. Publishing (npm, Maven Central, tags) is the user's call: ask first.
-2. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. `doctor` exits 1 without React even in native-only projects.
+1. Phase 10: release. Stacked: `feat/phase-10-fixes`, `feat/phase-10-npm`, `feat/phase-10-maven`. Publishing is the user's call: ask first.
 
 ## Notes
 
