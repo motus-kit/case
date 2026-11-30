@@ -3,9 +3,10 @@ import { action, type Json } from "@motus-kit/case";
 import { Host, type Outcome, type Provider, type Target } from "./host";
 import { connect } from "./socket";
 
-export type ToFrame = { case: "render"; target: Target } | { case: "reload" };
+export type ToFrame = { case: "render"; target: Target; mode: "light" | "dark" } | { case: "reload" };
 export type FromFrame =
   | { case: "ready" }
+  | { case: "size"; rect: Outcome["rect"] }
   | ({ case: "done" } & Outcome)
   | { case: "action"; name: string; args: Json[] };
 
@@ -77,9 +78,16 @@ function embedded(host: Host): void {
   addEventListener("message", async (e: MessageEvent<ToFrame>) => {
     if (e.source !== parent) return;
     if (e.data.case === "reload") await host.reload();
-    else if (e.data.case === "render") target = e.data.target;
-    else return;
+    else if (e.data.case === "render") {
+      target = e.data.target;
+      // Matches the iframe's own scheme, or the browser paints it opaque.
+      const page = document.documentElement;
+      page.dataset.theme = e.data.mode;
+      page.style.colorScheme = e.data.mode;
+    } else return;
     await render();
   });
+  document.documentElement.dataset.view = "";
+  host.onResize((rect) => send({ case: "size", rect }));
   send({ case: "ready" });
 }

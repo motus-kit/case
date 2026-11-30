@@ -1,0 +1,160 @@
+/* Form controls, the props list, tables, and small screens. */
+.input,
+.button {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 13px;
+}
+.input:hover,
+.button:hover {
+  border-color: var(--muted);
+}
+.input[aria-invalid] {
+  border-color: var(--error);
+}
+.button {
+  padding: 0 12px;
+  font-weight: 500;
+}
+.button:disabled {
+  color: var(--muted);
+}
+.switch {
+  appearance: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin: 7px 0;
+  border-radius: 10px;
+  background: var(--line);
+  cursor: pointer;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+.switch:checked {
+  background: var(--fg);
+}
+.switch:checked::after {
+  left: 17px;
+}
+
+/* One ruled row per prop. */
+.fields {
+  border-bottom: 1px solid var(--line);
+}
+.fields header,
+.field {
+  min-height: 52px;
+  padding: 8px var(--pad);
+}
+.fields header {
+  justify-content: space-between;
+}
+.field {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+}
+.field span {
+  overflow-wrap: anywhere;
+}
+.field em {
+  margin-left: 8px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--muted);
+}
+.field .input {
+  width: 100%;
+  max-width: 420px;
+}
+.field code {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 16px var(--pad);
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  text-align: left;
+}
+th {
+  font-weight: 500;
+}
+td img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --pad: 16px;
+  }
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top {
+    padding: 0 16px;
+  }
+  .menu {
+    display: block;
+    padding: 12px 0;
+    order: 1;
+  }
+  .seg button {
+    padding: 12px 0;
+  }
+  nav {
+    display: none;
+    position: fixed;
+    inset: 52px 0 0;
+    z-index: 2;
+    height: auto;
+    background: var(--bg);
+  }
+  main {
+    border: 0;
+  }
+  nav a {
+    min-height: 44px;
+  }
+  [data-menu] nav {
+    display: block;
+  }
+  .head {
+    padding-top: 32px;
+    padding-bottom: 24px;
+  }
+  .input,
+  .button {
+    height: 40px;
+    font-size: 16px;
+  }
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding-bottom: 14px;
+  }
+}

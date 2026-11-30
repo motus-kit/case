@@ -19,6 +19,7 @@ html,body{margin:0;background:transparent}
 body{padding:16px}
 #case{display:inline-block;max-width:100%;vertical-align:top}
 #case[data-width]{display:block}
+html[data-view] body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
 html[data-still] *,html[data-still] *::before,html[data-still] *::after{
   animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;
   transition-duration:0s!important;transition-delay:0s!important;caret-color:transparent!important;scroll-behavior:auto!important}`;
@@ -93,6 +94,10 @@ export class Host {
       await new Promise(() => {});
     }
     return now.rev;
+  }
+
+  onResize(f: (rect: Outcome["rect"]) => void): void {
+    new ResizeObserver(() => f(bounds(this.#box))).observe(this.#box);
   }
 
   async rev(): Promise<string> {

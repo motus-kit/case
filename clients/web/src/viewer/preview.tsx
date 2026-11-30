@@ -1,6 +1,7 @@
 // One doc in an iframe, so its styles and the viewer's never meet.
 import { useEffect, useRef, useState } from "react";
 import type { FromFrame, ToFrame } from "../frame";
+import { useShown } from "./mode";
 import { explain, reportAction, useStore } from "./state";
 
 type Done = Extract<FromFrame, { case: "done" }>;
@@ -19,21 +20,28 @@ export function Preview(p: {
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(0);
   const [done, setDone] = useState<Done>();
+  const [height, setHeight] = useState(240);
+  const mode = useShown();
   const onAction = useRef(p.onAction);
   onAction.current = p.onAction;
   const overrides = docs?.find((d) => d.id === id)?.overrides?.[variant];
   const rev = manifest?.docs[id]?.rev;
 
   useEffect(() => {
+    // Something that fills the frame (an overlay) has no size of its own, so the frame keeps its height.
+    const fit = (r: Done["rect"]) =>
+      setHeight((h) => (r.y + r.height === h ? h : Math.max(48, Math.ceil(r.y + r.height + 16))));
     const on = (e: MessageEvent<FromFrame>) => {
       if (!ref.current || e.source !== ref.current.contentWindow) return;
       const m = e.data;
       if (m.case === "ready") setReady((n) => n + 1);
       else if (m.case === "done") {
         setDone(m);
+        fit(m.rect);
         // A later render may have replaced it while the server looked.
         if (m.error) explain(m.error).then((error) => setDone((d) => (d === m ? { ...m, error } : d)));
-      } else if (m.case === "action") {
+      } else if (m.case === "size") fit(m.rect);
+      else if (m.case === "action") {
         reportAction(id, m.name, m.args);
         onAction.current?.({ key: ++calls, name: m.name, args: JSON.stringify(m.args) });
       }
@@ -51,10 +59,10 @@ export function Preview(p: {
   useEffect(() => {
     if (!ready) return;
     const props = overrides ? { props: overrides } : {};
-    send(ref.current, { case: "render", target: { id, variant, ...props, ...(width ? { width } : {}) } });
-  }, [ready, id, variant, width, overrides]);
+    const target = { id, variant, ...props, ...(width ? { width } : {}) };
+    send(ref.current, { case: "render", target, mode });
+  }, [ready, id, variant, width, overrides, mode]);
 
-  const height = Math.max(48, Math.ceil((done?.rect.y ?? 0) + (done?.rect.height ?? 0) + 16));
   return (
     <div className="preview">
       <iframe
@@ -62,11 +70,13 @@ export function Preview(p: {
         src="./frame.html"
         loading="lazy"
         title={`${id} ${variant}`}
-        style={{ width: width ?? "100%", height, border: "1px solid #ccc" }}
+        data-wait={done ? undefined : ""}
+        data-sized={width ? "" : undefined}
+        style={{ width: width ?? "100%", height, colorScheme: mode }}
       />
       {done?.error && (
-        <details open>
-          <summary className="error">{done.error.message.split("\n")[0]}</summary>
+        <details className="failed">
+          <summary>{done.error.message.split("\n")[0]}</summary>
           <pre>{[done.error.stack, done.error.componentStack].filter(Boolean).join("\n")}</pre>
         </details>
       )}

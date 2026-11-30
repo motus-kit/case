@@ -1,7 +1,7 @@
 export type ButtonProps = {
   title: string;
   disabled?: boolean;
-  tone?: "normal" | "danger";
+  tone?: "normal" | "quiet" | "danger";
   onPress?: () => void;
 };
 

@@ -72,9 +72,10 @@ function applied(ref: { id: string; variant?: string | undefined }, props: Props
   put({ docs: (state.docs ?? []).map((d) => (d.id === ref.id ? change(d) : d)) });
 }
 
-export const shoot = (refs: string[]): void => {
-  if (peer) guard(peer.call("shot.capture", refs.length ? { refs } : { refs, all: true }, 120_000));
-};
+export async function shoot(refs: string[]): Promise<void> {
+  const done = peer?.call("shot.capture", refs.length ? { refs } : { refs, all: true }, 120_000);
+  await done?.catch((e: Error) => put({ error: e.message }));
+}
 
 /** With source positions, where a server can map them. */
 export const explain = async (error: Thrown): Promise<Thrown> =>
