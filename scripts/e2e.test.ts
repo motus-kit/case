@@ -69,6 +69,32 @@ test.skipIf(process.env.REQUIRE_BROWSER !== "1")("the pinned browser is installe
   expect(findBrowser("pinned")).toBeDefined();
 });
 
+test.skipIf(!findBrowser("pinned"))("a page older than its manifest loads again", async () => {
+  const root = make();
+  const [before, after] = [join(root, "before"), join(root, "after")];
+  await staticBuild(root, before);
+  put(root, "case.provider.tsx", `${provider} console.log("new");`);
+  await staticBuild(root, after);
+  let pages = 0;
+  const server = Bun.serve({
+    port: 0,
+    async fetch(req) {
+      const path = new URL(req.url).pathname;
+      if (path === "/frame.html") return new Response(Bun.file(join(pages++ ? after : before, path)));
+      const now = Bun.file(join(after, path));
+      return new Response((await now.exists()) ? now : Bun.file(join(before, path)));
+    },
+  });
+  const browser = new Browser(findBrowser("pinned") as Found, project());
+  await browser.open(`${server.url}frame.html`);
+  const end = Date.now() + 5000;
+  while (pages < 2 && Date.now() < end) await Bun.sleep(20);
+  await Bun.sleep(300);
+  await browser.close();
+  await server.stop(true);
+  expect(pages).toBe(2);
+});
+
 test.skipIf(!findBrowser("pinned"))("a closed browser leaves other files open", async () => {
   // In a function, so the browser can be collected.
   const visit = async () => {
