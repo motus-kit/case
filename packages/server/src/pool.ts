@@ -48,7 +48,13 @@ export class Pool {
     browser.onEvent = (method, session) => {
       if (method === "Inspector.targetCrashed" && session) this.#crashed(session);
     };
-    await Promise.all(Array.from({ length: this.config.pages }, () => this.#open(browser)));
+    try {
+      await Promise.all(Array.from({ length: this.config.pages }, () => this.#open(browser)));
+    } catch (e) {
+      // Half a pool would leave later shots waiting for pages that never come.
+      if (this.#browser === browser) await this.close("failed to start");
+      throw e;
+    }
     this.state = found.name;
     this.log.info("browser", `${found.name} pages ${this.config.pages} ${Date.now() - started}ms`);
   }
@@ -160,7 +166,16 @@ export class Pool {
     this.#pages.get(name)?.page?.client.close("page crashed");
     this.#drop(name);
     const b = this.#browser;
-    if (b) this.#open(b).catch((e: Error) => this.log.error("browser", e.message));
+    if (b) this.#open(b).catch((e: Error) => this.#failed(b, e));
+  }
+
+  /** The replacement never came up. With no pages left, nobody would serve the queue. */
+  #failed(b: Browser, e: Error): void {
+    this.log.error("browser", e.message);
+    if (this.#browser !== b || [...this.#pages.values()].some((s) => s.page)) return;
+    const waiting = this.#waiting.splice(0);
+    for (const w of waiting) w.reject(e);
+    this.close("no pages").catch(() => {});
   }
 
   #drop(name: string): void {

@@ -1,0 +1,98 @@
+import { expect, test } from "bun:test";
+import { Code } from "@motus-kit/case";
+import { expectGolden } from "../../../scripts/golden";
+import { parseArgs, Usage } from "./args";
+import type { Client } from "./client";
+import { parseProp } from "./docs";
+import { type ShotData, shotLines, summary } from "./format";
+import { HELP } from "./help";
+import { type Io, main } from "./main";
+import { exitCode } from "./shot";
+
+const base = { target: "web" as const, rev: "1" };
+const ok: ShotData = { ...base, ref: "Button", status: "shot", path: "a.png", size: [61, 37], ms: 40 };
+const bad: ShotData = {
+  ...base,
+  ref: "Price:broken",
+  status: "error",
+  error: { code: Code.renderThrew, message: "RangeError: no\nmore", at: "src/Price.tsx:3:14" },
+};
+const skip: ShotData = { ...base, target: "ios", ref: "Button", status: "skip", reason: "no client" };
+
+function fake(shots: ShotData[] = []) {
+  const lines: string[] = [];
+  const calls: unknown[] = [];
+  const client = {
+    root: "/x",
+    call: (method: string, params: unknown, note?: (p: unknown) => void) => {
+      calls.push([method, params]);
+      for (const shot of shots) note?.({ shot, req: "r1" });
+      return Promise.resolve({ req: "r1", ms: 12, shots });
+    },
+  } as unknown as Client;
+  const out = (l: string) => void lines.push(l);
+  const data: Io["data"] = (v, a) => {
+    if (a.json) out(JSON.stringify(v));
+    return Boolean(a.json);
+  };
+  return { io: { cwd: "/x", client, out, err: out, data }, lines, calls };
+}
+
+test("flags: values, equals, negation, repeats, end", () => {
+  const spec = { all: "bool", target: "string", width: "number", fresh: "bool" } as const;
+  expect(
+    parseArgs(["A", "--target=web", "--target", "ios", "--no-fresh", "--width", "4", "--", "--x"], spec),
+  ).toEqual({ _: ["A", "--x"], target: "web,ios", fresh: false, width: 4 });
+  expect(() => parseArgs(["--width", "x"], spec)).toThrow(Usage);
+  expect(() => parseArgs(["--target"], spec)).toThrow("needs a value");
+});
+
+test("props: data when it parses, else a string", () => {
+  expect(["a=4", "a=true", 'a="4"', "a=Hi there", "a=x=y", "a="].map((s) => parseProp(s)[1])).toEqual([
+    4,
+    true,
+    "4",
+    "Hi there",
+    "x=y",
+    "",
+  ]);
+  expect(() => parseProp("title")).toThrow("key=value");
+});
+
+test("exit codes", () => {
+  const stale = { ...bad, error: { code: Code.notFresh, message: "x" } };
+  expect([[], [ok], [ok, skip], [skip], [ok, bad], [bad, stale]].map(exitCode)).toEqual([0, 0, 0, 3, 4, 5]);
+});
+
+test("shot output: one ref, a batch, fields, json", async () => {
+  const seen: string[] = [];
+  for (const [args, shots] of [
+    ["shot Button", [ok]],
+    ["shot Button", [{ ...ok, status: "cached" }]],
+    ["shot --all", [ok, { ...ok, status: "cached" }, bad, skip]],
+    ["shot --all --verbose", [{ ...ok, status: "same" }]],
+    ["shot Button --fields path,size", [ok]],
+    ["shot Button --json", [ok]],
+  ] as [string, ShotData[]][]) {
+    const f = fake(shots);
+    const code = await main(args.split(" "), f.io);
+    seen.push(`$ case ${args}`, ...f.lines, `exit ${code}`);
+  }
+  expectGolden(import.meta.dir, "shot", `${seen.join("\n")}\n`);
+});
+
+test("usage errors exit 2 with a hint, and reach no server", async () => {
+  const seen: string[] = [];
+  for (const args of ["shot Button --taget web", "nope", "toString", "shot", "set Button", "set Button x"]) {
+    const f = fake();
+    seen.push(`$ case ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+    expect(f.calls).toEqual([]);
+  }
+  expectGolden(import.meta.dir, "usage", `${seen.join("\n")}\n`);
+});
+
+test("help stays short", () => {
+  expect(HELP.split("\n").length).toBeLessThanOrEqual(30);
+  expect(summary([ok, bad], 1234, "r9")).toBe("summary 1 shot 1 error 1.2s r9");
+  expect(shotLines(skip, "r1")).toEqual(["skip ios Button no client"]);
+});

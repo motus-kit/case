@@ -22,15 +22,23 @@ function plain(v: unknown): Json {
   }
 }
 
-export function boot(provider?: Provider): void {
+let booted = false;
+// A provider that throws as it loads never calls boot. Start anyway, so every render can say why.
+window.addEventListener("error", (e) => {
+  if (!booted) boot(undefined, e.error as Error);
+});
+
+export function boot(provider?: Provider, failed?: Error): void {
+  booted = true;
   const page = new URLSearchParams(location.search).get("capture");
-  if (page) capture(new Host(provider, true), page);
-  else embedded(new Host(provider, false));
+  if (page) capture(new Host(provider, true, failed), page);
+  else embedded(new Host(provider, false, failed));
 }
 
 function capture(host: Host, device: string): void {
   let current = "";
   let ready: Promise<unknown> = Promise.resolve();
+  let reloaded: (rev: string) => void = () => {};
   connect(
     "capture",
     {
@@ -41,12 +49,13 @@ function capture(host: Host, device: string): void {
         return { ...(await host.render(target, true)), scale: devicePixelRatio, rev: await host.rev() };
       },
       reload: () => {
-        ready = host.reload();
+        ready = host.reload().then(reloaded);
       },
     },
     {
       rev: () => host.rev(),
       open(peer) {
+        reloaded = (rev) => peer.notify("client.reloaded", { rev });
         action.report = (name, args) =>
           peer.notify("client.action", { ref: { id: current }, name, args: args.map(plain) });
         const log = (level: "error" | "warn", msg: string) => peer.notify("client.log", { level, msg });

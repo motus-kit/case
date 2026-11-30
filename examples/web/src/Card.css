@@ -1,0 +1,18 @@
+.card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+}
+.card h3 {
+  margin: 0 0 8px;
+}
+.card .row {
+  display: flex;
+  gap: 8px;
+  justify-content: end;
+}
+@media (max-width: 400px) {
+  .card .row {
+    flex-direction: column;
+  }
+}

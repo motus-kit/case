@@ -1,0 +1,27 @@
+:root {
+  --ink: #1c2430;
+  --line: #d5dae1;
+  --accent: #1f6f5c;
+  font:
+    15px / 1.4 system-ui,
+    sans-serif;
+}
+body {
+  color: var(--ink);
+}
+button {
+  font: inherit;
+}
+.button {
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 14px;
+  background: var(--accent);
+  color: #fff;
+}
+.button[disabled] {
+  opacity: 0.4;
+}
+.button.danger {
+  background: #b3261e;
+}

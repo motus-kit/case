@@ -63,6 +63,7 @@ export class Host {
   constructor(
     private readonly provider: Provider | undefined,
     still: boolean,
+    private readonly failed?: Error,
   ) {
     const style = document.createElement("style");
     style.textContent = STYLE;
@@ -126,6 +127,7 @@ export class Host {
   async render(target: Target, fresh: boolean): Promise<Outcome> {
     this.#error = undefined;
     try {
+      if (this.failed) throw this.failed;
       const doc = await this.#load(target.id);
       const width = target.width ?? doc.canvas?.width;
       this.#box.style.width = width ? `${width}px` : "";
