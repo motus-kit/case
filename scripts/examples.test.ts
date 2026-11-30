@@ -20,6 +20,17 @@ const names = readdirSync(EXAMPLES).filter((n) => has(n, "package.json") && !has
 
 test("there are examples", () => expect(names).toContain("app"));
 
+// Building the app takes Xcode; reading its docs doesn't.
+test("example swiftui reads", async () => {
+  const docs = new Docs(await loadConfig(join(EXAMPLES, "swiftui")));
+  await docs.scan();
+  expect(docs.list().map((d) => [d.id, d.platforms, d.error])).toEqual([
+    ["PillButton", ["ios"], undefined],
+    ["Profile", ["ios"], undefined],
+  ]);
+  docs.close();
+});
+
 describe.each(names)("example %s", (name) => {
   test("builds", async () => {
     const root = copy(name);

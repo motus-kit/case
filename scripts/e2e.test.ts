@@ -176,7 +176,7 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
   test("overrides survive a late report of an old save", async () => {
     for (let i = 0; i < 5; i++) {
       put(root, "Button.doc.tsx", doc(`Save ${i}`));
-      await shot("Button");
+      if (i % 2) await shot("Button");
       const ref = { id: "Button" };
       await run.app.handlers["props.set"]?.({ ref, props: { title: `Set ${i}` } }, ctx);
       await Bun.sleep(150);

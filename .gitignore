@@ -3,3 +3,6 @@ dist
 .case
 *.log
 .claude/worktrees
+.build/
+.swiftpm/
+xcuserdata/
