@@ -63,3 +63,6 @@ export const CodeIcon = icon(<path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />);
 export const Pencil = icon(
   <path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4" />,
 );
+export const Refresh = icon(
+  <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5m5 4a9 9 0 0 1-15 6.7L3 16m5 0H3v5" />,
+);

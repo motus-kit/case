@@ -72,8 +72,10 @@ function applied(ref: { id: string; variant?: string | undefined }, props: Props
   put({ docs: (state.docs ?? []).map((d) => (d.id === ref.id ? change(d) : d)) });
 }
 
-export async function shoot(refs: string[]): Promise<void> {
-  const done = peer?.call("shot.capture", refs.length ? { refs } : { refs, all: true }, 120_000);
+/** No refs means every doc; no targets means every platform the docs name. */
+export async function shoot(refs: string[], targets?: string[]): Promise<void> {
+  const q = { refs, ...(refs.length ? {} : { all: true }), ...(targets ? { targets } : {}) };
+  const done = peer?.call("shot.capture", q, 120_000);
   await done?.catch((e: Error) => put({ error: e.message }));
 }
 
