@@ -6,6 +6,7 @@ import { env as fixed } from "./env";
 import { type Failure, lintFile, lintPackageJson } from "./lint/rules";
 import { parseBiome, parseTests, parseTypes } from "./parse";
 import { checkSizes } from "./size";
+import { testFiles } from "./tests";
 
 const args = new Set(process.argv.slice(2));
 const env = { ...fixed, ...(args.has("--e2e") ? { REQUIRE_BROWSER: "1" } : {}) };
@@ -55,7 +56,7 @@ const results = await Promise.all([
   checkSizes(),
   run("biome", [`${bin}/biome`, ...biome, ...(changed ? list : ["."])], parseBiome),
   run("types", [`${bin}/tsgo`, "--noEmit", "--pretty", "false", "-p", "tsconfig.json"], parseTypes),
-  run("test", ["bun", "test", "--randomize"], parseTests),
+  run("test", ["bun", "test", "--randomize", ...testFiles()], parseTests),
 ]);
 const key = (f: Failure) => `${f.file}\0${String(f.line).padStart(6, "0")}\0${f.rule}\0${f.message}`;
 const failures = [...own, ...results.flat()].sort((a, b) => (key(a) < key(b) ? -1 : 1));

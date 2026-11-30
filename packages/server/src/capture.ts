@@ -15,25 +15,26 @@ import { displayPath } from "./bundle";
 import { type Docs, type Ref, refName } from "./docs";
 import { mapStack, userFrame } from "./frames";
 import type { Log } from "./log";
+import type { Native } from "./native";
 import type { Page, Pool } from "./pool";
 import type { ShotData, Shots } from "./shots";
 import { hash } from "./util";
 import type { Web } from "./web";
 
-type TargetName = Infer<typeof Target>;
+export type TargetName = Infer<typeof Target>;
 type Method = (typeof contract.server)["shot.capture"];
-type Deps = { root: string; docs: Docs; web: Web; pool: Pool; shots: Shots; log: Log };
-type Job = { ref: Ref; name: string; width?: number; maxEdge: number };
+type Deps = { root: string; docs: Docs; web: Web; pool: Pool; native: Native; shots: Shots; log: Log };
+export type Job = { ref: Ref; name: string; width?: number; maxEdge: number };
 type Rendered = Result<ClientMethods["render"]>;
 
 const ALL: TargetName[] = ["web", "react-native", "ios", "android"];
 const MAX_EDGE = 1568;
 const SCALE = 2;
-const PAD = 8;
-const RENDER_MS = 5000;
+export const PAD = 8;
+export const RENDER_MS = 5000;
 
-function targetsOf(names: string[] | undefined): TargetName[] {
-  if (!names?.length) return ["web"];
+function targetsOf(names: string[] | undefined): TargetName[] | undefined {
+  if (!names?.length) return undefined;
   if (names.includes("all")) return ALL;
   const bad = names.find((n) => !ALL.includes(n as TargetName));
   if (bad) throw new RpcError(Code.invalidParams, `unknown target "${bad}": ${ALL.join(" ")} all`);
@@ -46,26 +47,33 @@ export class Capture {
   async run(q: Params<Method>, req: string, onShot: (s: ShotData) => void): Promise<Result<Method>> {
     const start = performance.now();
     const refs = q.all ? this.d.docs.everyRef() : q.refs.flatMap((r) => this.d.docs.resolve(r));
-    const targets = targetsOf(q.targets);
+    const asked = targetsOf(q.targets);
     const done = (s: ShotData): ShotData => {
       this.#log(s, req);
       onShot(s);
       return s;
     };
     const jobs = refs.flatMap((ref) =>
-      targets
-        .filter((t) => q.targets?.length || this.#platforms(ref).includes(t))
-        .map(async (target) => {
-          const name = refName(ref);
-          const job = { ref, name, maxEdge: q.maxEdge ?? MAX_EDGE, ...(q.width ? { width: q.width } : {}) };
-          if (target !== "web") return done({ ref: name, target, status: "skip", reason: "no client" });
-          if (!this.#platforms(ref).includes("web"))
-            return done({ ref: name, target, status: "skip", reason: "no web doc" });
-          return done(await this.#web(job, q.fresh !== false));
-        }),
+      this.#targets(ref, asked).map(async (target) => {
+        const name = refName(ref);
+        const job = { ref, name, maxEdge: q.maxEdge ?? MAX_EDGE, ...(q.width ? { width: q.width } : {}) };
+        if (!this.#platforms(ref).includes(target))
+          return [done({ ref: name, target, status: "skip", reason: `no ${target} doc` })];
+        const fresh = q.fresh !== false;
+        if (target === "web") return [done(await this.#web(job, fresh))];
+        const native = await this.d.native.shoot(job, target, fresh);
+        return Promise.all(native.map(async (s) => done(await s)));
+      }),
     );
-    const shots = await Promise.all(jobs);
+    const shots = (await Promise.all(jobs)).flat();
     return { req, ms: Math.round(performance.now() - start), shots };
+  }
+
+  /** Unasked, the first a doc has. */
+  #targets(ref: Ref, asked: TargetName[] | undefined): TargetName[] {
+    const has = ALL.filter((t) => this.#platforms(ref).includes(t));
+    if (!asked) return has.slice(0, 1);
+    return asked === ALL ? has : asked;
   }
 
   #platforms(ref: Ref): string[] {
@@ -226,4 +234,4 @@ export class Capture {
   }
 }
 
-const strip = ({ key: _, timing: _t, ...s }: ShotData & { key: string }): ShotData => s;
+export const strip = ({ key: _, timing: _t, ...s }: ShotData & { key: string }): ShotData => s;

@@ -8,6 +8,10 @@ export type ShotData = Infer<typeof Shot>;
 type Entry = ShotData & { key: string };
 const list = contract.server["shots.list"].result;
 
+/** Where a target's shots go. Two devices of one target must not share files. */
+export const folder = (s: { target: string; device?: string }): string =>
+  s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target;
+
 export class Shots {
   #entries = new Map<string, Entry>();
   #file: string;
@@ -20,14 +24,14 @@ export class Shots {
     this.#file = join(out, "shots/index.json");
     try {
       const data = JSON.parse(readFileSync(this.#file, "utf8")) as Entry[];
-      for (const e of data) this.#entries.set(`${e.target} ${e.ref}`, e);
+      for (const e of data) this.#entries.set(`${folder(e)} ${e.ref}`, e);
     } catch {
       // No index yet, or one we can't read: start over.
     }
   }
 
-  get(target: string, ref: string): Entry | undefined {
-    const e = this.#entries.get(`${target} ${ref}`);
+  get(folder: string, ref: string): Entry | undefined {
+    const e = this.#entries.get(`${folder} ${ref}`);
     return e?.path && existsSync(join(this.root, e.path)) ? e : undefined;
   }
 
@@ -38,15 +42,15 @@ export class Shots {
     return list.check(shots, "") ? [] : shots;
   }
 
-  file(target: string, ref: string): string {
+  file(folder: string, ref: string): string {
     const [id = "", variant = "default"] = ref.split(":");
     const safe = (s: string) => s.replace(/[^\w.-]+|^\.+/g, "_");
-    const dir = join(this.out, "shots", target);
+    const dir = join(this.out, "shots", folder);
     const plain = join(dir, safe(id), safe(variant));
     // "a b" and "a_b" make the same name, and macOS ignores case: the later one gets a suffix.
     const path = relative(this.root, `${plain}.png`).toLowerCase();
-    const taken = [...this.#entries.values()].some(
-      (e) => `${e.target} ${e.ref}` !== `${target} ${ref}` && e.path?.toLowerCase() === path,
+    const taken = [...this.#entries].some(
+      ([key, e]) => key !== `${folder} ${ref}` && e.path?.toLowerCase() === path,
     );
     return taken ? `${plain}-${hash(ref).slice(0, 8)}.png` : `${plain}.png`;
   }
@@ -56,7 +60,7 @@ export class Shots {
       mkdirSync(dirname(png.file), { recursive: true });
       writeFileSync(png.file, png.data);
     }
-    this.#entries.set(`${shot.target} ${shot.ref}`, { ...shot, key });
+    this.#entries.set(`${folder(shot)} ${shot.ref}`, { ...shot, key });
     this.#timer ??= setTimeout(() => this.flush(), 50);
   }
 

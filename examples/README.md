@@ -7,6 +7,7 @@ Small projects that use case the way any project would: their own package, their
 | `app`   | A runnable app. Docs for its parts and for the whole page, CSS that follows the system, a slot       |
 | `web`   | A component set. Provider, context, theme, variants, actions, a portal, a doc that throws on purpose |
 | `plain` | No config at all                                                                                     |
+| `expo`  | Expo Router in a dev build, for `--target react-native`. Has its own lockfile: install it on its own |
 
 ```sh
 cd examples/app

@@ -6,6 +6,8 @@ export const LogLevel = t.enum("error", "warn", "info", "debug");
 export const DocRef = t.object({ id: t.string, variant: t.opt(t.string) });
 export const Rect = t.object({ x: t.number, y: t.number, width: t.number, height: t.number });
 export const Props = t.record(t.json);
+/** Source files a client has run, and a hash of the text it ran. */
+export const Files = t.record(t.string);
 
 export const ErrorInfo = t.object({
   code: t.int,
@@ -110,6 +112,8 @@ export const Shot = t.object({
   target: Target,
   status: t.enum("shot", "same", "cached", "skip", "error"),
   client: t.opt(t.string),
+  /** Set when more than one device shot this target. */
+  device: t.opt(t.string),
   path: t.opt(t.string),
   size: t.opt(t.array(t.int)),
   sha: t.opt(t.string),
@@ -203,12 +207,13 @@ export const contract = {
         device: t.opt(t.string),
         rev: t.string,
         protocol: t.int,
+        files: t.opt(Files),
       },
       t.object({ id: t.string, rev: t.string, overrides: t.record(Props) }),
     ),
     "client.action": note({ ref: DocRef, name: t.string, args: t.array(t.json) }),
     "client.log": note({ level: LogLevel, msg: t.string }),
-    "client.reloaded": note({ rev: t.string }),
+    "client.reloaded": note({ rev: t.string, files: t.opt(Files) }),
   },
   /** Called by the server on a connected client. */
   client: {

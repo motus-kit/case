@@ -1,7 +1,16 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!**/node_modules", "!**/dist", "!**/.case", "!**/*.golden", "!**/SKILL.md"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/.case",
+      "!**/ios",
+      "!**/android",
+      "!**/*.golden",
+      "!**/SKILL.md"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },
   "linter": {
