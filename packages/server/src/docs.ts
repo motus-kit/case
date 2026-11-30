@@ -156,3 +156,10 @@ export class Docs {
     this.#eval.close();
   }
 }
+
+/** For the log. */
+export function propDiff(old: DocEntry, now: DocEntry): string {
+  const [a, b]: Record<string, Json>[] = [old.data?.props ?? {}, now.data?.props ?? {}];
+  const names = Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a?.[k]) !== JSON.stringify(b?.[k]));
+  return names.length ? ` props ${names.join(" ")}` : "";
+}

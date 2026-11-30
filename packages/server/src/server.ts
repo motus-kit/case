@@ -10,7 +10,7 @@ import type { Log } from "./log";
 import { hash } from "./util";
 import { page } from "./web";
 
-type Data = { conn?: Conn };
+type Data = { conn?: Conn; port?: number | undefined };
 type Message = { id?: number; method?: string; params?: unknown };
 export type Running = { app: App; port: number; socket: string; stop(): Promise<void> };
 
@@ -104,7 +104,8 @@ export async function serve(config: Config, log: Log): Promise<Running> {
   };
   const route = async (req: Request, server: Server<Data>): Promise<Response | undefined> => {
     const { pathname } = new URL(req.url);
-    if (pathname === "/rpc" && server.upgrade(req, { data: {} })) return undefined;
+    if (pathname === "/rpc" && server.upgrade(req, { data: { port: server.requestIP(req)?.port } }))
+      return undefined;
     if (pathname === "/rpc" && req.method === "POST") return rpc(app, req, touch);
     if (req.method !== "GET") return new Response("not found", { status: 404 });
     try {
@@ -118,7 +119,7 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     perMessageDeflate: false,
     maxPayloadLength: 64 * 1024 * 1024,
     open(ws: ServerWebSocket<Data>) {
-      ws.data.conn = app.connect((d) => ws.send(d as string));
+      ws.data.conn = app.connect((d) => ws.send(d as string), ws.data.port);
       touch();
     },
     message(ws: ServerWebSocket<Data>, data: string | Buffer) {
