@@ -47,11 +47,13 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - CI: Linux on every push, macOS on pull requests and `main` only (user's decision). Status target is 25 ms (user's decision).
 - Soak after the stale page fix: 30 of 30 full suite runs clean.
 - PR #1 to `main` is open. Review pass over the whole diff: dead code and repeated types removed (`capture.ts` takes its types from the contract), one `workerPath`, `scripts/page.ts` shared by the bench, README pictures and viewer tests. Two small bugs fixed: a malformed URL answers 400, `logs --since` refuses a time it can't read. The wire contract is unchanged; `hello.overrides`, `Status.stale`, `docs.show client`, `snapshot` and `t.bin` have no user yet and stay for phases 5 to 8.
+- Second review, critical bugs fixed with tests: two refs could share one PNG (names that differ only by case or by odd characters); a reused pid after a crash or reboot blocked every command and `start`; a `package.json` caught mid-edit broke the whole scan. A page older than its provider's CSS now reloads (no test of its own). `running` now also connects to the socket (about 1 ms per command).
+- Phase 5: the user reviewed and signed off (2026-11-30: merge PR #1, start the remaining phases). No wire change, so no version bump. The agent dry run was not done.
 
 ## Next
 
-1. **Stopped at phase 5**, the user's review gate. No native work before sign-off.
-2. User reviews PR #1; merging is theirs.
+1. Phase 6, React Native, on a branch from `main`. Boot own simulators; the ones already booted belong to other work.
+2. Phase 8 needs an Android SDK and an arm64 JDK; neither is on this machine (user's decision).
 3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. Releases per OS wait for that.
 
 ## Notes

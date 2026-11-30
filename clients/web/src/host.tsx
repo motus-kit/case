@@ -87,7 +87,9 @@ export class Host {
     const r = await fetch("./manifest.json", { cache: "no-store" });
     const m = (await r.json()) as ManifestData;
     // A build finished between this page and its manifest: its code is older than the rev it would report.
-    if (m.main && !document.querySelector(`script[src="./${m.main}"]`)) return restart();
+    const has = (q: string) => document.querySelector(q);
+    if (m.main && !has(`script[src="./${m.main}"]`)) return restart();
+    if (m.css && !has(`link[href="./${m.css}"]`)) return restart();
     return m;
   }
 

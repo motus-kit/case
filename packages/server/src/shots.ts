@@ -1,7 +1,8 @@
 // The last shot per target and ref, on disk.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
+import { hash } from "./util";
 
 export type ShotData = Infer<typeof Shot>;
 type Entry = ShotData & { key: string };
@@ -39,8 +40,15 @@ export class Shots {
 
   file(target: string, ref: string): string {
     const [id = "", variant = "default"] = ref.split(":");
-    const safe = (s: string) => s.replace(/[^\w.-]+/g, "_");
-    return join(this.out, "shots", target, safe(id), `${safe(variant)}.png`);
+    const safe = (s: string) => s.replace(/[^\w.-]+|^\.+/g, "_");
+    const dir = join(this.out, "shots", target);
+    const plain = join(dir, safe(id), safe(variant));
+    // "a b" and "a_b" make the same name, and macOS ignores case: the later one gets a suffix.
+    const path = relative(this.root, `${plain}.png`).toLowerCase();
+    const taken = [...this.#entries.values()].some(
+      (e) => `${e.target} ${e.ref}` !== `${target} ${ref}` && e.path?.toLowerCase() === path,
+    );
+    return taken ? `${plain}-${hash(ref).slice(0, 8)}.png` : `${plain}.png`;
   }
 
   save(shot: ShotData, key: string, png?: { file: string; data: Uint8Array }): void {

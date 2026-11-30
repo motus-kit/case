@@ -34,7 +34,13 @@ export function platformsOf(file: string, root: string): Platform[] {
   for (let dir = dirname(file); dir.length >= root.length; dir = dirname(dir)) {
     const path = join(dir, "package.json");
     if (!existsSync(path)) continue;
-    const pkg = JSON.parse(readFileSync(path, "utf8")) as Record<string, Record<string, string>>;
+    let pkg: Record<string, Record<string, string>>;
+    try {
+      pkg = JSON.parse(readFileSync(path, "utf8")) ?? {};
+    } catch {
+      // Caught mid-edit; the next scan reads it again.
+      return ["web"];
+    }
     const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
     const out: Platform[] = [];
     if ("react-dom" in deps) out.push("web");

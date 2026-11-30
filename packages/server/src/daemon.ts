@@ -1,10 +1,19 @@
 // One server per project: server.json says where it is, server.lock stops two from starting at once.
-import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "@motus-kit/case";
 import { type Flags, loadConfig } from "./config";
 import { type Level, Log } from "./log";
-import { serve } from "./server";
+import { serve, socketPath } from "./server";
 
 export type StartOptions = {
   cwd: string;
@@ -16,16 +25,24 @@ export type StartOptions = {
   print?: (line: string) => void;
 };
 
-const alive = (pid: number): boolean => {
+/** Long enough for any server to start listening. */
+const STARTING = 15_000;
+
+/** After a crash or a reboot the pid can be another program's, so an old lock also needs an open socket. */
+async function held(file: string, socket: string): Promise<boolean> {
   try {
+    const pid = Number(readFileSync(file, "utf8"));
+    if (!pid) return false;
     process.kill(pid, 0);
+    if (Date.now() - statSync(file).mtimeMs < STARTING) return true;
+    (await Bun.connect({ unix: socket, socket: { data() {} } })).end();
     return true;
   } catch {
     return false;
   }
-};
+}
 
-function lock(file: string): boolean {
+async function lock(file: string, socket: string): Promise<boolean> {
   for (let i = 0; i < 2; i++) {
     try {
       const fd = openSync(file, "wx");
@@ -33,13 +50,7 @@ function lock(file: string): boolean {
       closeSync(fd);
       return true;
     } catch {
-      let pid = 0;
-      try {
-        pid = Number(readFileSync(file, "utf8"));
-      } catch {
-        continue;
-      }
-      if (pid && alive(pid)) return false;
+      if (await held(file, socket)) return false;
       rmSync(file, { force: true });
     }
   }
@@ -52,7 +63,7 @@ export async function start(o: StartOptions): Promise<boolean> {
   const dir = join(config.root, ".case");
   mkdirSync(dir, { recursive: true });
   const [lockFile, info] = [join(dir, "server.lock"), join(dir, "server.json")];
-  if (!lock(lockFile)) return false;
+  if (!(await lock(lockFile, socketPath(config.root)))) return false;
   const log = new Log({
     file: join(dir, "server.log"),
     ...(o.level ? { level: o.level } : {}),

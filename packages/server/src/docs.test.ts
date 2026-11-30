@@ -129,3 +129,10 @@ test("overrides merge, reset, and end when the doc changes", async () => {
   await d.refresh(`${root}/A.doc.tsx`);
   expect(d.overrides(a)).toBeUndefined();
 });
+
+test("a package.json caught mid-edit doesn't break the scan", async () => {
+  const { root, d } = await docs({ "A.doc.tsx": `${head}export default doc(() => null)` });
+  put(root, "package.json", "{");
+  await d.scan();
+  expect(d.list().map((e) => [e.id, e.platforms])).toEqual([["A", ["web"]]]);
+});
