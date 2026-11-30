@@ -10,10 +10,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { LogBox, PixelRatio, View } from "react-native";
+import { PixelRatio, View } from "react-native";
 import { connect } from "./connect";
 import { explain } from "./errors";
 import { images } from "./images";
+import { quiet } from "./quiet";
 import { ran } from "./ran";
 import { Still } from "./Still";
 
@@ -71,6 +72,8 @@ const registry = () => require("@motus-kit/case/registry") as typeof import("@mo
 /** The screen case shoots. Put it on a route of its own, inside the providers your components need. */
 export function CaseHost({ url, background = "#fff" }: { url?: string; background?: string }) {
   const [shown, setShown] = useState<Shown>();
+  // Before anything below can warn.
+  useState(quiet);
   const box = useRef<ComponentRef<typeof View>>(null);
   const failure = useRef<Failure>(undefined);
   const address = url ?? registry().url;
@@ -79,7 +82,6 @@ export function CaseHost({ url, background = "#fff" }: { url?: string; backgroun
 
   useEffect(() => {
     if (!address) return;
-    LogBox.ignoreAllLogs();
     let mounts = 0;
     let current = "";
 

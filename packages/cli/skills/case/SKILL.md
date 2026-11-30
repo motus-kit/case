@@ -43,6 +43,8 @@ One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (noth
 PNGs are at `.case/shots/<target>/<id>/<variant>.png`.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render error, 5 not fresh (shoot again).
 
+React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
+
 `set` values last until `--reset` and change later shots, so reset when done.
 
 ## Writing a doc
