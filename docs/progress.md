@@ -29,12 +29,13 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 1: spikes (`docs/spikes/`, tried on macOS arm64 only), `core` (`t`, contract, `Peer`, doc API, `fixtures/rpc`), config loader (`packages/server/src/config.ts`, in the server because browsers import core).
 - Phase 2, part 1: doc bundling/eval (`bundle`, `evaluate`, `eval.worker`), discovery, `docs.ts` (ids, refs, overrides), `log.ts`.
 - Phase 2: web build (`web.ts`), server, daemon, watch, CLI (all commands), `fixtures`/goldens.
-- Phase 3: web frame and host, browser pool, capture, shot cache, `case build`, unstyled viewer (`clients/web/src/viewer`), `examples/web` and `examples/plain`. Viewer checked by hand in a browser on both the live server and the static build: index, component, variant, props edit, actions, shoot, compare, shots, status, reload on save, server stop and return, unknown doc. `scripts/e2e.test.ts` runs the path in the pinned browser; it is skipped where that isn't installed (`case doctor --install`), so CI does not run it.
+- Phase 3: web frame and host, browser pool, capture, shot cache, `case build`, unstyled viewer (`clients/web/src/viewer`), `examples/web` and `examples/plain`. Viewer checked by hand in a browser on both the live server and the static build: index, component, variant, props edit, actions, shoot, compare, shots, reload on save, server stop and return, unknown doc. `scripts/e2e.test.ts` runs the path in the pinned browser; it is skipped where that isn't installed (`case doctor --install`), but `pnpm check --e2e` fails without it. CI installs the browser and runs that on macOS and Linux (green, run 46328286181).
+- Viewer has no status or log page, and the server no longer pushes log lines to viewers (user's decision; the CLI has both).
 
 ## Next
 
-1. **Waiting on the user:** pick one of the three viewer styles (or tweak) in the Artifact "Case Viewer Styles", https://claude.ai/artifact/4JKNWqdeUsQRm4X3Wxm9Hz. Do not style the viewer before that.
-2. After the pick: style the viewer (budget `clients/web` 1200 lines), then phase 4. Phase 5 is the user's review gate.
+1. **Waiting on the user:** pick one of three viewer styles (or tweak) in the Artifact "Case Viewer Prototype", https://claude.ai/artifact/LXYTBgWf66z7dnsMFwEexv: Grid, Page, Stage, all screens, light/dark/system. References: Kumo, Base UI, Radix. The earlier "Case Viewer Styles" was rejected as too basic. Do not style the viewer before the pick.
+2. After the pick: style the viewer (budget `clients/web` 1200 lines) with light/dark/system, pass the mode to the preview frames, generate the code block from props, and give `examples/web` components like the prototype's, then phase 4. Phase 5 is the user's review gate.
 
 ## Notes
 
@@ -42,9 +43,10 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - tsconfig `include` needs `**/*` globs (`packages/*/src` alone matched no files with tsgo).
 - The Stride repo's worktree guard blocks compound shell commands touching this repo from that session. Use plain commands or `git -C`.
 - Open decision: native capture default (phase 9, by measurement). Recommendation: client-side snapshot, `simctl`/`adb` fallback.
-- Doc eval, warm: ~1 ms typical. A doc importing a 500-file barrel takes ~10-12 ms, over the 5 ms phase 2 target. Not fixed.
+- Doc eval, warm: ~1 ms typical. A 500-file barrel of `export { X } from` lines takes ~3.8 ms (target 5, on a busy machine). Still over: `export *` ~11 ms, 500 folders with index.ts 17-39 ms, 500 real `.ts` files ~10 ms (9 ms is plain `Bun.build`).
+- A doc that uses `instanceof` on a stubbed import loops forever. A stub can't be a superclass or be called with `new`.
 - No persisted doc index: eval is cheap enough to rescan at start.
-- Measured on macOS arm64 only (Linux unverified): status with auto-start 142-145 ms (target 150), status on a running server ~50 ms wall (target 15, **not met**, mostly bun startup), warm shot 40-50 ms server / 90-105 ms wall, save to shot ~100 ms, 100 changed shots 1.9 s (target 2 s, narrow).
+- Timings measured on macOS arm64 only (tests pass on Linux in CI): status with auto-start 142-145 ms (target 150), status on a running server ~50 ms wall (target 15, **not met**, mostly bun startup), warm shot 40-50 ms server / 90-105 ms wall, save to shot ~100 ms, 100 changed shots 1.9 s (target 2 s, narrow).
 - Bun's resolver can answer "not found" when `Bun.resolveSync` runs while a build reads the same folders, then keep that answer. `web.ts` resolves React and case before building.
 - Public files count toward every web doc's rev (path and mtime), so changing one reshoots all docs.
 - Build source maps name files relative to the server's cwd.

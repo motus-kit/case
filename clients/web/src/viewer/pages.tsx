@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Preview } from "./preview";
-import { docHref, refreshShots, refreshStatus, shoot, shotSrc, useStore } from "./state";
+import { docHref, refreshShots, shoot, shotSrc, useStore } from "./state";
 
 const TARGETS = ["web", "react-native", "ios", "android"] as const;
 
@@ -98,54 +98,10 @@ export function Shots() {
           {s.path && <img src={shotSrc(s)} alt={s.ref} width={(s.size?.[0] ?? 0) / 2} loading="lazy" />}
           <figcaption>
             <a href={docHref(...(s.ref.split(":") as [string, string?]))}>{s.ref}</a> {s.target}{" "}
-            {s.size?.join("x")} {s.ms}ms rev {s.rev} {s.error?.message.split("\n")[0]}
+            {s.size?.join("x")} {s.error?.message.split("\n")[0]}
           </figcaption>
         </figure>
       ))}
-    </main>
-  );
-}
-
-export function Status() {
-  const { status, logs } = useStore();
-  const [level, setLevel] = useState("");
-  useEffect(() => {
-    const load = () => void refreshStatus().catch(() => {});
-    load();
-    const timer = setInterval(load, 2000);
-    return () => clearInterval(timer);
-  }, []);
-  const lines = logs.filter((l) => !level || l.level === level);
-  return (
-    <main>
-      <h1>Status</h1>
-      {status && (
-        <p>
-          case {status.version} · {status.root} · {status.docs} docs · rev {status.rev} · browser{" "}
-          {status.browser} · queue {status.queue}
-        </p>
-      )}
-      <h2>Clients</h2>
-      <ul>
-        {status?.clients.map((c) => (
-          <li key={c.id}>
-            {c.id} {c.target} {c.device ?? c.role} rev {c.rev}
-          </li>
-        ))}
-      </ul>
-      <h2>Log</h2>
-      <select value={level} onChange={(e) => setLevel(e.target.value)}>
-        <option value="">all</option>
-        {["error", "warn", "info"].map((x) => (
-          <option key={x}>{x}</option>
-        ))}
-      </select>
-      <pre>
-        {lines
-          .map((l) => `${l.time.slice(11, 19)} ${l.level} ${l.verb} ${l.text}`)
-          .reverse()
-          .join("\n")}
-      </pre>
     </main>
   );
 }

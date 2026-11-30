@@ -58,7 +58,6 @@ export class App {
     this.shots = new Shots(config.root, config.out);
     const { docs, web, pool, shots } = this;
     this.#capture = new Capture({ root: config.root, docs, web, pool, shots, log });
-    log.onLine = (line) => this.broadcast("viewer", (p) => p.notify("log", { line }));
   }
 
   /** Called once the sockets listen. */

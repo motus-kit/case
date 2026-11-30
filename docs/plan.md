@@ -410,7 +410,8 @@ Button  web · react-native · ios
 
 - **web** (`@motus-kit/case-web`):
   - **Capture mode:** headless pages show just the component, with no UI chrome.
-  - **Viewer mode** (`case open`): a minimal human UI with the doc list, a variant grid and a props JSON editor that calls `props.set`. It's the same bundle with a different route.
+  - **Viewer mode** (`case open`): a minimal human UI with the doc list, a variant grid and a props JSON editor that calls `props.set`. It's the same bundle with a different route. No status, stats or log pages: those belong to the CLI.
+  - **Theme:** every case client's own UI has light, dark and system modes (system by default), remembered per client. The preview follows the same mode.
   - **Static build** (`case build`): the viewer, prebuilt with every doc and variant and no server. Props editing is local.
   - **Later:** alias `react-native` → `react-native-web`, when installed, so RN docs appear on web.
 - **React Native** (`@motus-kit/case-react-native`):

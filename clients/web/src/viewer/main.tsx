@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Component } from "./component";
-import { Compare, Index, Shots, Status } from "./pages";
+import { Compare, Index, Shots } from "./pages";
 import { docHref, startStore, useStore } from "./state";
 
 const read = () => location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
@@ -23,7 +23,6 @@ function Page({ route }: { route: string[] }) {
   if (name === "c" && id) return <Component key={`${id}:${variant}`} id={id} variant={variant} />;
   if (name === "compare") return <Compare id={id} />;
   if (name === "shots") return <Shots />;
-  if (name === "status") return <Status />;
   return <p role="alert">No such page.</p>;
 }
 
@@ -34,11 +33,7 @@ function App() {
     <>
       <nav>
         <a href="#/">case</a> <a href="#/compare">Compare</a>{" "}
-        {!manifest?.static && (
-          <>
-            <a href="#/shots">Shots</a> <a href="#/status">Status</a>
-          </>
-        )}
+        {!manifest?.static && <a href="#/shots">Shots</a>}
         <ul>
           {[...new Set(docs?.map((d) => d.id))].map((id) => (
             <li key={id}>

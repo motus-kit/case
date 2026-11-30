@@ -1,23 +1,20 @@
 // Everything the viewer knows: from the server over RPC, or from files in a static build.
-import type { DocInfo, Infer, Json, LogLine, Manifest, Shot, Status } from "@motus-kit/case";
+import type { DocInfo, Infer, Json, Manifest, Shot } from "@motus-kit/case";
 import { useSyncExternalStore } from "react";
 import { connect, type Remote } from "../socket";
 
 export type Info = Infer<typeof DocInfo>;
 export type ShotData = Infer<typeof Shot>;
-export type Line = Infer<typeof LogLine>;
 export type Props = Record<string, Json>;
 export type State = {
   docs?: Info[];
   manifest?: Infer<typeof Manifest>;
   shots: ShotData[];
-  logs: Line[];
-  status?: Infer<typeof Status>;
   online: boolean;
   error?: string;
 };
 
-let state: State = { shots: [], logs: [], online: false };
+let state: State = { shots: [], online: false };
 let peer: Remote | undefined;
 const subs = new Set<() => void>();
 
@@ -49,10 +46,6 @@ async function reload(): Promise<string> {
   const manifest = await file<NonNullable<State["manifest"]>>("./manifest.json");
   put({ manifest });
   return manifest.rev;
-}
-
-export async function refreshStatus(): Promise<void> {
-  if (peer) put({ status: await peer.call("server.status", {}) });
 }
 
 export async function refreshShots(): Promise<void> {
@@ -108,7 +101,6 @@ export async function startStore(): Promise<void> {
       "docs.changed": () => guard(docs()),
       "props.changed": ({ ref, props }) => applied(ref, props),
       "shot.done": () => guard(refreshShots()),
-      log: ({ line }) => put({ logs: [...state.logs, line].slice(-500) }),
     },
     {
       rev: reload,
@@ -117,8 +109,7 @@ export async function startStore(): Promise<void> {
         const { error: _, ...rest } = state;
         state = rest as State;
         put({ online: true });
-        guard(Promise.all([docs(), refreshShots(), refreshStatus()]));
-        guard(p.call("logs.list", { limit: 200 }).then((logs) => put({ logs })));
+        guard(Promise.all([docs(), refreshShots()]));
       },
       close: () => put({ online: false }),
     },
