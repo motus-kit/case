@@ -2,6 +2,7 @@
 import { Code, RpcError } from "@motus-kit/case";
 import { type Args, parseArgs, type Spec, Usage } from "./args";
 import { Client, findRoot } from "./client";
+import { status } from "./status";
 
 export type Io = {
   cwd: string;
@@ -28,7 +29,7 @@ const COMMANDS: Record<string, Command> = {
   skill: { flags: {}, args: 9, load: async () => (await import("./skill")).skill },
   start: { flags: start, args: 0, load: server("start") },
   stop: { flags: {}, args: 0, load: server("stop") },
-  status: { flags: {}, args: 0, load: server("status") },
+  status: { flags: {}, args: 0, load: async () => status },
   config: { flags: {}, args: 0, load: server("config") },
   ls: { flags: { props: "bool", target: "string", grep: "string" }, args: 0, load: docs("ls") },
   show: { flags: {}, args: 1, load: docs("show") },
@@ -89,15 +90,22 @@ export async function main(argv: string[], io: Io): Promise<number> {
 }
 
 if (import.meta.main) {
+  // Not process.stdout: it costs 6 ms to load.
+  const [stdout, stderr] = [Bun.stdout.writer(), Bun.stderr.writer()];
+  const print = (to: Bun.FileSink, line: string) => {
+    to.write(`${line}\n`);
+    to.flush();
+  };
   const io: Io = {
     cwd: process.cwd(),
-    client: new Client(findRoot(process.cwd())),
-    out: (l) => process.stdout.write(`${l}\n`),
-    err: (l) => process.stderr.write(`${l}\n`),
+    client: new Client(await findRoot(process.cwd())),
+    out: (l) => print(stdout, l),
+    err: (l) => print(stderr, l),
     data: (v, a) => {
-      if (a.json) process.stdout.write(`${JSON.stringify(v)}\n`);
+      if (a.json) print(stdout, JSON.stringify(v));
       return Boolean(a.json);
     },
   };
   process.exitCode = await main(process.argv.slice(2), io);
+  await Promise.all([stdout.end(), stderr.end()]);
 }

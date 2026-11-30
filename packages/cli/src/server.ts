@@ -11,7 +11,7 @@ const url = (port: number) => `http://127.0.0.1:${port}`;
 const PASS = ["port", "out", "pages", "idle-server", "idle-browser", "browser", "log-level", "config"];
 
 export async function start(a: Args, io: Io): Promise<number> {
-  const on = running(io.client.root);
+  const on = await running(io.client.root);
   if (on) {
     const up = span(Date.now() - on.started);
     if (!io.data(on, a)) io.out(`running ${url(on.port)} pid ${on.pid} up ${up}`);
@@ -46,25 +46,16 @@ export async function start(a: Args, io: Io): Promise<number> {
       ...(a.prewarm === false ? { prewarm: false } : {}),
     },
   });
-  const other = ran ? undefined : readState(io.client.root);
+  const other = ran ? undefined : await readState(io.client.root);
   if (other) io.out(`running ${url(other.port)} pid ${other.pid}`);
   return 0;
 }
 
 export async function stop(a: Args, io: Io): Promise<number> {
-  const s = running(io.client.root);
+  const s = await running(io.client.root);
   if (s) await stopServer(s);
   const up = s ? ` pid ${s.pid} up ${span(Date.now() - s.started)}` : "";
   if (!io.data({ stopped: Boolean(s) }, a)) io.out(`stopped${up}`);
-  return 0;
-}
-
-export async function status(a: Args, io: Io): Promise<number> {
-  const s = await io.client.call("server.status", {});
-  if (io.data(s, a)) return 0;
-  io.out(`case ${s.version} ${s.url} up ${span(s.uptime)} docs ${s.docs} rev ${s.rev}`);
-  io.out(`browser ${s.browser} queue ${s.queue}`);
-  for (const c of s.clients) io.out(`client ${c.id} ${c.target} ${c.device ?? c.role} rev ${c.rev}`);
   return 0;
 }
 
