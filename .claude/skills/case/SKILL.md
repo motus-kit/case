@@ -40,7 +40,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs are at `.case/shots/<target>/<id>/<variant>.png`.
+PNGs sit next to each doc: `__screenshots__/<id>/<target>/<variant>.png`.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render error, 5 not fresh (shoot again).
 
 React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
@@ -69,6 +69,6 @@ export default doc(Button, {
 - Each variant overrides `props`. Cover the states that look different.
 - `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop.
 - `canvas: { width: 420 }` sets the width of the render.
-- Global styles and context providers go in `case.provider.tsx` (`casekit init --provider`).
+- Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).
 - Use fixed data: no clocks, random values or network.
 <!-- case:end -->

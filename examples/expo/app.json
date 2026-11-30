@@ -5,6 +5,7 @@
     "scheme": "caseexpo",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": { "bundleIdentifier": "dev.motuskit.caseexpo" },
     "android": { "package": "dev.motuskit.caseexpo" },

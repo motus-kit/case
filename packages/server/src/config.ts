@@ -11,7 +11,9 @@ export type Config = {
   ignore: string[];
   out: string;
   port: number | "auto";
+  /** The file whose default export wraps docs, or the config itself (`inline`) when it holds the provider. */
   provider?: string;
+  inline?: boolean;
   idle: { server: number; browser: number };
   pages: number;
   browser: string;
@@ -24,7 +26,17 @@ export type Flags = Partial<
   }
 >;
 
-export const IGNORE = ["node_modules", ".git", "build", "dist", "Pods", "DerivedData", ".gradle", ".case"];
+export const IGNORE = [
+  "node_modules",
+  ".git",
+  "build",
+  "dist",
+  "Pods",
+  "DerivedData",
+  ".gradle",
+  ".case",
+  "__screenshots__",
+];
 const NAMES = ["case.config.tsx", "case.config.ts"];
 
 /** Walk up from `cwd` to the nearest config. */
@@ -65,7 +77,8 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     ignore: user.docs?.ignore ?? IGNORE,
     out: resolve(root, flags.out ?? user.out ?? ".case"),
     port: flags.port ?? user.port ?? "auto",
-    ...(provider ? { provider: resolve(root, provider) } : {}),
+    ...(typeof provider === "string" ? { provider: resolve(root, provider) } : {}),
+    ...(typeof provider === "function" && path ? { provider: path, inline: true } : {}),
     idle: {
       server: duration(flags.idleServer ?? user.idle?.server ?? "30m"),
       browser: duration(flags.idleBrowser ?? user.idle?.browser ?? "5m"),

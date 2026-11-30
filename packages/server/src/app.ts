@@ -53,7 +53,7 @@ export class App {
     this.docs = new Docs(config);
     this.web = new Web(config);
     this.pool = new Pool(config, log);
-    this.shots = new Shots(config.root, config.out);
+    this.shots = new Shots(config.root, config.out, (id, target) => this.docs.dirOf(id, target));
     this.inspect = new Inspect(config, this.docs, this.shots);
     const { docs, web, pool, shots } = this;
     this.native = new Native({ root: config.root, docs, shots, log, devices });

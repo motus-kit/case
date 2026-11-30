@@ -51,6 +51,17 @@ test("a full config, with flags on top", async () => {
   });
 });
 
+test("a provider written in the config: packages and styles it imports are stubbed here", async () => {
+  const root = project({
+    "case.config.tsx": `import { Theme } from "./theme";
+      import "./app.css";
+      export default { web: { provider: ({ children }) => <Theme value="dark">{children}</Theme> } };`,
+    "theme.ts": `import { createContext } from "react"; export const Theme = createContext("light").Provider;`,
+  });
+  const c = await loadConfig(root);
+  expect(c).toMatchObject({ provider: join(root, "case.config.tsx"), inline: true });
+});
+
 test("no config: cwd is the root. Bad input says what is wrong", async () => {
   const root = project();
   expect((await loadConfig(root)).root).toBe(root);

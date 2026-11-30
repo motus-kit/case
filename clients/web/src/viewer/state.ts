@@ -125,4 +125,4 @@ export async function startStore(): Promise<void> {
 export const docHref = (id: string, variant?: string): string =>
   `#/c/${encodeURIComponent(id)}${variant ? `/${encodeURIComponent(variant)}` : ""}`;
 export const shotSrc = (s: ShotData): string =>
-  `/shots/${(s.path ?? "").split("/shots/").at(-1)}?${s.sha ?? ""}`;
+  `/shots/${(s.path ?? "").split("/").map(encodeURIComponent).join("/")}?${s.sha ?? ""}`;

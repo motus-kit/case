@@ -1,6 +1,7 @@
 // The JSX a person would write for these props.
 import type { Json } from "@motus-kit/case";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Check, Copy } from "./icons";
 import type { Props } from "./state";
 
 type Attr = { name: string; value?: string };
@@ -26,8 +27,29 @@ export function attrsOf(props: Props, slots: string[] = []): Attr[] {
   ];
 }
 
-export function Code(p: { id: string; props: Props; slots?: string[] | undefined }) {
+/** `steady` keeps the tallest height it has had, so a reflow to more or fewer lines never moves the page. */
+export function Code(p: { id: string; props: Props; slots?: string[] | undefined; steady?: boolean }) {
   const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const tallest = useRef({ height: 0, width: 0 });
+  const { steady } = p;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!steady || !el) return;
+    // Only for the same width: a narrower box, like the first layout, wraps more and must not stick.
+    const fit = () => {
+      const t = tallest.current;
+      el.style.minHeight = "";
+      if (el.offsetWidth !== t.width) Object.assign(t, { height: 0, width: el.offsetWidth });
+      t.height = Math.max(t.height, el.offsetHeight);
+      el.style.minHeight = `${t.height}px`;
+    };
+    fit();
+    const o = new ResizeObserver(fit);
+    o.observe(el);
+    if (el.firstElementChild) o.observe(el.firstElementChild);
+    return () => o.disconnect();
+  });
   const name = p.id.split("/").at(-1) ?? p.id;
   const attrs = attrsOf(p.props, p.slots);
   const inner = p.props.children ?? (p.slots?.includes("children") ? "…" : undefined);
@@ -50,7 +72,7 @@ export function Code(p: { id: string; props: Props; slots?: string[] | undefined
     setTimeout(() => setCopied(false), 1200);
   };
   return (
-    <div className="code">
+    <div className="code" ref={box}>
       <pre>
         <code>
           {`<${name}`}
@@ -59,6 +81,7 @@ export function Code(p: { id: string; props: Props; slots?: string[] | undefined
         </code>
       </pre>
       <button type="button" className="text" onClick={() => void copy().catch(() => {})}>
+        {copied ? <Check /> : <Copy />}
         {copied ? "Copied" : "Copy"}
       </button>
     </div>

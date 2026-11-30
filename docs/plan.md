@@ -35,7 +35,7 @@ export default defineConfig({
   },
   out: ".case",
   port: "auto", // stable per-project port, see Transport
-  web: { provider: "./case.provider.tsx" }, // optional: theme, query client, etc.
+  web: { provider: ({ children }) => <Theme>{children}</Theme> }, // optional: theme, query client, etc. Or a file path.
   idle: { server: "30m", browser: "5m" }, // shut down when unused; "off" keeps running
 });
 ```
@@ -121,7 +121,7 @@ Rules:
    - Android: `adb -s <serial> exec-out screencap` (raw), cropped the same way.
    - The crop and PNG encode are our own code (`Bun.deflateSync`, ~150 lines).
    - The queue is per device: serial per device, parallel across devices, FIFO across callers.
-8. **Output**: `.case/shots/<target>/<id>/<variant>.png` and `.case/shots/index.json` (id, variant, props hash, overrides, target, client, rev, size, time, sha). Shots are cached by key, see [Performance](#performance). `.case/` is gitignored by default, and `casekit init` adds the entry.
+8. **Output**: `<doc folder>/__screenshots__/<id>/<target>/<variant>.png`, next to each doc, and `.case/shots/index.json` (id, variant, props hash, overrides, target, client, rev, size, time, sha). Shots are cached by key, see [Performance](#performance). `.case/` is gitignored by default, and `casekit init` adds the entry.
 9. **Daemon**:
    - `.case/server.json` holds pid, port, socket and version. One server per project.
    - Any CLI command starts the server if it isn't running.
@@ -142,7 +142,7 @@ Rules:
       - docs: added, changed (with which props changed), removed, eval errors with file and line
       - hot reload: source change stamped, `client.reloaded` per client with rev and time since the save, HMR fallback to page reload, schema stale (rebuild needed)
       - clients: connect (target, device, protocol), disconnect, reconnect
-      - actions: every RPC call with method, args summary, duration and result or error code, e.g. `shot Button:disabled web 62 ms → .case/shots/web/Button/disabled.png` or `cache hit`
+      - actions: every RPC call with method, args summary, duration and result or error code, e.g. `shot Button:disabled web 62 ms → src/__screenshots__/Button/web/disabled.png` or `cache hit`
       - `casekit set` / `--reset`, `show`, `stop`
       - capture: browser launch, page crash and recovery, `adb reverse`, device queue waits
       - lifecycle: idle shutdown countdown, version restart, stale `server.json` cleanup
@@ -152,7 +152,7 @@ Rules:
       ```
       12:03:04.101 change src/Button.tsx → web react-native
       12:03:04.139 reload web-1 rev 7 38ms after save
-      12:03:04.201 shot web Button:disabled .case/shots/web/Button/disabled.png 128x44 62ms r42
+      12:03:04.201 shot web Button:disabled src/__screenshots__/Button/web/disabled.png 128x44 62ms r42
       12:03:05.010 error web Card -32007 TypeError: Cannot read properties of undefined (reading 'title') at src/Card.tsx:14:7 r43
       12:03:09.400 connect ios-1 ios iPhone 17 protocol 1
       ```
@@ -358,8 +358,8 @@ Button onPress?: () => void
 IconButton onPress: () => void
 
 $ casekit shot Button --target all
-shot web Button .case/shots/web/Button/default.png 128x44 62ms r42
-same react-native Button .case/shots/react-native/Button/default.png 132x48 210ms r42
+shot web Button src/__screenshots__/Button/web/default.png 128x44 62ms r42
+same react-native Button src/__screenshots__/Button/react-native/default.png 132x48 210ms r42
 skip ios Button no client
 $ casekit shot Card
 error web Card -32007 TypeError: Cannot read properties of undefined (reading 'title') at src/Card.tsx:14:7 r43
@@ -396,7 +396,7 @@ Button  web · react-native · ios
   @deprecated size?: "s" | "m"                          Use density
   variants: disabled { disabled: true } · long { title: "Save all…" }
   parity: ios missing `variant: "danger"`; ios `enabled` ↔ web `disabled`
-  shots: .case/shots/web/Button/default.png (2m ago)
+  shots: src/__screenshots__/Button/web/default.png (2m ago)
 ```
 
 - `--json` gives the full `DocInterface` shape.
@@ -437,21 +437,21 @@ A React web app with `Button.doc.tsx` next to `Button.tsx`.
 
 ```sh
 npm i -D @motus-kit/case && npm i @motus-kit/case-web
-casekit init                      # case.config.tsx, case.provider.tsx stub, .case/ in .gitignore
+casekit init                      # case.config.tsx (--provider adds one inline), .case/ in .gitignore
 casekit shot Button --json        # no start step needed
 ```
 
 1. `casekit shot` finds no `.case/server.json`, so it starts the server detached and waits for it to listen (< 100 ms).
 2. The server scans the docs, then prewarms: it downloads the pinned headless shell on first use (once per machine), launches it and loads 4 capture pages from the Bun dev server.
 3. Each page says `client.hello { target: "web" }`. The server sends `render` for `Button`, crops and encodes the shot.
-4. The CLI prints the JSON and exits. Without `--json` it is one line: `shot web Button .case/shots/web/Button/default.png 128x44 62ms r1`.
+4. The CLI prints the JSON and exits. Without `--json` it is one line: `shot web Button src/__screenshots__/Button/web/default.png 128x44 62ms r1`.
 ```json
 [
   {
     "ref": "Button",
     "target": "web",
     "client": "web-1",
-    "path": ".case/shots/web/Button/default.png",
+    "path": "src/__screenshots__/Button/web/default.png",
     "size": [128, 44],
     "changed": true,
     "req": "r1",

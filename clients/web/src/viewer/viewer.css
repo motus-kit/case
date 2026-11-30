@@ -118,12 +118,16 @@ pre {
   background: var(--bg);
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-right: auto;
   font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
-.menu {
+.text.menu {
   display: none;
 }
 .seg {
@@ -137,14 +141,35 @@ pre {
   color: var(--muted);
   text-decoration: none;
 }
-.seg button {
-  text-transform: capitalize;
+/* A row of icon buttons; the chosen one sits on a soft fill. */
+.seg.icons {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.seg.icons button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+}
+.text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .seg button:hover,
 .seg button[aria-pressed="true"],
 .text:hover,
 .text[aria-expanded="true"] {
   color: var(--fg);
+}
+.seg.icons button[aria-pressed="true"] {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 nav {
   position: sticky;
@@ -320,4 +345,161 @@ figcaption a {
   padding: 10px var(--pad);
   border-bottom: 1px solid var(--line);
   background: var(--soft);
+}
+
+/* A component page: sections with room between them, a contents list on the right. */
+.doc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.doc-body {
+  min-width: 0;
+}
+.section {
+  padding: 40px var(--pad) 8px;
+}
+.section + .section {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.section-head h2 {
+  margin-right: auto;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.card.stage {
+  background-color: var(--soft);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.stage.tall {
+  border-bottom: 0;
+}
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  border: 1px solid var(--line);
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
+}
+.play > .card {
+  border: 0;
+  border-radius: 0;
+}
+.play .fields {
+  border: 0;
+  border-left: 1px solid var(--line);
+  max-height: 520px;
+  overflow-y: auto;
+}
+.play .fields header,
+.play .field {
+  min-height: 48px;
+  padding: 8px 16px;
+}
+.play .field {
+  grid-template-columns: minmax(72px, 38%) minmax(0, 1fr);
+  gap: 12px;
+}
+.play + .code {
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+}
+.play + .code pre,
+.example .code pre {
+  padding-left: 20px;
+}
+.play + .code .text,
+.example .code .text {
+  right: 16px;
+}
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  gap: 24px;
+}
+.example header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.example h3 {
+  margin-right: auto;
+}
+.example .card + .code {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.section .grid {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.toc {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .doc {
+    grid-template-columns: minmax(0, 1fr) 200px;
+  }
+  .toc {
+    position: sticky;
+    top: 52px;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    max-height: calc(100vh - 52px);
+    overflow-y: auto;
+    padding: 48px 20px 32px 8px;
+  }
+  .toc p {
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .toc button {
+    padding: 5px 0 5px 12px;
+    border-left: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+    text-align: left;
+  }
+  .toc button.deep {
+    padding-left: 24px;
+  }
+  .toc button:hover {
+    color: var(--fg);
+  }
+  .toc button[aria-current] {
+    border-left-color: var(--name);
+    color: var(--fg);
+    font-weight: 500;
+  }
+}
+@media (max-width: 900px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .play .fields {
+    max-height: none;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
 }

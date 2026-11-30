@@ -1,7 +1,7 @@
 a case
-button system
-button light
-button dark
+button System
+button Light
+button Dark
 nav
   input search ""
   a Overview
@@ -15,10 +15,12 @@ p Button.doc.tsx · web
 section
   h2 Playground
     small off
+  button Auto width
+  button Phone, 390 px
+  button Tablet, 768 px
+  button Desktop, 1024 px
   button Screenshot
   iframe [Button off] Save 1
-  code <Button title="Save" count={1} off onPress={onPress} />
-  button Copy
   h3 Props
   span title
   input text "Save"
@@ -28,6 +30,8 @@ section
   input checkbox true
   span onPress
   code not called yet
+  code <Button title="Save" count={1} off onPress={onPress} />
+  button Copy
 section
   h2 Variants
   article
@@ -40,3 +44,9 @@ section
     button Code
     a Edit
     iframe [Button long] xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+aside
+  p On this page
+  button Playground
+  button Variants
+  button default
+  button long
