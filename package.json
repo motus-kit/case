@@ -6,11 +6,16 @@
   "scripts": {
     "check": "bun scripts/check.ts",
     "fix": "bun scripts/fix.ts",
+    "test": "bun scripts/test.ts",
+    "readme": "bun scripts/readme.ts",
+    "binary": "bun scripts/binary.ts",
+    "bench": "bun scripts/bench.ts",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@types/bun": "1.4.5",
-    "@typescript/native-preview": "7.0.0-dev.20260707.2"
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "typescript": "5.9.3"
   }
 }

@@ -1,0 +1,158 @@
+import { Code, type DocInfo, type Infer, type Json, RpcError, type Target } from "@motus-kit/case";
+import { displayPath } from "./bundle";
+import type { Config } from "./config";
+import { isDoc, listFiles, platformsOf, stem } from "./discover";
+import { type Evaluated, Evaluator } from "./evaluate";
+
+export type DocEntry = Evaluated & { file: string; id: string; platforms: Infer<typeof Target>[] };
+export type Ref = { id: string; variant?: string };
+type Info = Infer<typeof DocInfo>;
+type Props = Record<string, Json>;
+
+export const refName = (r: Ref): string => (r.variant ? `${r.id}:${r.variant}` : r.id);
+const variantOf = (r: Ref) => r.variant ?? "default";
+
+/** Every doc in the project, by file. */
+export class Docs {
+  readonly entries = new Map<string, DocEntry>();
+  #eval = new Evaluator();
+  #overrides = new Map<string, Record<string, Props>>();
+
+  constructor(private readonly config: Config) {}
+
+  async scan(): Promise<void> {
+    const files = (await listFiles(this.config)).filter((f) => isDoc(this.config, f));
+    for (const f of this.entries.keys()) if (!files.includes(f)) this.remove(f);
+    await Promise.all(files.map((f) => this.refresh(f)));
+  }
+
+  async refresh(file: string): Promise<DocEntry> {
+    const r = await this.#eval.evaluate(file);
+    if (r.error) r.error = r.error.replaceAll(`${this.config.root}/`, "");
+    const id = r.data?.id ?? stem(file);
+    const platforms = r.data?.platforms ?? platformsOf(file, this.config.root);
+    const entry = { ...r, file, id, platforms };
+    const old = this.entries.get(file);
+    this.entries.set(file, entry);
+    // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
+    if (JSON.stringify(old?.data) !== JSON.stringify(r.data)) this.#overrides.delete(id);
+    return entry;
+  }
+
+  async refreshAll(files: string[]): Promise<void> {
+    await Promise.all([...new Set(files)].map((f) => this.refresh(f)));
+  }
+
+  remove(file: string): void {
+    this.entries.delete(file);
+  }
+
+  /** Docs that read `file` when evaluated: the doc itself or a fixture it imports. */
+  dependents(file: string): string[] {
+    return [...this.entries.values()]
+      .filter((e) => e.inputs.includes(file) || e.file === file)
+      .map((e) => e.file);
+  }
+
+  /** Sorted entries. A second doc with the same id on the same platform carries an error. */
+  all(): DocEntry[] {
+    const seen = new Map<string, DocEntry>();
+    return [...this.entries.values()]
+      .sort((a, b) => (a.id === b.id ? (a.file < b.file ? -1 : 1) : a.id < b.id ? -1 : 1))
+      .map((e) => {
+        const clash = e.platforms.map((p) => seen.get(`${p}:${e.id}`)).find((x) => x);
+        for (const p of e.platforms) if (!clash) seen.set(`${p}:${e.id}`, e);
+        if (!clash) return e;
+        const other = displayPath(this.config.root, clash.file);
+        return { ...e, error: `id ${e.id} is also ${other}; set id: in one of them` };
+      });
+  }
+
+  list(q: { target?: Infer<typeof Target>; props?: boolean } = {}): Info[] {
+    return this.all()
+      .filter((e) => !q.target || e.platforms.includes(q.target))
+      .map((e) => this.#info(e, q.props ?? false));
+  }
+
+  #info(e: DocEntry, full: boolean): Info {
+    const { data } = e;
+    const overrides = this.#overrides.get(e.id);
+    return {
+      id: e.id,
+      path: displayPath(this.config.root, e.file),
+      platforms: e.platforms,
+      variants: ["default", ...Object.keys(data?.variants ?? {})],
+      ...(data?.slots.length ? { slots: data.slots } : {}),
+      ...(data?.width ? { width: data.width } : {}),
+      ...(full && data ? { props: data.props, variantProps: data.variants } : {}),
+      ...(overrides ? { overrides } : {}),
+      ...(e.error ? { error: e.error } : {}),
+    };
+  }
+
+  /** Expand CLI refs: exact, `Id:variant`, unique prefix, or a glob over ids and paths. */
+  resolve(text: string): Ref[] {
+    const [name = "", variant] = text.split(":");
+    const ids = [...new Set(this.all().map((e) => e.id))];
+    let hits = ids.filter((id) => id === name);
+    if (!hits.length && /[*?[{]/.test(name)) {
+      const glob = new Bun.Glob(name.includes("/") ? `**/${name}` : name);
+      hits = this.all()
+        .filter((e) => glob.match(name.includes("/") ? displayPath(this.config.root, e.file) : e.id))
+        .map((e) => e.id);
+    } else if (!hits.length) {
+      hits = ids.filter((id) => id.startsWith(name));
+      if (hits.length > 1) throw new RpcError(Code.ambiguous, `"${name}" matches ${hits.join(" ")}`);
+    }
+    if (!hits.length) throw new RpcError(Code.noDoc, `no doc "${name}"`);
+    for (const id of hits) {
+      if (variant && variant !== "default" && !this.variants(id).includes(variant))
+        throw new RpcError(Code.noDoc, `no variant "${variant}" in ${id}: ${this.variants(id).join(" ")}`);
+    }
+    return [...new Set(hits)].map((id) => (variant && variant !== "default" ? { id, variant } : { id }));
+  }
+
+  /** Every doc in every variant. */
+  everyRef(): Ref[] {
+    const ids = [...new Set(this.all().map((e) => e.id))];
+    return ids.flatMap((id) =>
+      this.variants(id).map((variant) => (variant === "default" ? { id } : { id, variant })),
+    );
+  }
+
+  variants(id: string): string[] {
+    const names = this.all()
+      .filter((e) => e.id === id)
+      .flatMap((e) => Object.keys(e.data?.variants ?? {}));
+    return ["default", ...new Set(names)];
+  }
+
+  overrides(ref: Ref): Props | undefined {
+    return this.#overrides.get(ref.id)?.[variantOf(ref)];
+  }
+
+  allOverrides(): Record<string, Props> {
+    const out: Record<string, Props> = {};
+    for (const [id, byVariant] of this.#overrides)
+      for (const [v, props] of Object.entries(byVariant)) out[`${id}:${v}`] = props;
+    return out;
+  }
+
+  set(ref: Ref, props: Props): Props {
+    const byVariant = this.#overrides.get(ref.id) ?? {};
+    const merged = { ...byVariant[variantOf(ref)], ...props };
+    this.#overrides.set(ref.id, { ...byVariant, [variantOf(ref)]: merged });
+    return merged;
+  }
+
+  reset(ref: Ref): void {
+    const byVariant = { ...this.#overrides.get(ref.id) };
+    delete byVariant[variantOf(ref)];
+    if (Object.keys(byVariant).length) this.#overrides.set(ref.id, byVariant);
+    else this.#overrides.delete(ref.id);
+  }
+
+  close(): void {
+    this.#eval.close();
+  }
+}

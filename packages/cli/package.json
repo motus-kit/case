@@ -3,7 +3,14 @@
   "private": true,
   "type": "module",
   "version": "0.0.0",
+  "bin": {
+    "casekit": "./src/main.ts"
+  },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@motus-kit/case": "workspace:*",
+    "@motus-kit/case-server": "workspace:*"
   }
 }

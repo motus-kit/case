@@ -1,0 +1,18 @@
+$ casekit shot Button --taget web
+exit 2
+error unknown flag --taget  hint: --target
+$ casekit nope
+exit 2
+error unknown command nope  hint: casekit help
+$ casekit toString
+exit 2
+error unknown command toString  hint: casekit help
+$ casekit shot
+exit 2
+error which doc? e.g. casekit shot Button, or --all
+$ casekit set Button
+exit 2
+error nothing to set; e.g. casekit set Button title=Hi
+$ casekit set Button x
+exit 2
+error expected key=value, got "x"

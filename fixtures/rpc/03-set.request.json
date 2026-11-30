@@ -1,0 +1,19 @@
+{
+  "side": "server",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "props.set",
+    "params": {
+      "ref": {
+        "id": "Button"
+      },
+      "props": {
+        "title": "Delete all",
+        "n": 1.5,
+        "on": true,
+        "x": null
+      }
+    }
+  }
+}

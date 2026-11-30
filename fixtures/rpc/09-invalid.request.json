@@ -1,0 +1,13 @@
+{
+  "side": "server",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "props.set",
+    "params": {
+      "ref": {
+        "id": 7
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "side": "server",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "shot.capture",
+    "params": {
+      "refs": ["Button:disabled"],
+      "targets": ["web"],
+      "width": 390
+    }
+  }
+}

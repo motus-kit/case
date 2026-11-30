@@ -1,0 +1,11 @@
+{
+  "side": "client",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "error": {
+      "code": -32003,
+      "message": "render timed out"
+    }
+  }
+}

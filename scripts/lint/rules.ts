@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 export type Failure = { file: string; line: number; rule: string; message: string };
 
 const MAX_LINES = 300;
-const ENV = /\b(process\.env|Bun\.env)\b/;
+// A quoted key is a bundler define, not a read.
+const ENV = /(?<!")\b(process\.env|Bun\.env)\b/;
 const isSource = (f: string) =>
   /^(packages|clients)\/[^/]+\/src\/.*\.tsx?$/.test(f) && !f.endsWith(".test.ts");
 
