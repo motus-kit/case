@@ -18,12 +18,11 @@ public struct CaseHost: View {
       background
       if let shown = model.shown {
         shown.view
-          .id(shown.key)
           .frame(width: shown.width, alignment: .leading)
-          .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
+          .onGeometryChange(for: CaseModel.Placed.self) {
+            .init(key: shown.key, rect: $0.frame(in: .global))
           } action: {
-            model.rect = $0
+            model.placed = $0
           }
           .id(shown.key)
           .padding(.horizontal, shown.width == nil ? 16 : 0)

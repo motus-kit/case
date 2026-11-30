@@ -53,9 +53,12 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 6, React Native (`feat/phase-6`): BMP to PNG and a queue per device in the server, `clients/react-native` (`withCase`, `CaseHost`, `quiet`), `examples/expo`. On a simulator (iPhone 17, iOS 27.2): all 9 shots of `shot --target react-native --all`; an edit waits for Fast Refresh, then shoots; a throw is `-32007` with `file:line`; a syntax error is `-32005`; both recover; two simulators shoot in parallel.
 - Phase 6 exit check not met: the shot under 450 ms. Best was 550-630 ms, of which `simctl` took about 579 ms; the rest is about 50 ms. The machine was at load 270-330, so measure again when it is calm. Phase 9 decides on client-side capture.
 
+- Phase 7, Swift (`feat/phase-7`): the Swift doc scanner needs no toolchain (`packages/server/src/swift`), `CaseRPC.swift` is generated and checked (`gen-fresh`), `CaseKit` + `CasePlugin` + `CaseGen` at the root `Package.swift`, `examples/swiftui`. `pnpm test:swift` (CI, macOS) runs `fixtures/rpc` through the Swift Peer.
+- Phase 7 exit checks, on a simulator (iPhone 17, iOS 27.2): a props edit shows in the next shot with no rebuild; a new `Props` field is `-32006 … rebuild the app`; a component change is `-32005`; `inspect` shows web/ios parity (a temporary web doc beside `PillButton`). Also: `set`/`--reset`, `--width`, reconnect after a server restart, and a Release build. 32 of 32 shots measured the right view after a fix for a late report from the view just replaced.
+
 ## Next
 
-1. Phase 7, Swift. Boot own simulators; the ones already booted belong to other work.
+1. Merge PR #2 (phase 6) and the phase 7 PR: the user's call. Boot own simulators; the ones already booted belong to other work.
 2. Phase 8 needs an Android SDK and an arm64 JDK; neither is on this machine (user's decision).
 3. Open: the `@motus-kit` packages are not published, so `casekit` works only in projects of this workspace. Releases per OS wait for that.
 
@@ -78,7 +81,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Binary: workers load by path, so they are entry points built with `--root .`; `--compile-autoload-package-json` is needed to find project packages; `--splitting` took `status` from 27 to 17 ms. Tested on macOS arm64 by hand, on Linux by CI. A rebuilt binary has the same version, so a running server keeps old code until `casekit stop`. The binary bundles the server but uses the project's `@motus-kit/case-web`; nothing checks that the two match.
 - Public files count toward every web doc's rev (path and mtime), so changing one reshoots all docs.
 - Build source maps name files relative to the server's cwd.
-- Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), `.swift`/`.kt` docs ignored, static builds show raw viewer stacks.
+- Gaps: no Tailwind/plugins, workspace packages outside the root aren't watched (checked at shot time), `.kt` docs ignored, static builds show raw viewer stacks.
 - tsgo's `openFiles` overlays are never re-read from disk. `checker.ts` closes and reopens files on each refresh, or types go stale after a save.
 - An input saved in the same millisecond it is read is stamped "?" and never trusted, so its result isn't cached. The schema test sleeps 5 ms after a save: without it the `typescript` run failed once. That cause fits but was not proven; 6 of 6 runs passed since.
 - Inspect limits: union members are sorted, not in source order. A new file or ambient `.d.ts` that isn't a recorded input doesn't drop the cache. Only the root tsconfig and package.json are stamped. Arrays and objects are checked shallowly. `casekit set X title=4` is refused for a string prop (use `title='"4"'`). Parity needs a second platform.
@@ -90,3 +93,6 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - React Native gaps: image assets aren't part of freshness; one file that fails to reload blocks every doc's shot; parts taller than the screen are clipped; `images.ts` walks fiber internals; RN `Animated` isn't stilled (Reanimated is); `quiet.ts` deep-imports the dev banner (one Metro warning). Fast Refresh went silent once (`/hot` pushed nothing while transforms were fresh) until Metro was restarted; cause unknown. Android isn't tried.
 - `CaseHost` must be the only mounted route: cold-open it (terminate, then the deep link). iOS asks "Open in app?" the first time.
 - Tests get explicit paths (`scripts/tests.ts`): a bare `bun test` walks `examples/expo/ios` (51k files once built), and that broke child process pipes in 33 tests.
+- Swift gaps: a spinner or `TimelineView` never settles (shot after 60 frames); `AsyncImage` isn't awaited; a local package is covered only if it is a dependency; a dark simulator gets a white background unless `background:` is passed; a runtime crash shows as "disconnected; it may have crashed". `caseAction` was never tapped on a device. The socket uses Network.framework because ATS blocks `ws://`.
+- Native shots are 600-1700 ms here, with 6-10 s outliers. In the one outlier looked at, 6.3 s was `simctl` and 44 ms settle. Load was 300+; phase 9 measures.
+- macOS, load 300+: a new doc was not listed 1 s after it was written, and was within 3 s. The watcher was late; nothing rescans for new docs on a command.

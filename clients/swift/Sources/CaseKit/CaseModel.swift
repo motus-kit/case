@@ -9,12 +9,17 @@ final class CaseModel: ObservableObject {
     let width: CGFloat?
   }
 
+  struct Placed: Equatable {
+    let key: Int
+    let rect: CGRect
+  }
+
   static weak var current: CaseModel?
 
   @Published private(set) var shown: Shown?
   var scale = 1.0
-  /// Set by the host after each layout.
-  var rect: CGRect?
+  /// Set by the host after each layout, and late by a view that was just replaced.
+  var placed: Placed?
   private let registry: CaseRegistry
   private var key = 0
   private var id = ""
@@ -92,7 +97,6 @@ final class CaseModel: ObservableObject {
     } catch let e {
       error = .init(message: "\(e)")
     }
-    rect = nil
     key += 1
     shown = Shown(key: key, view: view, width: q.width.map { CGFloat($0) })
     await settle()
@@ -101,6 +105,8 @@ final class CaseModel: ObservableObject {
       rect: .init(x: r.minX, y: r.minY, width: r.width, height: r.height), scale: scale, rev: "",
       settle: Int(Date().timeIntervalSince(start) * 1000), error: error)
   }
+
+  private var rect: CGRect? { placed?.key == key ? placed?.rect : nil }
 
   /// Two frames in the same place. Something that never stops moving is shot anyway.
   private func settle() async {
