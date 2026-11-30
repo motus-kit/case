@@ -3,8 +3,9 @@ import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { Code, contract, type Handlers, Peer, RpcError, type ServerMethods, VERSION } from "@motus-kit/case";
 import { displayPath } from "./bundle";
-import { Capture, type TargetName } from "./capture";
+import { ALL, Capture } from "./capture";
 import { type Config, showConfig } from "./config";
+import { type Devices, localDevices } from "./devices";
 import { isDoc } from "./discover";
 import { type DocEntry, Docs, propDiff, refName } from "./docs";
 import { Inspect } from "./inspect";
@@ -13,7 +14,6 @@ import { type ClientInfo, Native } from "./native";
 import { type Client, Pool } from "./pool";
 import { writeRegistry } from "./registry";
 import { type ShotData, Shots } from "./shots";
-import { type Devices, simulators } from "./simulator";
 import { single } from "./util";
 import { watchFiles } from "./watch";
 import { FAILED, Web } from "./web";
@@ -48,7 +48,7 @@ export class App {
   constructor(
     readonly config: Config,
     readonly log: Log,
-    devices: Devices = simulators,
+    private readonly devices: Devices = localDevices(),
   ) {
     this.docs = new Docs(config);
     this.web = new Web(config);
@@ -65,12 +65,10 @@ export class App {
     this.pool.url = this.url;
     const t = performance.now();
     this.#scanned = this.docs.scan().then(() => {
-      const count = (p: string) =>
-        this.docs.all().filter((e) => e.platforms.includes(p as TargetName)).length;
-      this.log.info(
-        "docs",
-        `${this.docs.entries.size} web ${count("web")} react-native ${count("react-native")} ios ${count("ios")}`,
-      );
+      const count = (p: (typeof ALL)[number]) =>
+        this.docs.all().filter((e) => e.platforms.includes(p)).length;
+      this.log.info("docs", [this.docs.entries.size, ...ALL.map((p) => `${p} ${count(p)}`)].join(" "));
+      this.#reach();
       for (const e of this.docs.all()) if (e.error) this.#docError(e);
       writeRegistry(this.config, this.docs, this.url);
     });
@@ -85,12 +83,15 @@ export class App {
       });
   }
 
+  #reach(): void {
+    const android = this.docs.all().some((e) => e.platforms.includes("android"));
+    if (android) this.devices.reach?.(Number(new URL(this.url).port));
+  }
+
   #docError(e: DocEntry): void {
     const file = displayPath(this.config.root, e.file);
-    this.log.error(
-      "error",
-      `doc ${e.id} ${e.error}${e.error?.includes(` at ${file}:`) ? "" : ` at ${file}`}`,
-    );
+    const at = e.error?.includes(` at ${file}:`) ? "" : ` at ${file}`;
+    this.log.error("error", `doc ${e.id} ${e.error}${at}`);
   }
 
   #webDocs(): { id: string; file: string }[] {
@@ -240,6 +241,7 @@ export class App {
     "shot.capture": async (q, ctx) => {
       await this.#scanned;
       await this.sync();
+      this.#reach();
       const req = ctx.req || this.nextReq();
       const onShot = (shot: ShotData) => {
         ctx.onShot?.(shot, req);
@@ -289,6 +291,7 @@ export class App {
     this.#unwatch();
     clearInterval(this.#poll);
     this.docs.close();
+    this.devices.close?.();
     this.shots.flush();
     await Promise.all([this.inspect.close(), this.pool.close()]);
     await this.log.flush();

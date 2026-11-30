@@ -23,15 +23,15 @@ export function ignored(config: Config, file: string): boolean {
   return parts.some((p) => config.ignore.includes(p));
 }
 
-// Kotlin docs arrive with their client (phase 8).
 export const isDoc = (config: Config, file: string): boolean =>
-  config.match.test(file) && /\.(tsx|swift)$/.test(file);
+  config.match.test(file) && /\.(tsx|swift|kt)$/.test(file);
 
 export const stem = (file: string): string => basename(file).replace(/\.doc\.[^.]+$/, "");
 
 /** For React, the nearest package.json decides. */
-export function platformsOf(file: string, root: string): (Platform | "ios")[] {
+export function platformsOf(file: string, root: string): (Platform | "ios" | "android")[] {
   if (file.endsWith(".swift")) return ["ios"];
+  if (file.endsWith(".kt")) return ["android"];
   for (let dir = dirname(file); dir.length >= root.length; dir = dirname(dir)) {
     const path = join(dir, "package.json");
     if (!existsSync(path)) continue;

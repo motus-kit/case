@@ -1,37 +1,19 @@
-// Reads a `.doc.swift` file: Props, their types and defaults, variants, id. No toolchain, so only literals.
+// Reads a native doc file: Props, their types and defaults, variants, id. No toolchain, so only literals.
 import type { Json } from "@motus-kit/case";
 import type { Prop } from "../props";
 import { lex, type Token } from "./lex";
 import {
-  cases,
   type Decl,
-  declarations,
   type Enum,
   type Field,
+  type FindEnum,
   fail,
-  fields,
+  type Grammar,
   named,
-  show,
-  skip,
+  type Scanned,
   source,
   type Type,
 } from "./parse";
-
-export type Scanned = {
-  id?: string;
-  props: Record<string, Json>;
-  variants: Record<string, Record<string, Json>>;
-  types: Prop[];
-  /** Names and types of the props. An app built from others can't take these. */
-  schema: string;
-  /** Everything else the app compiled: what only a rebuild changes. */
-  code: string;
-};
-/** Finds an enum's cases elsewhere in the project. */
-export type FindEnum = (name: string) => Token[] | undefined;
-
-const STRING = ["String", "Substring", "Character", "URL", "UUID"];
-const NUMBER = /^(U?Int(8|16|32|64)?|Double|Float|CGFloat|Decimal)$/;
 
 class Scan {
   readonly tokens: Token[];
@@ -41,23 +23,24 @@ class Scan {
   readonly #data: [number, number][] = [];
 
   constructor(
-    source: string,
+    text: string,
+    private readonly g: Grammar,
     private readonly find: FindEnum,
   ) {
-    this.tokens = lex(source);
-    this.#top = declarations(this.tokens, 0, this.tokens.length);
-    const docs = this.#top.filter((d) => d.kind === "struct" && d.inherits.includes("CaseDoc"));
+    this.tokens = lex(text, g.language);
+    this.#top = g.declarations(this.tokens, 0, this.tokens.length);
+    const docs = this.#top.filter((d) => g.isDoc(d));
     if (docs.length > 1) fail(this.tokens[docs[1]?.open ?? 0], "one CaseDoc per file");
-    if (!docs[0]) throw new Error("no struct that is a CaseDoc");
+    if (!docs[0]) throw new Error(`no ${g.doc}`);
     this.#doc = docs[0];
   }
 
   run(): Scanned {
     const props = this.#doc.inner.find((d) => d.kind === "struct" && d.name === "Props");
-    if (!props) return fail(this.tokens[this.#doc.open], `${this.#doc.name} has no struct Props`);
+    if (!props) return fail(this.tokens[this.#doc.open], `${this.#doc.name} has no ${this.g.data} Props`);
     const all = this.#fields(props);
     const defaults = this.#defaults(props);
-    const statics = fields(this.tokens, this.#doc, ["id", "variants"]);
+    const statics = this.g.statics(this.tokens, this.#doc);
     const id = statics.find((f) => f.name === "id");
     const list = statics.find((f) => f.name === "variants");
     const schema = JSON.stringify(this.#shape(props, []));
@@ -82,7 +65,7 @@ class Scan {
   }
 
   #fields(d: Decl): Field[] {
-    const out = fields(this.tokens, d);
+    const out = this.g.fields(this.tokens, d);
     for (const f of out) {
       if (f.from < f.to) this.#data.push([f.from, f.to]);
       if (f.constant && f.from < f.to) fail(f.at, `let ${f.name} = … is never decoded; use var`);
@@ -94,7 +77,7 @@ class Scan {
     const out: Record<string, Json> = {};
     for (const f of this.#fields(d)) {
       if (f.from < f.to) out[f.name] = this.#whole(f, this.#type(f));
-      else if (f.type?.optional && !f.constant) out[f.name] = null;
+      else if (f.type?.optional && !f.constant && !this.g.positional) out[f.name] = null;
       else if (d.name === "Props") fail(f.at, `${f.name} needs a default`);
     }
     return out;
@@ -106,32 +89,8 @@ class Scan {
     return v;
   }
 
-  /** Swift infers the type of `var title = "Save"`; so do we. */
   #type(f: Field): Type {
-    return f.type ?? this.#infer(f.from, f);
-  }
-
-  #infer(i: number, f: Field): Type {
-    const t = this.tokens[i];
-    const next = this.tokens[i + 1];
-    const named = (name: string): Type => ({ name, args: [], optional: false });
-    if (t?.kind === "string") return named("String");
-    if (t?.text === "-") return this.#infer(i + 1, f);
-    if (t?.kind === "number") return named(/^\d+$|^0[xob]/.test(t.text) ? "Int" : "Double");
-    if (t?.text === "true" || t?.text === "false") return named("Bool");
-    if (t?.text === "[" && next?.text !== "]" && next?.text !== ":") {
-      const first = this.#infer(i + 1, f);
-      const after = this.tokens[skip(this.tokens, i + 1)];
-      const of = after?.text === ":" ? this.#infer(skip(this.tokens, i + 1) + 1, f) : undefined;
-      return of ? { ...named("Dictionary"), args: [first, of] } : { ...named("Array"), args: [first] };
-    }
-    if (t?.kind === "name" && (next?.text === "." || next?.text === "(")) {
-      // Style.primary, Button.Style.primary, Item(…)
-      let end = i;
-      while (this.tokens[end + 1]?.text === "." && this.tokens[end + 3]?.text === ".") end += 2;
-      return named(this.tokens[end]?.text ?? "");
-    }
-    return fail(f.at, `give ${f.name} a type`);
+    return f.type ?? this.g.infer?.(this.tokens, f.from, f) ?? fail(f.at, `give ${f.name} a type`);
   }
 
   #decl(kind: Decl["kind"], name: string): Decl | undefined {
@@ -144,9 +103,9 @@ class Scan {
     const here = this.#decl("enum", name);
     const there = here ? undefined : this.find(name);
     const tokens = there ?? this.tokens;
-    const d = here ?? (there && named(declarations(there, 0, there.length), "enum", name));
-    if (d && !d.inherits.includes("String")) return fail(at, `enum ${name} must be a String enum`);
-    return d && cases(tokens, d);
+    const d = here ?? (there && named(this.g.declarations(there, 0, there.length), "enum", name));
+    const bad = d && this.g.badEnum(d);
+    return bad ? fail(at, bad) : d && this.g.cases(tokens, d);
   }
 
   #value(i: number, type: Type): [Json, number] {
@@ -154,11 +113,12 @@ class Scan {
     const next = this.tokens[i + 1];
     if (!t) return fail(this.tokens.at(-1), "expected a value");
     if (t.kind === "string" && !t.computed) return [t.text, i + 1];
-    if (t.kind === "number") return [Number(t.text), i + 1];
-    if (t.text === "-" && next?.kind === "number") return [-Number(next.text), i + 2];
+    if (t.kind === "number") return [number(t.text), i + 1];
+    if (t.text === "-" && next?.kind === "number") return [-number(next.text), i + 2];
     if (t.text === "true" || t.text === "false") return [t.text === "true", i + 1];
-    if (t.text === "nil") return [null, i + 1];
-    if (t.text === "[") return this.#collection(i, type);
+    if (t.text === this.g.null) return [null, i + 1];
+    const list = this.g.opens(this.tokens, i);
+    if (list !== undefined) return this.#collection(list, type);
     if (t.kind === "name" || t.text === ".") {
       let end = i;
       let name = type.name;
@@ -170,10 +130,10 @@ class Scan {
         end += 2;
       }
       if (this.tokens[end]?.text === "(") return this.#struct(end, last === "init" ? name : last || name, t);
-      if (last && end > i + 1) {
+      if (last && (end > i + 1 || (this.g.positional && !this.#plain(name)))) {
         if (this.#plain(name)) return fail(t, `${name}.${last} is not a literal`);
         const known = this.#enum(name, t);
-        const raw = known ? known.get(last) : last;
+        const raw = known ? known.get(last) : (this.g.raw?.(last) ?? last);
         if (raw === undefined) return fail(t, `${name} has no case ${last}`);
         return [raw, end];
       }
@@ -185,18 +145,19 @@ class Scan {
     const list: Json[] = [];
     const record: Record<string, Json> = {};
     const [a = type, b] = type.args;
-    const dict = type.name === "Dictionary";
+    const dict = type.name === this.g.map;
     let i = open + 1;
     if (this.tokens[i]?.text === ":") i++;
-    while (this.tokens[i] && this.tokens[i]?.text !== "]") {
+    while (this.tokens[i] && this.tokens[i]?.text !== this.g.close) {
       const [v, end] = this.#value(i, a);
       i = end;
       if (dict && b) {
-        if (typeof v !== "string") fail(this.tokens[i - 1], "a dictionary's keys must be strings");
+        if (typeof v !== "string") fail(this.tokens[i - 1], "a map's keys must be strings");
+        if (this.tokens[i]?.text !== this.g.to) fail(this.tokens[i], `expected ${this.g.to}`);
         [record[String(v)], i] = this.#value(i + 1, b);
       } else list.push(v);
       if (this.tokens[i]?.text === ",") i++;
-      else if (this.tokens[i]?.text !== "]") fail(this.tokens[i], "expected , or ]");
+      else if (this.tokens[i]?.text !== this.g.close) fail(this.tokens[i], `expected , or ${this.g.close}`);
     }
     return [dict ? record : list, i + 1];
   }
@@ -204,7 +165,7 @@ class Scan {
   /** `Item(title: "x")`: its defaults, and what is given. */
   #struct(open: number, name: string, at: Token): [Json, number] {
     const d = this.#decl("struct", name);
-    if (!d) return fail(at, `${name} is not a struct in this file`);
+    if (!d) return fail(at, `${name} is not a ${this.g.data} in this file`);
     const [given, end] = this.#given(open, d);
     const out = { ...this.#defaults(d), ...given };
     const missing = this.#fields(d).find((f) => !(f.name in out));
@@ -216,11 +177,13 @@ class Scan {
     const out: Record<string, Json> = {};
     const all = this.#fields(d);
     let i = open + 1;
-    while (this.tokens[i] && this.tokens[i]?.text !== ")") {
+    for (let n = 0; this.tokens[i] && this.tokens[i]?.text !== ")"; n++) {
       const label = this.tokens[i];
-      const f = all.find((x) => x.name === label?.text);
-      if (!f || this.tokens[i + 1]?.text !== ":") return fail(label, `${d.name} has no ${label?.text}`);
-      [out[f.name], i] = this.#value(i + 2, this.#type(f));
+      const bare = this.g.positional && this.tokens[i + 1]?.text !== this.g.is;
+      const f = bare ? all[n] : all.find((x) => x.name === label?.text);
+      if (!f || (!bare && this.tokens[i + 1]?.text !== this.g.is))
+        return fail(label, `${d.name} has no ${label?.text}`);
+      [out[f.name], i] = this.#value(bare ? i : i + 2, this.#type(f));
       if (this.tokens[i]?.text === ",") i++;
       else if (this.tokens[i]?.text !== ")") fail(this.tokens[i], `${f.name} is not a literal`);
     }
@@ -229,20 +192,22 @@ class Scan {
 
   #variants(f: Field, props: Decl): Record<string, Record<string, Json>> {
     const out: Record<string, Record<string, Json>> = {};
-    if (this.tokens[f.from]?.text !== "[") fail(f.at, `write static let variants: [String: Props] = […]`);
+    const open = this.g.opens(this.tokens, f.from);
+    if (open === undefined) return fail(f.at, `write ${this.g.variants}`);
     this.#data.push([f.from, f.to]);
-    let i = f.from + 1;
+    let i = open + 1;
     if (this.tokens[i]?.text === ":") i++;
-    while (this.tokens[i] && this.tokens[i]?.text !== "]") {
+    while (this.tokens[i] && this.tokens[i]?.text !== this.g.close) {
       const name = this.tokens[i];
       if (name?.kind !== "string" || name.computed) return fail(name, "a variant's name must be a string");
-      i += 2;
+      if (this.tokens[++i]?.text !== this.g.to) fail(this.tokens[i], `expected ${this.g.to}`);
+      i++;
       // .init( or Props( or Props.init(
       while (this.tokens[i]?.text === "." || this.tokens[i]?.kind === "name") i++;
-      if (this.tokens[i]?.text !== "(") return fail(this.tokens[i], `write "${name.text}": .init(…)`);
+      if (this.tokens[i]?.text !== "(") return fail(this.tokens[i], `${name.text} must be Props(…)`);
       [out[name.text], i] = this.#given(i, props);
       if (this.tokens[i]?.text === ",") i++;
-      else if (this.tokens[i]?.text !== "]") fail(this.tokens[i], "expected , or ]");
+      else if (this.tokens[i]?.text !== this.g.close) fail(this.tokens[i], `expected , or ${this.g.close}`);
     }
     return i + 1 === f.to ? out : fail(this.tokens[i + 1], "variants must be one literal");
   }
@@ -254,7 +219,7 @@ class Scan {
     return {
       name: f.name,
       // An enum by its values: they are what `casekit set` takes.
-      type: accepts?.[0]?.startsWith('"') ? accepts.join(" | ") : show({ ...type, optional: false }),
+      type: accepts?.[0]?.startsWith('"') ? accepts.join(" | ") : this.g.show({ ...type, optional: false }),
       optional: type.optional,
       kind: "value",
       ...(accepts ? { accepts: type.optional ? [...accepts, "null"] : accepts } : {}),
@@ -265,16 +230,16 @@ class Scan {
   }
 
   #plain(name: string): string | undefined {
-    if (STRING.includes(name)) return "string";
-    if (NUMBER.test(name)) return "number";
-    return name === "Bool" ? "boolean" : undefined;
+    if (this.g.string.includes(name)) return "string";
+    if (this.g.number.test(name)) return "number";
+    return name.startsWith("Bool") ? "boolean" : undefined;
   }
 
   #accepts({ name }: Type, at: Token): string[] | undefined {
     const plain = this.#plain(name);
     if (plain) return [plain];
-    if (name === "Array" || name === "Set") return ["array"];
-    if (name === "Dictionary" || this.#decl("struct", name)) return ["object"];
+    if (this.g.list.includes(name)) return ["array"];
+    if (name === this.g.map || this.#decl("struct", name)) return ["object"];
     const known = this.#enum(name, at);
     return known && [...known.values()].map((v) => JSON.stringify(v)).sort();
   }
@@ -294,6 +259,10 @@ class Scan {
   }
 }
 
-export function scan(text: string, find: FindEnum = () => undefined): Scanned {
-  return new Scan(text, find).run();
+/** Without what Kotlin ends them in. */
+const number = (s: string) =>
+  Number(s.startsWith("0x") ? s.replace(/[uUL]+$/, "") : s.replace(/[fFuUL]+$/, ""));
+
+export function scan(text: string, g: Grammar, find: FindEnum = () => undefined): Scanned {
+  return new Scan(text, g, find).run();
 }

@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import { lex } from "./lex";
-import { type FindEnum, scan } from "./scan";
+import type { FindEnum, Scanned } from "./parse";
+import { scan as read } from "./scan";
+import { swift } from "./swift";
+
+const scan = (text: string, find?: FindEnum): Scanned => read(text, swift, find);
 
 const doc = (props: string, rest = "") =>
   `import CaseKit\nstruct ButtonDoc: CaseDoc {\n  struct Props: Codable {\n${props}\n  }\n${rest}\n  func body(_ p: Props) -> some View { Text("\\(p.title) \\(f("a)"))") }\n}`;
@@ -95,7 +99,7 @@ test("id, variants, deprecation, attributes, computed properties", () => {
 
 test("enums from other files", () => {
   const find: FindEnum = (n) =>
-    n === "Style" ? lex(`extension B { enum Style: String { case a = "A" } }`) : undefined;
+    n === "Style" ? lex(`extension B { enum Style: String { case a = "A" } }`, "swift") : undefined;
   const r = scan(doc("var s: B.Style = .a\n var t: Far = .b"), find);
   expect(r.props).toEqual({ s: "A", t: "b" });
   expect(r.types.map((t) => t.accepts)).toEqual([['"A"'], undefined]);
