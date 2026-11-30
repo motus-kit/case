@@ -21,7 +21,6 @@ export type Filter = { limit?: number; since?: number; level?: Level; grep?: str
 
 export class Log {
   readonly lines: Line[] = [];
-  onLine: (l: Line) => void = () => {};
   #buffer: string[] = [];
   #file: string | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +53,6 @@ export class Log {
     this.lines.push(line);
     if (this.lines.length > KEEP) this.lines.shift();
     this.#emit(line);
-    this.onLine(line);
   }
 
   info = (verb: string, text: string, req?: string) => this.write("info", verb, text, req);

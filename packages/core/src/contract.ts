@@ -195,7 +195,6 @@ export const contract = {
     "docs.changed": note({ ids: t.array(t.string) }),
     "props.changed": note({ ref: DocRef, props: Props }),
     "shot.done": note({ shot: Shot, req: t.string }),
-    log: note({ line: LogLine }),
   },
 };
 
