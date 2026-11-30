@@ -1,6 +1,6 @@
 // Shots on devices: one queue per device, and nothing is shot until the app runs the saved code.
 import { readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { relative, resolve } from "node:path";
 import {
   type ClientMethods,
   Code,
@@ -81,7 +81,8 @@ export class Native {
 
   /** A file the app ran that has other text on disk now. */
   #stale(app: App): string | undefined {
-    for (const [f, ran] of app.files) {
+    for (const [name, ran] of app.files) {
+      const f = resolve(this.d.root, name);
       const at = stamp(f);
       if (!at) continue;
       let disk = this.#disk.get(f);
