@@ -6,6 +6,7 @@ import { bmp } from "../../../../scripts/bmp";
 import { project } from "../../../../scripts/tmp";
 import { loadConfig } from "../config";
 import { Docs } from "../docs";
+import { readBmp } from "../image";
 import { Log } from "../log";
 import { Native } from "../native";
 import type { Client } from "../pool";
@@ -48,7 +49,10 @@ beforeEach(async () => {
   docs = new Docs(config);
   await docs.scan();
   renders = [];
-  const devices = { find: async () => undefined, screen: async () => bmp(Array(60).fill(Array(60).fill(0))) };
+  const devices = {
+    find: async () => undefined,
+    screen: async () => readBmp(bmp(Array(60).fill(Array(60).fill(0)))),
+  };
   native = new Native({ root, docs, shots: new Shots(root, config.out), log: new Log(), devices }, 50, 0);
   launch();
 });

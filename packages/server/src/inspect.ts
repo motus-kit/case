@@ -14,6 +14,7 @@ import type { Config } from "./config";
 import type { DocEntry, Docs, Ref } from "./docs";
 import { parity } from "./parity";
 import type { Prop } from "./props";
+import { isNative } from "./scan/sources";
 import { Schema } from "./schema";
 import type { Found } from "./schema.worker";
 import type { Shots } from "./shots";
@@ -64,7 +65,7 @@ export class Inspect {
   async list(q: Query): Promise<Info[]> {
     if (!q.types && !q.grep) return this.docs.list(q);
     const entries = this.docs.all().filter((e) => !q.target || e.platforms.includes(q.target));
-    const found = await this.schema.get(entries.filter((e) => !e.file.endsWith(".swift")).map((e) => e.file));
+    const found = await this.schema.get(entries.filter((e) => !isNative(e.file)).map((e) => e.file));
     const grep = q.grep?.toLowerCase() ?? "";
     const infos = new Map(this.docs.list(q).map((d) => [d.path, d]));
     return entries.flatMap((e) => {
@@ -111,13 +112,14 @@ export class Inspect {
   async #parity(entries: DocEntry[]): Promise<string[]> {
     if (entries.length < 2) return [];
     const sides = await Promise.all(
-      entries.map(async (e) => ({
-        name: e.platforms.join(" "),
-        props: propsOf(e, await this.#found(e)),
-        variants: Object.keys(e.data?.variants ?? {}),
-      })),
+      entries.map(async (e) => {
+        const found = await this.#found(e);
+        const variants = Object.keys(e.data?.variants ?? {});
+        // Without types, every prop would look missing.
+        return found.ok ? [{ name: e.platforms.join(" "), props: propsOf(e, found), variants }] : [];
+      }),
     );
-    const [first, ...rest] = sides;
+    const [first, ...rest] = sides.flat();
     return first ? rest.flatMap((s) => parity(first, s)) : [];
   }
 
@@ -126,9 +128,9 @@ export class Inspect {
   }
 }
 
-/** Swift docs carry their types. */
+/** Native docs carry their types. */
 const known = (e: DocEntry): Found | undefined =>
-  e.types ? { ok: { props: e.types, inherited: [] } } : e.file.endsWith(".swift") ? {} : undefined;
+  e.types ? { ok: { props: e.types, inherited: [] } } : isNative(e.file) ? {} : undefined;
 
 function mismatch(p: Prop, v: Json): string | undefined {
   const marker =

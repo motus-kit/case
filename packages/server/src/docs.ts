@@ -3,7 +3,7 @@ import { displayPath } from "./bundle";
 import type { Config } from "./config";
 import { isDoc, listFiles, platformsOf, stem } from "./discover";
 import { type Evaluated, Evaluator } from "./evaluate";
-import { Swift } from "./swift/swift";
+import { Sources } from "./scan/sources";
 import { stamp } from "./util";
 
 export type DocEntry = Evaluated & { file: string; id: string; platforms: Infer<typeof Target>[] };
@@ -17,15 +17,15 @@ const variantOf = (r: Ref) => r.variant ?? "default";
 /** Every doc in the project, by file. */
 export class Docs {
   readonly entries = new Map<string, DocEntry>();
-  readonly swift: Swift;
+  readonly sources: Sources;
   #eval: Evaluator;
   /** What each doc was read from. */
   #read = new Map<string, string>();
   #overrides = new Map<string, Record<string, Props>>();
 
   constructor(private readonly config: Config) {
-    this.swift = new Swift(config);
-    this.#eval = new Evaluator(200, this.swift);
+    this.sources = new Sources(config);
+    this.#eval = new Evaluator(200, this.sources);
   }
 
   async scan(): Promise<void> {

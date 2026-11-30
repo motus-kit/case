@@ -9,6 +9,7 @@ Small projects that use case the way any project would: their own package, their
 | `plain`   | No config at all                                                                                     |
 | `expo`    | Expo Router in a dev build, for `--target react-native`. Has its own lockfile: install it on its own |
 | `swiftui` | An Xcode project on the CaseKit package, for `--target ios`                                          |
+| `compose` | A Gradle project on the case-android library, for `--target android`                                 |
 
 ```sh
 cd examples/app
@@ -26,6 +27,15 @@ xcodebuild -scheme Example -destination 'platform=iOS Simulator,name=iPhone 17' 
   -derivedDataPath .build -skipPackagePluginValidation build
 xcrun simctl install booted .build/Build/Products/Debug-iphonesimulator/Example.app
 xcrun simctl launch booted dev.motuskit.caseswiftui
+casekit shot --all
+```
+
+For `compose`, with a JDK 17, the Android SDK and one device:
+
+```sh
+cd examples/compose
+./gradlew :app:installDebug
+adb shell am start -n com.example.app/.CaseActivity
 casekit shot --all
 ```
 
