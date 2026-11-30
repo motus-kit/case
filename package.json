@@ -12,6 +12,7 @@
     "gen": "bun scripts/gen.ts",
     "readme": "bun scripts/readme.ts",
     "binary": "bun scripts/binary.ts",
+    "pack:npm": "bun scripts/pack.ts",
     "bench": "bun scripts/bench.ts",
     "prepare": "git config core.hooksPath .githooks"
   },

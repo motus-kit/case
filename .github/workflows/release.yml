@@ -1,0 +1,31 @@
+# Run by hand. Builds what npm gets, for every platform, and checks it in a new project. Publishes only when asked.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      publish: { type: boolean, default: false, description: "publish to npm (needs the NPM_TOKEN secret)" }
+permissions:
+  contents: read
+  id-token: write # npm provenance
+jobs:
+  npm:
+    runs-on: macos-latest # signs the macOS binaries
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: .bun-version }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm pack:npm --all
+      - run: bun scripts/fresh.ts
+      - run: cd dist/npm && for d in */; do npm pack "./$d" --pack-destination ..; done
+      - uses: actions/upload-artifact@v4
+        with: { name: npm, path: dist/*.tgz }
+      # Binaries first: an install between two of these must not miss one.
+      - if: inputs.publish
+        run: for d in case-darwin-* case-linux-* case case-web case-react-native; do npm publish "./$d" --provenance; done
+        working-directory: dist/npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
