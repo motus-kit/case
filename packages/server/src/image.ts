@@ -1,4 +1,4 @@
-// Device screenshots: read a BMP, cut a piece out, shrink it, write a PNG.
+// Device screenshots: read a bitmap, cut a piece out, shrink it, write a PNG.
 import { deflateSync } from "node:zlib";
 
 export type Box = { x: number; y: number; width: number; height: number };
@@ -23,6 +23,15 @@ export function readBmp(data: Uint8Array): Bitmap {
   // A negative height means the first row is the top one.
   const row = (y: number) => start + (tall < 0 ? y : height - 1 - y) * width * 4;
   return { width, height, data, row, order: [2, 1, 0] };
+}
+
+/** What Android's `screencap` writes: width, height, format and color space, then RGBA. */
+export function readRaw(data: Uint8Array): Bitmap {
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  if (data.length < 16 || v.getUint32(8, true) !== 1) throw new Error("the device gave no RGBA image");
+  const [width, height] = [v.getUint32(0, true), v.getUint32(4, true)];
+  if (data.length < 16 + width * height * 4) throw new Error("the device gave half an image");
+  return { width, height, data, row: (y) => 16 + y * width * 4, order: [0, 1, 2] };
 }
 
 /** The part of the box that is on the bitmap. */

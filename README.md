@@ -21,7 +21,7 @@
 - **View**: `casekit open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
 - **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
 
-Web (React) works today, and React Native and SwiftUI work on the iOS simulator. Compose is planned. The packages aren't published yet, so case runs inside this workspace for now.
+Web (React) works today, and React Native and SwiftUI work on the iOS simulator, Compose on an Android emulator or device. The packages aren't published yet, so case runs inside this workspace for now.
 
 ## Screens
 
@@ -115,6 +115,38 @@ A cold start mounts only the host. With a home screen under it, a component that
 3. Show `CaseHost()` as the whole screen in a debug build, then run it in a simulator and `casekit shot --target ios --all`.
 
 Saved values in `Props` and `variants` show in the next shot with no rebuild. A change to the fields of `Props`, or to a component, is refused as `rebuild the app` until you do.
+
+## Compose
+
+`examples/compose` is a working setup. In short:
+
+1. Add `debugImplementation` of `com.motus-kit:case-android` and `kspDebug` of `com.motus-kit:case-ksp`, with the KSP plugin.
+2. Put a doc beside a composable:
+
+   ```kotlin
+   // PillButton.doc.kt
+   @CaseDoc
+   object PillButtonDoc {
+     data class Props(val title: String = "Save", val enabled: Boolean = true)
+
+     val variants = mapOf("disabled" to Props(enabled = false))
+
+     @Composable
+     fun Render(p: Props) {
+       PillButton(p.title, enabled = p.enabled) {}
+     }
+   }
+   ```
+
+3. Keep docs out of release builds:
+
+   ```kotlin
+   tasks.withType<KotlinCompile>().matching { "Release" in it.name }.configureEach { exclude("**/*.doc.kt") }
+   ```
+
+4. Show `CaseHost()` from `com.motuskit.casekit` as the whole screen of an activity in `src/debug`, inside your theme. Run it and `casekit shot --target android --all`.
+
+The server finds devices with `adb` and forwards its port to them. Saved values need no rebuild, as with SwiftUI. Enum entries are written in lower camel case: `PRIMARY` and `Primary` are both `primary`.
 
 ## Use it with an agent
 

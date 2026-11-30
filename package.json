@@ -8,6 +8,7 @@
     "fix": "bun scripts/fix.ts",
     "test": "bun scripts/test.ts",
     "test:swift": "swift test",
+    "test:kotlin": "clients/kotlin/gradlew -q -p clients/kotlin :case-android:testDebugUnitTest && examples/compose/gradlew -q -p examples/compose :app:assemble",
     "gen": "bun scripts/gen.ts",
     "readme": "bun scripts/readme.ts",
     "binary": "bun scripts/binary.ts",

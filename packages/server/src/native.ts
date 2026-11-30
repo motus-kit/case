@@ -12,13 +12,13 @@ import {
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import { type Job, PAD, RENDER_MS, strip, type TargetName } from "./capture";
+import type { Devices } from "./devices";
 import type { DocEntry, Docs, Ref } from "./docs";
 import { userFrame } from "./frames";
-import { clip, crop, readBmp, writePng } from "./image";
+import { type Bitmap, clip, crop, writePng } from "./image";
 import type { Log } from "./log";
 import type { Client } from "./pool";
 import { folder, type ShotData, type Shots } from "./shots";
-import type { Devices } from "./simulator";
 import { hash, stamp } from "./util";
 
 type Deps = { root: string; docs: Docs; shots: Shots; log: Log; devices: Devices };
@@ -36,7 +36,7 @@ type App = {
   session: string;
 };
 type Rendered = Result<ClientMethods["render"]>;
-type Taken = { bmp: Uint8Array; r: Rendered; app: App; key: string };
+type Taken = { bmp?: Bitmap; r: Rendered; app: App; key: string };
 
 const FRESH_MS = 5000;
 /** An app that lost its server tries again within 2 s. */
@@ -103,7 +103,7 @@ export class Native {
     const ids = new Set<string>();
     for (const { docs } of this.#apps.values())
       for (const e of this.d.docs.all())
-        if (docs && e.swift && (await this.d.docs.swift.outdated(e, docs, false))) ids.add(e.id);
+        if (docs && e.native && (await this.d.docs.sources.outdated(e, docs, false))) ids.add(e.id);
     return [...ids].map((id) => ({ id }));
   }
 
@@ -133,7 +133,7 @@ export class Native {
     };
     try {
       const { device } = app.info;
-      if (!device) throw new RpcError(Code.capture, `${app.info.id} is not on a simulator this Mac runs`);
+      if (!device) throw new RpcError(Code.capture, `${app.info.id} is on no device this machine can shoot`);
       await docs.fresh(job.ref.id);
       const { target } = app.info;
       const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes(target));
@@ -161,7 +161,13 @@ export class Native {
           status: "cached",
           ms: ms(),
         };
-      if (got.r.error) return { ...base, status: "error", ms: ms(), error: this.#explain(got.r.error) };
+      if (!got.bmp)
+        return {
+          ...base,
+          status: "error",
+          ms: ms(),
+          error: this.#explain(got.r.error ?? { message: "no image" }),
+        };
       const encode = performance.now();
       const png = cut(got.bmp, got.r, job.maxEdge);
       const sha = hash(png).slice(0, 16);
@@ -217,7 +223,7 @@ export class Native {
       if (r instanceof Error && (r.code !== Code.noClient || attempt === 2)) throw r;
       const key = this.#key(app, job, props);
       if (!(r instanceof Error) && (!fresh || !this.#stale(app))) {
-        if (r.error) return { bmp: new Uint8Array(), r, app, key };
+        if (r.error) return { r, app, key };
         if (!r.rect.width || !r.rect.height)
           throw new RpcError(Code.capture, "rendered nothing: the component has no size");
         const t = performance.now();
@@ -239,7 +245,7 @@ export class Native {
       );
       const now = here.at(-1);
       const stale = now && fresh ? this.#stale(now) : undefined;
-      const old = now?.docs && (await this.d.docs.swift.outdated(doc, now.docs, fresh));
+      const old = now?.docs && (await this.d.docs.sources.outdated(doc, now.docs, fresh));
       if (old) throw old;
       if (now && !stale) return now;
       if (Date.now() >= end || (stale && now?.docs)) {
@@ -276,8 +282,7 @@ export class Native {
   }
 }
 
-function cut(data: Uint8Array, { rect, scale }: Rendered, maxEdge: number): Uint8Array {
-  const bmp = readBmp(data);
+function cut(bmp: Bitmap, { rect, scale }: Rendered, maxEdge: number): Uint8Array {
   const box = {
     x: (rect.x - PAD) * scale,
     y: (rect.y - PAD) * scale,

@@ -47,6 +47,8 @@ React Native: `--target react-native` needs the app running in a simulator with 
 
 SwiftUI: `--target ios` needs the app running in a simulator on its `CaseHost` screen. New values in a `.doc.swift` need no rebuild. `rebuild the app` means it: build, install, launch, shoot again.
 
+Compose: the same with `--target android` and `.doc.kt`, on an emulator or device that `adb devices` lists.
+
 `set` values last until `--reset` and change later shots, so reset when done.
 
 ## Writing a doc

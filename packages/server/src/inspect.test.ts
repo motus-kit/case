@@ -80,6 +80,19 @@ test("without a checker, the doc's own props are what is known", async () => {
   await close();
 });
 
+test("parity says nothing about a side whose types could not be read", async () => {
+  const { inspect, close, root, docs } = await make(["no-such-checker"]);
+  writeFileSync(
+    join(root, "Button.doc.swift"),
+    `struct ButtonDoc: CaseDoc { struct Props: Codable { var label = "Save" } }`,
+  );
+  await docs.scan();
+  const d = await inspect.get("Button", "ios");
+  expect(d.platforms.sort()).toEqual(["ios", "web"]);
+  expect(d.parity).toBeUndefined();
+  await close();
+});
+
 test("a Swift doc brings its own types, and is compared with the web one", async () => {
   const { inspect, close, root, docs } = await make();
   writeFileSync(
