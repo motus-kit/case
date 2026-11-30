@@ -22,7 +22,7 @@ import { type Client, Pool } from "./pool";
 import { type ShotData, Shots } from "./shots";
 import { single } from "./util";
 import { watchFiles } from "./watch";
-import { Web } from "./web";
+import { FAILED, Web } from "./web";
 
 type ClientInfo = Infer<typeof Status>["clients"][number];
 export type Conn = { peer?: Client; info?: ClientInfo; saved?: number };
@@ -43,6 +43,7 @@ export class App {
   #req = 0;
   #clients = 0;
   #scanned: Promise<void> = Promise.resolve();
+  #synced = 0;
   #saved = 0;
   #unwatch: () => void = () => {};
   /** Bring docs and bundle up to date with what is on disk. */
@@ -128,6 +129,12 @@ export class App {
     if (ids.length) this.broadcast("viewer", (p) => p.notify("docs.changed", { ids }));
   }
 
+  /** For page loads. A viewer opens many frames at once, so a failed build isn't retried for each; shots always retry. */
+  async syncPage(): Promise<void> {
+    const recent = Date.now() - this.#synced < 1000;
+    if (!recent || this.web.dirty().some((f) => f !== FAILED)) await this.sync();
+  }
+
   async #sync(): Promise<void> {
     const docs = this.#webDocs();
     const known = Object.keys(this.web.manifest.docs).sort().join();
@@ -141,7 +148,9 @@ export class App {
     const stale = dirty.flatMap((f) => this.docs.dependents(f));
     if (stale.length) await this.docs.refreshAll(stale);
     const t = performance.now();
-    if (!docs.length || !(await this.web.build(this.#webDocs()))) return;
+    const changed = docs.length > 0 && (await this.web.build(this.#webDocs()));
+    this.#synced = Date.now();
+    if (!changed) return;
     const { rev, error, docs: built } = this.web.manifest;
     if (error) this.log.error("error", `build ${error}`);
     for (const [id, d] of Object.entries(built))

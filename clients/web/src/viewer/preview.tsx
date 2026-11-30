@@ -21,6 +21,7 @@ export function Preview(p: {
   const [ready, setReady] = useState(0);
   const [done, setDone] = useState<Done>();
   const [height, setHeight] = useState(240);
+  const [near, setNear] = useState(false);
   const mode = useShown();
   const onAction = useRef(p.onAction);
   onAction.current = p.onAction;
@@ -50,6 +51,20 @@ export function Preview(p: {
     return () => removeEventListener("message", on as (e: Event) => void);
   }, [id]);
 
+  // loading="lazy" starts frames far below the window, and each one is a whole React.
+  useEffect(() => {
+    const o = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        setNear(true);
+        o.disconnect();
+      },
+      { rootMargin: "300px" },
+    );
+    if (ref.current) o.observe(ref.current);
+    return () => o.disconnect();
+  }, []);
+
   const seen = useRef(rev);
   useEffect(() => {
     if (!ready) return;
@@ -67,8 +82,7 @@ export function Preview(p: {
     <div className="preview">
       <iframe
         ref={ref}
-        src="./frame.html"
-        loading="lazy"
+        src={near ? "./frame.html" : undefined}
         title={`${id} ${variant}`}
         data-wait={done ? undefined : ""}
         data-sized={width ? "" : undefined}

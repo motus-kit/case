@@ -71,7 +71,7 @@ async function get(app: App, path: string): Promise<Response> {
     return html(page("case", js, css));
   }
   if (path === "/frame.html" || path === "/manifest.json") {
-    await app.sync();
+    await app.syncPage();
     const m = app.web.manifest;
     if (path === "/manifest.json") return json(m);
     return m.main

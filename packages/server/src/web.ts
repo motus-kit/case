@@ -12,6 +12,7 @@ export type WebEntry = { id: string; file: string };
 type Built = { files: Map<string, Blob>; manifest: ManifestData; inputs: Map<string, number> };
 type Outputs = NonNullable<BuildOutput["metafile"]>["outputs"];
 
+export const FAILED = "(failed build)";
 const MAIN = "case-main";
 const found = new Map<string, string>();
 const find = (spec: string, from: string): string => {
@@ -143,7 +144,7 @@ export class Web {
     const m = this.#current.manifest;
     const failed = m.error || Object.values(m.docs).some((d) => d.error);
     const changed = [...this.#current.inputs].filter(([f, at]) => mtime(f) !== at).map(([f]) => f);
-    return changed.length || !failed ? changed : ["(failed build)"];
+    return changed.length || !failed ? changed : [FAILED];
   }
 
   /** True when the result differs from the last build. */

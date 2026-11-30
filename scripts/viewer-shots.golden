@@ -1,0 +1,17 @@
+a case
+button system
+button light
+button dark
+nav
+  input search ""
+  a Overview
+  a Compare
+  a Screenshots
+  h2 Components
+  a Bad
+  a Button
+  a Throws
+h1 Screenshots
+button Shoot all
+p No shots yet. Run .
+  code case shot --all

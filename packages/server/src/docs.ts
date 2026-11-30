@@ -28,6 +28,7 @@ export class Docs {
 
   async refresh(file: string): Promise<DocEntry> {
     const r = await this.#eval.evaluate(file);
+    if (r.error) r.error = r.error.replaceAll(`${this.config.root}/`, "");
     const id = r.data?.id ?? stem(file);
     const platforms = r.data?.platforms ?? platformsOf(file, this.config.root);
     const entry = { ...r, file, id, platforms };
