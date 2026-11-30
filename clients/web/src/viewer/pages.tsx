@@ -1,35 +1,74 @@
 import { useEffect, useState } from "react";
 import { Preview } from "./preview";
-import { docHref, refreshShots, shoot, shotSrc, useStore } from "./state";
+import { docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
 
 const TARGETS = ["web", "react-native", "ios", "android"] as const;
 
-export function Index() {
-  const { docs = [] } = useStore();
-  const [q, setQ] = useState("");
-  const list = docs.filter((d) => `${d.id} ${d.path}`.toLowerCase().includes(q.toLowerCase()));
+/** A button that is busy until its work is done. */
+export function Wait({ label, run }: { label: string; run(): Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const go = () => {
+    setBusy(true);
+    void run().finally(() => setBusy(false));
+  };
   return (
-    <main>
-      <h1>Components</h1>
-      <input type="search" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
-      {!docs.length && <p>No docs yet. Add a Button.doc.tsx next to a component.</p>}
-      {docs.length > 0 && !list.length && <p>Nothing matches “{q}”.</p>}
+    <button type="button" className="button" disabled={busy} onClick={go}>
+      {busy ? "Working…" : label}
+    </button>
+  );
+}
+
+const Picture = ({ shot }: { shot: ShotData }) => (
+  <img src={shotSrc(shot)} alt={`${shot.target} ${shot.ref}`} width={shot.size?.[0]} loading="lazy" />
+);
+
+export function Figure({ shot }: { shot: ShotData }) {
+  const [id = "", variant] = shot.ref.split(":");
+  return (
+    <figure>
+      <figcaption>
+        <a href={docHref(id, variant)}>{shot.ref}</a>
+        <span className="muted">
+          {shot.target} {shot.size?.join("×")}
+        </span>
+      </figcaption>
+      <div className="stage">{shot.path && <Picture shot={shot} />}</div>
+      {shot.error && <p className="failed">{shot.error.message.split("\n")[0]}</p>}
+    </figure>
+  );
+}
+
+export function Index({ query }: { query: string }) {
+  const { docs = [] } = useStore();
+  const list = docs.filter((d) => `${d.id} ${d.path}`.toLowerCase().includes(query.toLowerCase()));
+  if (!docs.length)
+    return (
+      <p className="pad">
+        No docs yet. Add <code>Button.doc.tsx</code> next to a component.
+      </p>
+    );
+  if (!list.length) return <p className="pad">Nothing matches “{query}”.</p>;
+  return (
+    <div className="grid">
       {list.map((d) => (
         <article key={d.path}>
-          <h2>
-            <a href={docHref(d.id)}>{d.id}</a>
-          </h2>
-          <p>
-            {d.platforms.join(", ")} · {d.variants.length} variant{d.variants.length === 1 ? "" : "s"}
-          </p>
-          {d.error ? (
-            <p role="alert">{d.error}</p>
-          ) : (
-            d.platforms.includes("web") && <Preview id={d.id} variant="default" width={d.width} />
-          )}
+          <header>
+            <h3>
+              <a href={docHref(d.id)}>{d.id}</a>
+            </h3>
+          </header>
+          <div className="stage">
+            {d.error ? (
+              <p className="failed">{d.error.split("\n")[0]}</p>
+            ) : d.platforms.includes("web") ? (
+              <Preview id={d.id} variant="default" />
+            ) : (
+              <span className="muted">{d.platforms.join(", ")}</span>
+            )}
+          </div>
         </article>
       ))}
-    </main>
+    </div>
   );
 }
 
@@ -37,49 +76,53 @@ export function Index() {
 export function Compare({ id }: { id?: string | undefined }) {
   const { docs = [], shots } = useStore();
   const picked = docs.filter((d) => d.id === (id ?? docs[0]?.id));
-  const variants = [...new Set(picked.flatMap((d) => d.variants))];
+  const name = picked[0]?.id;
   const on = new Set(picked.flatMap((d) => d.platforms));
   return (
-    <main>
-      <h1>Compare</h1>
-      <select
-        value={picked[0]?.id ?? ""}
-        onChange={(e) => {
-          location.hash = `#/compare/${encodeURIComponent(e.target.value)}`;
-        }}
-      >
-        {[...new Set(docs.map((d) => d.id))].map((x) => (
-          <option key={x}>{x}</option>
-        ))}
-      </select>
-      <table border={1}>
-        <thead>
-          <tr>
-            <th />
-            {TARGETS.map((t) => (
-              <th key={t}>{t}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {variants.map((v) => (
-            <tr key={v}>
-              <th scope="row">{v}</th>
-              {TARGETS.map((t) => {
-                const ref = v === "default" ? picked[0]?.id : `${picked[0]?.id}:${v}`;
-                const s = shots.find((x) => x.target === t && x.ref === ref && x.path);
-                const none = on.has(t) ? "no shot yet" : "no doc";
-                return (
-                  <td key={t}>
-                    {s ? <img src={shotSrc(s)} alt={`${t} ${v}`} width={(s.size?.[0] ?? 0) / 2} /> : none}
-                  </td>
-                );
-              })}
-            </tr>
+    <>
+      <header className="head">
+        <h1>Compare</h1>
+        <select
+          className="input"
+          aria-label="Component"
+          value={name ?? ""}
+          onChange={(e) => {
+            location.hash = `#/compare/${encodeURIComponent(e.target.value)}`;
+          }}
+        >
+          {[...new Set(docs.map((d) => d.id))].map((x) => (
+            <option key={x}>{x}</option>
           ))}
-        </tbody>
-      </table>
-    </main>
+        </select>
+      </header>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Variant</th>
+              {TARGETS.map((t) => (
+                <th key={t} scope="col">
+                  {t}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...new Set(picked.flatMap((d) => d.variants))].map((v) => (
+              <tr key={v}>
+                <th scope="row">{v}</th>
+                {TARGETS.map((t) => {
+                  const ref = v === "default" ? name : `${name}:${v}`;
+                  const s = shots.find((x) => x.target === t && x.ref === ref && x.path);
+                  const none = on.has(t) ? "No shot yet" : "No doc";
+                  return <td key={t}>{s ? <Picture shot={s} /> : <span className="muted">{none}</span>}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -87,21 +130,21 @@ export function Shots() {
   const { shots } = useStore();
   useEffect(() => void refreshShots().catch(() => {}), []);
   return (
-    <main>
-      <h1>Shots</h1>
-      <button type="button" onClick={() => shoot([])}>
-        Shoot all
-      </button>
-      {!shots.length && <p>No shots yet. Run case shot --all.</p>}
-      {shots.map((s) => (
-        <figure key={s.target + s.ref}>
-          {s.path && <img src={shotSrc(s)} alt={s.ref} width={(s.size?.[0] ?? 0) / 2} loading="lazy" />}
-          <figcaption>
-            <a href={docHref(...(s.ref.split(":") as [string, string?]))}>{s.ref}</a> {s.target}{" "}
-            {s.size?.join("x")} {s.error?.message.split("\n")[0]}
-          </figcaption>
-        </figure>
-      ))}
-    </main>
+    <>
+      <header className="head">
+        <h1>Screenshots</h1>
+        <Wait label="Shoot all" run={() => shoot([])} />
+      </header>
+      {!shots.length && (
+        <p className="pad">
+          No shots yet. Run <code>case shot --all</code>.
+        </p>
+      )}
+      <div className="grid">
+        {shots.map((s) => (
+          <Figure key={s.target + s.ref} shot={s} />
+        ))}
+      </div>
+    </>
   );
 }

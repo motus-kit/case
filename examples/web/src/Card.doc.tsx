@@ -7,11 +7,11 @@ export default doc(Card, {
   slots: {
     footer: () => (
       <>
-        <Button title="Later" />
+        <Button title="Later" tone="quiet" />
         <Button title="Invite" />
       </>
     ),
   },
   variants: { long: { body: "Anyone you invite can see every project in this workspace. ".repeat(4) } },
-  canvas: { width: 420 },
+  canvas: { width: 320 },
 });
