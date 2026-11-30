@@ -112,13 +112,14 @@ export class Inspect {
   async #parity(entries: DocEntry[]): Promise<string[]> {
     if (entries.length < 2) return [];
     const sides = await Promise.all(
-      entries.map(async (e) => ({
-        name: e.platforms.join(" "),
-        props: propsOf(e, await this.#found(e)),
-        variants: Object.keys(e.data?.variants ?? {}),
-      })),
+      entries.map(async (e) => {
+        const found = await this.#found(e);
+        const variants = Object.keys(e.data?.variants ?? {});
+        // Without types, every prop would look missing.
+        return found.ok ? [{ name: e.platforms.join(" "), props: propsOf(e, found), variants }] : [];
+      }),
     );
-    const [first, ...rest] = sides;
+    const [first, ...rest] = sides.flat();
     return first ? rest.flatMap((s) => parity(first, s)) : [];
   }
 
