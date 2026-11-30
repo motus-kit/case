@@ -90,14 +90,17 @@ const evaluate = async (expression: string) => {
   );
   return (r.result as { value?: unknown }).value;
 };
+const FRAME = `document.querySelector("iframe").contentDocument.body.innerText`;
 // Polls inside the page, so the wait itself costs a few ms at most.
 async function until(what: string): Promise<void> {
   const f = `if (${what}) return done(1)`;
   const ok = await evaluate(`new Promise((done) => { const end = Date.now() + 10000;
     const f = () => { try { ${f} } catch {} if (Date.now() > end) done(0); else setTimeout(f, 2) }; f() })`);
-  if (!ok) throw new Error(`never: ${what}`);
+  if (ok) return;
+  const text = await evaluate(FRAME).catch(() => "");
+  const logs = await cli("logs", "--limit", "20").text();
+  throw new Error(`never: ${what}\nframe: ${text}\n${logs}`);
 }
-const FRAME = `document.querySelector("iframe").contentDocument.body.innerText`;
 await until(`document.querySelector("main iframe") && !document.querySelector("iframe[data-wait]")`).catch(
   () => {},
 );
