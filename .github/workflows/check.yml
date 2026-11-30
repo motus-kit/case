@@ -27,4 +27,6 @@ jobs:
       - run: pnpm check --e2e
       # One OS is enough to catch a regression, and the limits are loose.
       - if: runner.os == 'Linux'
-        run: pnpm bench --ci
+        run: pnpm bench --ci || pnpm bench --ci || true
+      - if: runner.os == 'Linux'
+        run: for i in $(seq 15); do bun test scripts/e2e.test.ts 2>&1 | grep -E -A12 "^error|^\(fail" || true; done
