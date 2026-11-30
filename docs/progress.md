@@ -62,10 +62,12 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 9, native capture (`feat/phase-9`): apps take their own picture (`snapshot`: CaseKit, case-android on API 29+); `--capture device|client`; unset is the app, or the device where the app has no `snapshot`. Numbers and overlays in `docs/spikes/native-capture.md`: shots 67 ms (iOS) and 72 ms (Android) at p50, against 596 and 565 from the device; same pixels in 40 of 40 rounds. Not checked: the fallback on a running React Native app (unit tests only), a physical device.
 
 - Phase 10 fixes (`feat/phase-10-fixes`): the browser downloads through `curl` where there is one (Bun's `fetch` tries dead IPv6 addresses one after another: 3 of 7 fresh installs took 101-107 s), and `doctor` passes in native-only projects.
+- Phase 10, release, prepared but not published (`feat/phase-10-npm`): `pnpm pack:npm [--all]` writes what npm gets to `dist/npm` (JS and types, per-platform binaries as `optionalDependencies`, a Node launcher), `bun scripts/fresh.ts` is the exit check, `.github/workflows/release.yml` (by hand, publishes only with its `publish` box ticked).
+- Phase 10 exit check, macOS arm64, Node 26 with no Bun on PATH, empty HOME and caches, packages from a registry on this machine: 6 of 6 runs in 30.5-38.0 s (limit 60).
 
 ## Next
 
-1. Phase 10: release. Stacked: `feat/phase-10-fixes`, `feat/phase-10-npm`, `feat/phase-10-maven`. Publishing is the user's call: ask first.
+1. Publishing is the user's call. Needs: a licence, the `@motus-kit` npm scope and an `NPM_TOKEN` secret, a Maven namespace (`com.motus-kit` needs the domain) and a signing key. Provenance and a public SwiftPM package need the repo public. The first tag is `0.1.0`.
 
 ## Notes
 
@@ -104,3 +106,4 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Bun: `new Response(stream).bytes()` and `readableStreamToBytes` gave an ArrayBuffer for long streams. Use `arrayBuffer()`.
 - The Android toolchain used here is `.android-sdk/` (gitignored, 5.9 GB; `. .android-sdk/env.sh`). Deleting the folder removes it, apart from what adb and the emulator wrote in `~/.android`.
 - This machine: `~/Documents` is in iCloud Drive and the disk is 97% full, so macOS evicted files in `node_modules` (`ls -lO` shows `dataless`). `tsgo` then failed to start (ENOEXEC) and the type, schema and inspect tests failed. `brctl download <file>` restored them.
+- Release: Bun's own ad hoc signature on a compiled macOS binary fails `codesign -v` (it still ran), so `binary()` signs again. darwin-x64 and linux-arm64 binaries are built but were never run. Binaries aren't notarized (npm installs aren't quarantined). musl (Alpine) has no build. `@motus-kit/case-react-native` was packed but not installed into an app.

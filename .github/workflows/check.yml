@@ -35,6 +35,9 @@ jobs:
         with: { distribution: temurin, java-version: 17, cache: gradle }
       - if: runner.os == 'Linux'
         run: pnpm test:kotlin
+      # What npm would get, installed into a new project without Bun.
+      - if: runner.os == 'Linux'
+        run: pnpm pack:npm && bun scripts/fresh.ts
       # One OS is enough to catch a regression, and the limits are loose.
       - if: runner.os == 'Linux'
         run: pnpm bench --ci
