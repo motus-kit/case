@@ -91,13 +91,16 @@ const CONFIG = `import { defineConfig } from "@motus-kit/case";
 
 export default defineConfig({});
 `;
-const PROVIDER = `import type { ReactNode } from "react";
+const WITH_PROVIDER = `import { defineConfig } from "@motus-kit/case";
+import type { ReactNode } from "react";
 // import "./src/styles.css";
 
-/** Wraps every doc: theme, query client, global styles. */
-export default function Provider({ children }: { children: ReactNode }) {
-  return <>{children}</>;
-}
+export default defineConfig({
+  web: {
+    /** Wraps every doc: theme, query client, global styles. */
+    provider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  },
+});
 `;
 
 export async function init(a: Args, io: Io): Promise<number> {
@@ -108,9 +111,7 @@ export async function init(a: Args, io: Io): Promise<number> {
     writeFileSync(join(root, name), text);
     made.push(name);
   };
-  if (a.provider) put("case.provider.tsx", PROVIDER);
-  const web = `defineConfig({ web: { provider: "./case.provider.tsx" } })`;
-  put("case.config.tsx", a.provider ? CONFIG.replace("defineConfig({})", web) : CONFIG);
+  put("case.config.tsx", a.provider ? WITH_PROVIDER : CONFIG);
   const ignore = join(root, ".gitignore");
   const old = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
   if (!/^\.case\/?$/m.test(old)) {

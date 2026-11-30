@@ -171,7 +171,7 @@ export class Native {
       const encode = performance.now();
       const png = got.png();
       const sha = hash(png).slice(0, 16);
-      const file = shots.file(folder(base), job.name);
+      const file = shots.file(folder(base), job.name, base.target);
       const path = relative(root, file);
       const { rect, settle } = got.r;
       const encoded = Math.round(performance.now() - encode);

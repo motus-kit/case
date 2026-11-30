@@ -37,7 +37,12 @@ export type UserConfig = {
   docs?: { roots?: string[]; match?: RegExp; ignore?: string[] };
   out?: string;
   port?: number | "auto";
-  web?: { provider?: string };
+  /**
+   * What wraps every web doc: theme, context, global styles. A component written right here, or the
+   * path of a file whose default export is one. The server reads this file with packages and
+   * styles stubbed, so keep top-level code in your own modules free of browser-only work.
+   */
+  web?: { provider?: string | ((props: { children: never }) => unknown) };
   idle?: { server?: string; browser?: string };
   pages?: number;
   browser?: string;

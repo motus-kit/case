@@ -171,10 +171,10 @@ export class Web {
   }
 
   async #bundle(docs: WebEntry[]): Promise<Built> {
-    const { provider, root } = this.config;
+    const { provider, inline, root } = this.config;
     const frame = find("@motus-kit/case-web/frame", root);
     const main = provider
-      ? `import { boot } from ${JSON.stringify(frame)}; import P from ${JSON.stringify(provider)}; boot(P);`
+      ? `import { boot } from ${JSON.stringify(frame)}; import P from ${JSON.stringify(provider)}; boot(${inline ? "P.web.provider" : "P"});`
       : `import { boot } from ${JSON.stringify(frame)}; boot();`;
     const go = (d: WebEntry[]) => run(this.config, [MAIN, ...d.map((x) => x.file)], this.prod, main);
     const failed: ManifestData["docs"] = {};

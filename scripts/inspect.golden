@@ -151,6 +151,10 @@ Price web variants default broken
 Progress web variants default done
   label: string   = "Uploading photos"
   percent: number = 64
+Spinner web variants default large slow
+  label: string  = "Loading"
+  size?: number  = 24
+  speed?: number = 0.8
 Switch web variants default off
   label: string                    = "Email me"
   on?: boolean                     = false

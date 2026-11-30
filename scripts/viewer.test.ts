@@ -36,12 +36,13 @@ const OUTLINE = `(() => {
     if (e.tagName === "IFRAME") text = "[" + e.title + "] " + e.contentDocument.body.innerText.slice(0, 40).trim();
     if (e.tagName === "INPUT") text = e.type + " " + (e.type === "checkbox" ? e.checked : JSON.stringify(e.value));
     if (e.tagName === "OPTION") text = "";
+    if (e.tagName === "BUTTON" && !text) text = e.ariaLabel || "";
     if (e.tagName === "PRE" && own) text = own.split("\\n")[0].replace(/\\S*\\/(?=\\w+\\.doc)/, "");
     if (e.tagName === "CODE") {
       lines.push("  ".repeat(deep) + "code " + e.innerText.replaceAll("\\n", " "));
       return;
     }
-    const says = text || /^(SECTION|ARTICLE|NAV)$/.test(e.tagName);
+    const says = text || /^(SECTION|ARTICLE|NAV|ASIDE)$/.test(e.tagName);
     if (says) lines.push("  ".repeat(deep) + e.tagName.toLowerCase() + (text ? " " + text : ""));
     for (const c of e.children) walk(c, says ? deep + 1 : deep);
   };
@@ -81,7 +82,9 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     await browser.send("Input.insertText", { text }, session);
   };
   const click = (name: string) =>
-    inPage(`[...document.querySelectorAll("button")].find((b) => b.innerText === "${name}").click()`);
+    inPage(
+      `[...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "${name}" || b.ariaLabel === "${name}").click()`,
+    );
   const FRAME = `document.querySelector("iframe").contentDocument`;
 
   beforeAll(async () => {

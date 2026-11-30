@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Component } from "./component";
+import { Monitor, Moon, Sun } from "./icons";
+import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Index, Shots } from "./pages";
 import { docHref, startStore, useStore } from "./state";
@@ -35,18 +37,33 @@ function Page({ route, query }: { route: string[]; query: string }) {
   );
 }
 
+const MODE_ICONS = { system: Monitor, light: Sun, dark: Moon };
+const label = (m: string) => m[0]?.toUpperCase() + m.slice(1);
+
 function Mode() {
   const mode = useMode();
   return (
-    <fieldset className="seg" aria-label="Color mode">
-      {MODES.map((m) => (
-        <button key={m} type="button" aria-pressed={m === mode} onClick={() => setMode(m)}>
-          {m}
-        </button>
-      ))}
+    <fieldset className="seg icons" aria-label="Color mode">
+      {MODES.map((m) => {
+        const Icon = MODE_ICONS[m];
+        return (
+          <button
+            key={m}
+            type="button"
+            aria-label={label(m)}
+            title={label(m)}
+            aria-pressed={m === mode}
+            onClick={() => setMode(m)}
+          >
+            <Icon />
+          </button>
+        );
+      })}
     </fieldset>
   );
 }
+
+const logo = `data:image/svg+xml,${encodeURIComponent(LOGO)}`;
 
 function Nav({ route, query, find }: { route: string[]; query: string; find(q: string): void }) {
   const { docs = [], manifest } = useStore();
@@ -91,6 +108,7 @@ function App() {
     <div className="app" data-menu={menu || undefined}>
       <header className="top">
         <a className="brand" href="#/">
+          <img src={logo} alt="" width="22" height="22" />
           case
         </a>
         <button type="button" className="text menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
@@ -121,6 +139,12 @@ function App() {
   );
 }
 
+const icon = Object.assign(document.createElement("link"), {
+  rel: "icon",
+  type: "image/svg+xml",
+  href: logo,
+});
+document.head.append(icon);
 const root = document.createElement("div");
 document.body.append(root);
 createRoot(root).render(<App />);

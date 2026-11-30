@@ -13,7 +13,8 @@ export function watchFiles(config: Config, onChange: (files: string[]) => void):
     pending.clear();
     onChange(files);
   };
-  const skip = (f: string) => ignored(config, f) || !relative(config.out, f).startsWith("..");
+  const skip = (f: string) =>
+    ignored(config, f) || f.includes("/__screenshots__/") || !relative(config.out, f).startsWith("..");
   const watchers: FSWatcher[] = config.roots.map((root) =>
     watch(root, { recursive: true }, (_event, name) => {
       const file = join(root, String(name));

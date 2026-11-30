@@ -18,7 +18,6 @@ ${rest}
   @Composable fun Render(p: Props) { Button(onClick = { caseAction("a)") }) { Text("\${p.title} \${f("}")}") } }
 }`;
 const read = (text: string, rest?: string, find?: FindEnum) => scan(doc(text, rest), kotlin, find);
-const props = (text: string, rest?: string) => read(text, rest).props;
 const error = (text: string, rest?: string) => {
   try {
     read(text, rest);
