@@ -47,7 +47,7 @@ export class Inspect {
       id,
       platforms: [...new Set(entries.flatMap((x) => x.platforms))],
       sources: [...at, ...entries.map((x) => displayPath(root, x.file))],
-      ...about(e.data?.description ?? ok?.description),
+      ...about(e.data?.description ?? e.page?.description ?? ok?.description),
       props: propsOf(e, found),
       ...(ok?.inherited.length ? { inherited: ok.inherited } : {}),
       variants: e.data?.variants ?? {},

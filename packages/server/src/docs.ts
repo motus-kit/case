@@ -3,10 +3,17 @@ import { displayPath } from "./bundle";
 import type { Config } from "./config";
 import { isDoc, listFiles, platformsOf, stem } from "./discover";
 import { type Evaluated, Evaluator } from "./evaluate";
+import { type Page, pageFile, readPage, remoteOf, sourceLink } from "./page";
 import { Sources } from "./scan/sources";
 import { stamp } from "./util";
 
-export type DocEntry = Evaluated & { file: string; id: string; platforms: Infer<typeof Target>[] };
+export type DocEntry = Evaluated & {
+  file: string;
+  id: string;
+  platforms: Infer<typeof Target>[];
+  /** From the `.doc.md` beside it. */
+  page?: Page;
+};
 export type Ref = { id: string; variant?: string };
 type Info = Infer<typeof DocInfo>;
 type Props = Record<string, Json>;
@@ -22,6 +29,7 @@ export class Docs {
   /** What each doc was read from. */
   #read = new Map<string, string>();
   #overrides = new Map<string, Record<string, Props>>();
+  #remote: ReturnType<typeof remoteOf> | null = null;
 
   constructor(private readonly config: Config) {
     this.sources = new Sources(config);
@@ -41,7 +49,13 @@ export class Docs {
     if (r.error) r.error = r.error.replaceAll(`${this.config.root}/`, "");
     const id = r.data?.id ?? stem(file);
     const platforms = r.data?.platforms ?? platformsOf(file, this.config.root);
-    const entry = { ...r, file, id, platforms };
+    // The `.doc.md` is an input, so saving or adding it reads the doc again.
+    const md = pageFile(file);
+    const text = await Bun.file(md)
+      .text()
+      .catch(() => undefined);
+    const page = text === undefined ? {} : { page: readPage(text) };
+    const entry = { ...r, inputs: [...r.inputs, md], file, id, platforms, ...page };
     const old = this.entries.get(file);
     this.entries.set(file, entry);
     // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
@@ -93,13 +107,26 @@ export class Docs {
   }
 
   #info(e: DocEntry, full: boolean): Info {
-    const { data } = e;
+    const { data, page = {} } = e;
     const overrides = this.#overrides.get(e.id);
+    if (this.#remote === null) this.#remote = remoteOf(this.config.root);
+    const source = sourceLink(this.#remote, e.file);
+    // The doc's own fields first, then its `.doc.md`.
+    const links = { ...(source ? { Source: source } : {}), ...page.links, ...data?.links };
+    const meta = { ...page.meta, ...data?.meta };
+    const fields = {
+      description: data?.description ?? page.description,
+      status: data?.status ?? page.status,
+      accessibility: data?.accessibility ?? page.accessibility,
+      guide: page.guide,
+      ...(Object.keys(links).length ? { links } : {}),
+      ...(Object.keys(meta).length ? { meta } : {}),
+    };
     return {
       id: e.id,
       path: displayPath(this.config.root, e.file),
       platforms: e.platforms,
-      ...(data?.description ? { description: data.description } : {}),
+      ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v)),
       variants: ["default", ...Object.keys(data?.variants ?? {})],
       ...(data?.slots.length ? { slots: data.slots } : {}),
       ...(data?.fills && Object.keys(data.fills).length ? { fills: data.fills } : {}),

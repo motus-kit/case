@@ -1,6 +1,5 @@
 // Loads docs and renders one at a time. Shared by capture pages and viewer frames.
 import {
-  action,
   type Doc,
   type Infer,
   type Json,

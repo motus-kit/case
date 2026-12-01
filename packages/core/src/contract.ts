@@ -56,6 +56,13 @@ export const DocInfo = t.object({
   path: t.string,
   platforms: t.array(Target),
   description: t.opt(t.string),
+  status: t.opt(t.string),
+  accessibility: t.opt(t.string),
+  /** Labelled links; `Source` is the doc on GitHub or GitLab, found from the git remote. */
+  links: t.opt(t.record(t.string)),
+  meta: t.opt(t.record(t.string)),
+  /** The Markdown under the front matter of the doc's `.doc.md`. */
+  guide: t.opt(t.string),
   variants: t.array(t.string),
   slots: t.opt(t.array(t.string)),
   /** Each slot's fills in order, with the JSX they return where it could be read from the doc. */
