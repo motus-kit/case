@@ -10,6 +10,9 @@ nav
   a Bad
   a Button
   a Throws
+a Components
+span /
+code Bad.doc.tsx
+span Web
 h1 Bad
-p Bad.doc.tsx · Web
 pre Expected identifier but found "=" at Bad.doc.tsx:1
