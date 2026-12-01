@@ -1,11 +1,12 @@
 // One component, as a design system page: playground, variants, screenshots, and a contents list.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { About, Api } from "./about";
 import { Code } from "./code";
 import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
 import { groupShots, ShotGroups, Wait } from "./pages";
 import { type Called, Preview } from "./preview";
-import { docHref, type Info, shoot, useStore } from "./state";
+import { docHref, type Info, setProps, shoot, useStore } from "./state";
 
 const WIDTHS = [
   { label: "Auto width", Icon: Fit },
@@ -66,7 +67,9 @@ function Playground({ doc, variant }: { doc: Info; variant: string }) {
       tools={
         <div className="tools">
           <Widths width={width} set={setWidth} />
-          {!manifest?.static && <Wait label="Screenshot" run={() => shoot([ref])} />}
+          {!manifest?.static && (
+            <Wait label="Screenshot" doing="Capturing…" did="Captured" run={() => shoot([ref])} />
+          )}
         </div>
       }
     >
@@ -81,7 +84,13 @@ function Playground({ doc, variant }: { doc: Info; variant: string }) {
         </div>
         <Fields doc={doc} variant={variant} calls={calls} />
       </div>
-      <Code id={doc.id} props={propsOf(doc, variant)} slots={doc.slots} steady />
+      <Code
+        id={doc.id}
+        props={propsOf(doc, variant)}
+        slots={doc.slots}
+        steady
+        edit={(props) => setProps({ id: doc.id, variant }, props)}
+      />
     </Section>
   );
 }
@@ -180,6 +189,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
     );
   const error = doc.error ?? manifest?.docs[id]?.error ?? manifest?.error;
   const others = doc.variants.filter((v) => v !== variant);
+  const types = doc.types ?? [];
   const mine = shots.filter((s) => s.ref.split(":")[0] === id);
   const entries: Entry[] = error
     ? []
@@ -187,6 +197,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
         { id: "playground", label: "Playground" },
         ...(others.length ? [{ id: "variants", label: "Variants" }] : []),
         ...others.map((v) => ({ id: `variant-${v}`, label: v, deep: true })),
+        ...(types.length ? [{ id: "api", label: "API" }] : []),
       ];
   if (mine.length)
     entries.push(
@@ -202,6 +213,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
             {doc.path} · {doc.platforms.join(", ")}
           </p>
         </header>
+        {doc.description && <About text={doc.description} />}
         {error ? (
           <pre className="failed" role="alert">
             {error}
@@ -218,6 +230,11 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
                 </div>
               </Section>
             )}
+            {types.length > 0 && (
+              <Section id="api" title="API">
+                <Api types={types} />
+              </Section>
+            )}
           </>
         )}
         {mine.length > 0 && (
@@ -228,6 +245,8 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
               !manifest?.static && (
                 <Wait
                   label="Recapture all"
+                  doing="Capturing…"
+                  did="Captured"
                   run={() => shoot(doc.variants.map((v) => (v === "default" ? id : `${id}:${v}`)))}
                 />
               )

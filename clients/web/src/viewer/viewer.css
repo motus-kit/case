@@ -260,8 +260,26 @@ figcaption {
   height: auto;
 }
 .preview {
+  position: relative;
   width: 100%;
   text-align: center;
+}
+/* Over the frame while it loads, or over a shot while it is taken again. */
+.preview > .spinner,
+figure .stage > .spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -10px 0 0 -10px;
+  font-size: 20px;
+  color: var(--muted);
+}
+figure .stage {
+  position: relative;
+}
+figure .stage[aria-busy="true"] img {
+  opacity: 0.35;
+  transition: opacity 0.2s;
 }
 .preview iframe {
   display: block;
@@ -324,11 +342,54 @@ figcaption a {
 .code .attr {
   color: var(--muted);
 }
-.code .text {
+.code-tools {
   position: absolute;
   top: 16px;
   right: var(--pad);
+  display: flex;
+  gap: 14px;
   background: var(--bg);
+}
+.code textarea {
+  display: block;
+  width: 100%;
+  padding: 20px var(--pad);
+  border: 0;
+  background: var(--soft);
+  color: inherit;
+  font: 13px / 1.6 var(--mono);
+  resize: vertical;
+}
+.code textarea:focus-visible {
+  outline: 2px solid var(--name);
+  outline-offset: -2px;
+}
+.code textarea[aria-invalid] {
+  outline: 2px solid var(--error);
+  outline-offset: -2px;
+}
+.code-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px var(--pad);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.code-edit > span {
+  margin-right: auto;
+}
+.code-edit .bad {
+  color: var(--error);
+}
+.code-edit .button {
+  height: 28px;
+  font-size: 12px;
+}
+.button.primary {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
 }
 .failed {
   padding: 16px var(--pad);
@@ -337,6 +398,15 @@ figcaption a {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   text-align: left;
+}
+.failed.notice {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.failed.notice span {
+  flex: 1;
 }
 .failed summary {
   cursor: pointer;
@@ -443,12 +513,21 @@ figcaption a {
   border-radius: 0 0 12px 12px;
 }
 .play + .code pre,
-.example .code pre {
+.example .code pre,
+.play + .code textarea,
+.example .code textarea,
+.play + .code .code-edit {
   padding-left: 20px;
 }
-.play + .code .text,
-.example .code .text {
+.play + .code .code-tools,
+.example .code .code-tools {
   right: 16px;
+}
+.play + .code textarea {
+  border-radius: 0 0 12px 12px;
+}
+.play + .code.editing textarea {
+  border-radius: 0;
 }
 .examples {
   display: grid;
@@ -681,4 +760,122 @@ nav .none {
   * {
     transition: none !important;
   }
+}
+
+/* The doc's own words, under its name. */
+.about {
+  margin: -12px 0 0;
+  padding: 0 var(--pad) 32px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.head:has(+ .about) {
+  border-bottom: 0;
+}
+.about p {
+  max-width: 68ch;
+  margin: 0 0 8px;
+}
+.about p:last-child {
+  margin: 0;
+}
+/* What the component takes, from its types. */
+.api {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.api table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.api th,
+.api td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.api tr:last-child td {
+  border-bottom: 0;
+}
+.api th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.api td:first-child {
+  white-space: nowrap;
+}
+.api code {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.api .type {
+  color: var(--name);
+  overflow-wrap: anywhere;
+}
+.api small {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.api del {
+  color: var(--muted);
+}
+.api .note {
+  margin-top: 4px;
+  color: var(--error);
+}
+@media (max-width: 700px) {
+  .api thead {
+    display: none;
+  }
+  .api tr {
+    display: grid;
+    gap: 4px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .api tr:last-child {
+    border-bottom: 0;
+  }
+  .api td {
+    padding: 0;
+    border: 0;
+  }
+  .api td:empty {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .api .default:not(:empty)::before {
+    content: "Default ";
+    color: var(--muted);
+  }
+}
+.about code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+/* Was and Now side by side, each at its own size. */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 24px;
+  margin: 8px 24px 24px;
+}
+.stage .split img {
+  max-width: 100%;
+  margin: 0;
+}
+.split > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
 }

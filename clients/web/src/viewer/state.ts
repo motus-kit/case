@@ -11,11 +11,13 @@ export type State = {
   docs?: Info[];
   manifest?: Infer<typeof Manifest>;
   shots: ShotData[];
+  /** Captures in flight: a ref, or "*" for every doc, each with the targets asked for. */
+  busy: { refs: string[]; targets?: string[] | undefined }[];
   online: boolean;
   error?: string;
 };
 
-let state: State = { shots: [], online: false };
+let state: State = { shots: [], busy: [], online: false };
 let peer: Remote | undefined;
 const subs = new Set<() => void>();
 
@@ -39,8 +41,12 @@ const guard = (p: Promise<unknown>): void => {
   p.catch((e: Error) => put({ error: e.message }));
 };
 
+/** Fast, then again with types, which need the type checker: descriptions and the API table. */
 async function docs(): Promise<void> {
-  if (peer) put({ docs: await peer.call("docs.list", { props: true }) });
+  if (!peer) return;
+  put({ docs: await peer.call("docs.list", { props: true }) });
+  const typed = await peer.call("docs.list", { props: true, types: true }).catch(() => undefined);
+  if (typed) put({ docs: typed });
 }
 
 async function reload(): Promise<string> {
@@ -75,16 +81,41 @@ function applied(ref: { id: string; variant?: string | undefined }, props: Props
 /** No refs means every doc; no targets means every platform the docs name. */
 export async function shoot(refs: string[], targets?: string[]): Promise<void> {
   const q = { refs, ...(refs.length ? {} : { all: true }), ...(targets ? { targets } : {}) };
+  const job = { refs: refs.length ? refs : ["*"], targets };
+  put({ busy: [...state.busy, job] });
   const done = peer?.call("shot.capture", q, 120_000);
-  await done?.catch((e: Error) => put({ error: e.message }));
+  try {
+    await done;
+  } catch (e) {
+    put({ error: (e as Error).message });
+    throw e;
+  } finally {
+    put({ busy: state.busy.filter((j) => j !== job) });
+  }
 }
+
+export function dismiss(): void {
+  const { error: _, ...rest } = state;
+  state = rest as State;
+  for (const f of subs) f();
+}
+
+/** Whether this shot is being taken again. */
+export const capturing = (busy: State["busy"], s: ShotData): boolean =>
+  busy.some(
+    (j) => (j.refs.includes("*") || j.refs.includes(s.ref)) && (!j.targets || j.targets.includes(s.target)),
+  );
 
 /** Makes captures the new baselines. No refs means every changed one. */
 export async function accept(refs: string[], targets?: string[]): Promise<void> {
-  await peer
-    ?.call("shots.accept", { refs, ...(targets ? { targets } : {}) })
-    .catch((e: Error) => put({ error: e.message }));
-  await refreshShots();
+  try {
+    await peer?.call("shots.accept", { refs, ...(targets ? { targets } : {}) });
+  } catch (e) {
+    put({ error: (e as Error).message });
+    throw e;
+  } finally {
+    await refreshShots();
+  }
 }
 
 /** With source positions, where a server can map them. */

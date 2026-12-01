@@ -99,6 +99,7 @@ export class Docs {
       id: e.id,
       path: displayPath(this.config.root, e.file),
       platforms: e.platforms,
+      ...(data?.description ? { description: data.description } : {}),
       variants: ["default", ...Object.keys(data?.variants ?? {})],
       ...(data?.slots.length ? { slots: data.slots } : {}),
       ...(data?.width ? { width: data.width } : {}),

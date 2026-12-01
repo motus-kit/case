@@ -96,6 +96,7 @@ export function Preview(p: {
         data-sized={width ? "" : undefined}
         style={{ width: width ?? "100%", height, colorScheme: mode }}
       />
+      {near && !done && <span className="spinner" role="status" aria-label={`Loading ${id}`} />}
       {done?.error && (
         <details className="failed">
           <summary>{done.error.message.split("\n")[0]}</summary>
