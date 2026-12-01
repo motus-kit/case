@@ -10,8 +10,11 @@ nav
   a Bad
   a Button
   a Throws
+a Components
+span /
+code Button.doc.tsx
+span Web
 h1 Button
-p Button.doc.tsx · Web
 section
   h2 Playground
   button Auto width

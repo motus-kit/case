@@ -9,6 +9,7 @@
   --error: #b3261a;
   --ok: #1d7a46;
   --warn: #9a6200;
+  --edge: color-mix(in srgb, var(--fg) 28%, transparent);
   --pad: 32px;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
@@ -290,8 +291,34 @@ figure .stage[aria-busy="true"] img {
   margin: 0 auto;
   border: 0;
 }
+/* A set width is a page of its own: its background, edges you can see, a dimension line above. */
 .preview iframe[data-sized] {
-  outline: 1px dashed var(--line);
+  margin-bottom: 24px;
+  border-radius: 4px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 18px 40px -18px rgb(0 0 0 / 0.45);
+}
+.stage.tall .preview iframe[data-sized] {
+  min-height: 280px;
+}
+.ruler {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 11px;
+  margin: 20px auto 10px;
+  border-inline: 1px solid var(--edge);
+  color: var(--muted);
+  font: 11px / 1 var(--mono);
+  white-space: nowrap;
+}
+.ruler::before,
+.ruler::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--edge);
 }
 .preview iframe[data-wait] {
   visibility: hidden;
@@ -963,4 +990,66 @@ nav .none {
   align-items: center;
   gap: 8px;
   font-size: 12px;
+}
+
+/* A component's page opens on the same dotted canvas its renders sit on, fading out. */
+.hero {
+  display: grid;
+  gap: 16px;
+  padding: 40px var(--pad) 32px;
+  border-bottom: 1px solid var(--line);
+  background-image:
+    linear-gradient(to bottom, transparent, var(--bg) 85%), radial-gradient(var(--line) 1px, transparent 1px);
+  background-size:
+    auto,
+    16px 16px;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.crumbs a {
+  color: inherit;
+}
+.crumbs code {
+  font-size: 12px;
+}
+.chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px;
+}
+.hero .title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hero h1 {
+  margin: 0;
+  font-size: 44px;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+.hero .about {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hero .facts .link {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg);
+  text-decoration: none;
+}
+.hero .facts .link:hover {
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
