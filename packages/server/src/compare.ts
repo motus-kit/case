@@ -124,3 +124,23 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
     ...(changed ? { box: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 } } : {}),
   };
 }
+
+/** Lines gone (`- `) and added (`+ `) between two texts, in order, at most `max` then a count. */
+export function lineChanges(was: string, now: string, max = 20): string[] {
+  const [a, b] = [was.trimEnd().split("\n"), now.trimEnd().split("\n")];
+  // Longest common subsequence from each pair on, so the walk below goes forward.
+  const w = b.length + 1;
+  const lcs = new Int32Array((a.length + 1) * w);
+  const at = (i: number, j: number) => lcs[i * w + j] ?? 0;
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      lcs[i * w + j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
+  const out: string[] = [];
+  let [i, j] = [0, 0];
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) [i, j] = [i + 1, j + 1];
+    else if (j < b.length && (i === a.length || at(i, j + 1) > at(i + 1, j))) out.push(`+ ${b[j++]}`);
+    else out.push(`- ${a[i++]}`);
+  }
+  return out.length > max ? [...out.slice(0, max), `… ${out.length - max} more`] : out;
+}

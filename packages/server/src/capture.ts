@@ -155,7 +155,7 @@ export class Capture {
         ms: ms(),
         timing: r.timing,
       };
-      return shots.save(shot, key, shot.status === "same" ? undefined : { file, data: r.png });
+      return shots.save(shot, key, shot.status === "same" ? undefined : { file, data: r.png }, r.tree);
     } catch (e) {
       const code = e instanceof RpcError ? e.code : Code.capture;
       return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };
@@ -182,7 +182,7 @@ export class Capture {
             capture: Math.round(performance.now() - t2),
             encode: 0,
           };
-          return { png, rect: r.rect, client: page.clientId, timing };
+          return { png, rect: r.rect, client: page.clientId, timing, tree: r.tree };
         }
         // The page reloaded under us or the browser went away: take the new one and go again.
         if (attempt === 2 || (r instanceof RpcError && r.code === Code.renderTimeout)) {

@@ -290,9 +290,10 @@ internal object CaseRPC {
     val rev: String,
     val settle: Int,
     val error: RenderError? = null,
+    val tree: String? = null,
   ) : Writable {
     override val json
-      get() = fields("rect" to rect, "scale" to scale, "rev" to rev, "settle" to settle, "error" to error)
+      get() = fields("rect" to rect, "scale" to scale, "rev" to rev, "settle" to settle, "error" to error, "tree" to tree)
 
     companion object {
       fun read(n: Node) =
@@ -302,6 +303,7 @@ internal object CaseRPC {
           rev = n.field("rev").string(),
           settle = n.field("settle").int(),
           error = n.optional("error")?.let { RenderError.read(it) },
+          tree = n.optional("tree")?.let { it.string() },
         )
     }
   }
@@ -325,9 +327,10 @@ internal object CaseRPC {
     val error: ErrorInfo? = null,
     val baseline: String? = null,
     val diff: ShotDiff? = null,
+    val tree: ShotTree? = null,
   ) : Writable {
     override val json
-      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "session" to session, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff)
+      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "session" to session, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff, "tree" to tree)
 
     companion object {
       fun read(n: Node) =
@@ -350,6 +353,7 @@ internal object CaseRPC {
           error = n.optional("error")?.let { ErrorInfo.read(it) },
           baseline = n.optional("baseline")?.let { it.string() },
           diff = n.optional("diff")?.let { ShotDiff.read(it) },
+          tree = n.optional("tree")?.let { ShotTree.read(it) },
         )
     }
   }
@@ -403,6 +407,22 @@ internal object CaseRPC {
 
     companion object {
       fun read(n: Node): ShotStatus = n.choice(entries) { it.json }
+    }
+  }
+
+  data class ShotTree(
+    val path: String,
+    val changes: List<String>? = null,
+  ) : Writable {
+    override val json
+      get() = fields("path" to path, "changes" to changes)
+
+    companion object {
+      fun read(n: Node) =
+        ShotTree(
+          path = n.field("path").string(),
+          changes = n.optional("changes")?.let { it.list { it.string() } },
+        )
     }
   }
 

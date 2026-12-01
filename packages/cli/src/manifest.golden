@@ -131,6 +131,17 @@
       "output": "Record<string, unknown>"
     },
     {
+      "name": "tree",
+      "usage": "<id>[:variant]…",
+      "about": "what rendered as text: role, name, place and size a line, indented by nesting",
+      "args": 1000000,
+      "flags": {
+        "target": "string",
+        "width": "number",
+        "session": "string"
+      }
+    },
+    {
       "name": "shot",
       "usage": "<id>[:variant]… | --all | -",
       "about": "screenshots, held against .case/baseline",
@@ -147,7 +158,7 @@
         "watch": "bool",
         "fields": "string"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } }; tree?: { path: string; changes?: string[] } }[]"
     },
     {
       "name": "check",
@@ -159,7 +170,7 @@
         "session": "string",
         "fresh": "bool"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } }; tree?: { path: string; changes?: string[] } }[]"
     },
     {
       "name": "accept",

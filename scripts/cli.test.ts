@@ -58,6 +58,13 @@ test("a doc that isn't there is a usage error", async () => {
   expect(await casekit("read Nope")).toMatchObject({ code: 2, out: expect.stringContaining('"Nope"') });
 });
 
+test.skipIf(!browser)("tree: what rendered, as text an agent reads", async () => {
+  const t = await casekit("tree Button --session t");
+  expect(t.code).toBe(0);
+  expect(t.out).toMatch(/^text "Save" \d+,\d+ \d+x\d+$/m);
+  expect((await casekit("tree Button:big --session t")).out).toContain('text "BIG"');
+});
+
 test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the user's line", async () => {
   const first = await casekit("shot Button");
   expect(first.code).toBe(0);

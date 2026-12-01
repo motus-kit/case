@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Code, RpcError } from "@motus-kit/case";
 import { expectGolden } from "../../../scripts/golden";
 import { parseArgs, Usage } from "./args";
@@ -72,6 +75,8 @@ test("exit codes", () => {
   // check fails on a change too, but a render error comes first.
   const changed = { ...ok, diff: { ratio: 0.5 } };
   expect([[changed], [changed, bad], [ok, skip]].map((s) => exitCode(s, true))).toEqual([6, 4, 0]);
+  // Other words, same pixels: a change still.
+  expect(exitCode([{ ...ok, tree: { path: "t", changes: ["+ x"] } }], true)).toBe(6);
 });
 
 test("shot output: one ref, a batch, fields, json", async () => {
@@ -101,6 +106,16 @@ test("shot output: one ref, a batch, fields, json", async () => {
       [
         { ...ok, diff: { ratio: 0.5, side: "a.side.png" } },
         { ...ok, ref: "Card", status: "same" },
+      ],
+    ],
+    // Only the words changed: the tree lines say which.
+    [
+      "shot Button",
+      [
+        {
+          ...ok,
+          tree: { path: "a.tree.txt", changes: ['- text "Save" 8,4 45x29', '+ text "Go" 8,4 29x29'] },
+        },
       ],
     ],
     // A change from its baseline: where, and one picture of was, now and the marks.
@@ -145,6 +160,24 @@ test("shot --watch: what changed each round, until the server goes", async () =>
     seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
   }
   expectGolden(import.meta.dir, "watch", `${seen.join("\n")}\n`);
+});
+
+test("tree: what rendered as text, or why there is none", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tree-"));
+  writeFileSync(join(root, "a.tree.txt"), 'button "Save" 0,0 61x37\n  text "Save" 8,4 45x29\n');
+  const seen: string[] = [];
+  const has = { ...ok, tree: { path: "a.tree.txt" } };
+  for (const [args, shots] of [
+    ["tree Button", [has]],
+    ["tree Button --target web,ios", [has, { ...ok, target: "ios" }]],
+    ["tree Price:broken", [bad]],
+    ["tree Button --json", [has]],
+  ] as [string, ShotData[]][]) {
+    const f = fake(shots);
+    Object.assign(f.io.client, { root });
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+  }
+  expectGolden(import.meta.dir, "tree", `${seen.join("\n")}\n`);
 });
 
 test("usage errors exit 2 with a hint, and reach no server", async () => {

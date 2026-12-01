@@ -28,16 +28,7 @@ export async function shot(a: Args, io: Io, strict = false): Promise<number> {
     else if (a.verbose || single || !["same", "cached"].includes(s.status))
       for (const l of shotLines(s, req)) io.out(l);
   };
-  const params: Params<ServerMethods["shot.capture"]> = {
-    refs,
-    ...(a.all ? { all: true } : {}),
-    ...(a.target ? { targets: String(a.target).split(",") } : {}),
-    ...(a.width ? { width: Number(a.width) } : {}),
-    ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
-    ...(a.fresh === false ? { fresh: false } : {}),
-    ...(a.capture ? { capture: side(String(a.capture)) } : {}),
-    ...(a.session ? { session: String(a.session) } : {}),
-  };
+  const params = capture(a, refs);
   if (a.watch) return watch(params, a, io);
   const batch = await io.client.call(
     "shot.capture",
@@ -103,6 +94,18 @@ async function watch(params: Params<ServerMethods["shot.capture"]>, a: Args, io:
   }
 }
 
+/** What shot and tree ask the server for. */
+export const capture = (a: Args, refs: string[]): Params<ServerMethods["shot.capture"]> => ({
+  refs,
+  ...(a.all ? { all: true } : {}),
+  ...(a.target ? { targets: String(a.target).split(",") } : {}),
+  ...(a.width ? { width: Number(a.width) } : {}),
+  ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
+  ...(a.fresh === false ? { fresh: false } : {}),
+  ...(a.capture ? { capture: side(String(a.capture)) } : {}),
+  ...(a.session ? { session: String(a.session) } : {}),
+});
+
 function keep(s: ShotData, fields: string): object {
   return Object.fromEntries(Object.entries(s).filter(([k]) => fields.split(",").includes(k)));
 }
@@ -112,6 +115,6 @@ export function exitCode(shots: ShotData[], strict = false): number {
   const codes = shots.map((s) => s.error?.code);
   if (codes.includes(Code.notFresh) || codes.includes(Code.staleSchema)) return 5;
   if (shots.some((s) => s.status === "error")) return 4;
-  if (strict && shots.some((s) => s.diff)) return 6;
+  if (strict && shots.some((s) => s.diff || s.tree?.changes)) return 6;
   return shots.length && shots.every((s) => s.status === "skip") ? 3 : 0;
 }
