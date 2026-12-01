@@ -160,3 +160,58 @@ input {
     transform: rotate(1turn);
   }
 }
+.badge.warn {
+  color: #a15c00;
+}
+.badge.bad {
+  color: var(--error);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--fill);
+  font-weight: 600;
+}
+.field small.hint {
+  color: var(--muted);
+  font-weight: 400;
+}
+.field input:disabled {
+  color: var(--muted);
+  background: var(--fill);
+}
+.switch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.switch[disabled] {
+  opacity: 0.4;
+}
+.tabs .count {
+  margin-left: 6px;
+  border-radius: 8px;
+  padding: 0 6px;
+  font-size: 12px;
+  background: var(--fill);
+}
+.dialog .row {
+  display: flex;
+  gap: 8px;
+  justify-content: end;
+  margin-top: 14px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.item > div {
+  display: grid;
+  flex: 1;
+}
+.item small {
+  color: var(--muted);
+}
