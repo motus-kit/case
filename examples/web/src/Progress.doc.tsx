@@ -3,5 +3,5 @@ import { Progress } from "./Progress";
 
 export default doc(Progress, {
   props: { label: "Uploading photos", percent: 64 },
-  variants: { done: { label: "Uploaded", percent: 100 } },
+  variants: { start: { label: "Waiting to upload", percent: 0 }, done: { label: "Uploaded", percent: 100 } },
 });

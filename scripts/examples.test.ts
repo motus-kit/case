@@ -25,6 +25,7 @@ test("example swiftui reads", async () => {
   const docs = new Docs(await loadConfig(join(EXAMPLES, "swiftui")));
   await docs.scan();
   expect(docs.list().map((d) => [d.id, d.platforms, d.error])).toEqual([
+    ["Banner", ["ios"], undefined],
     ["PillButton", ["ios"], undefined],
     ["Profile", ["ios"], undefined],
     ["Spinner", ["ios"], undefined],
@@ -69,7 +70,7 @@ test("the expo example's docs load without its dependencies", async () => {
   const docs = new Docs(await loadConfig(root));
   await docs.scan();
   const all = docs.all();
-  expect(all.map((e) => e.id)).toEqual(["Button", "Pulse", "Stat"]);
+  expect(all.map((e) => e.id)).toEqual(["Button", "Card", "Pulse", "Stat"]);
   expect(all.flatMap((e) => e.error ?? [])).toEqual([]);
   expect(all.every((e) => e.platforms.join() === "react-native")).toBe(true);
   docs.close();
