@@ -22,16 +22,18 @@ export const EXITS: Record<number, string> = {
 
 export const COMMANDS: Record<string, Command> = {
   init: [
-    `[--provider]
+    `[--provider] [--dry-run]
 write case.config.tsx, keep baselines out of .gitignore
-  --provider  put a provider in case.config.tsx`,
+  --provider  put a provider in case.config.tsx
+  --dry-run  say what it would write, write nothing`,
     0,
     server("init"),
   ],
   skill: [
-    `[claude github opencode]
+    `[claude github opencode] [--dry-run]
 teach your agent case (writes <tool>/skills/case/SKILL.md)
 no names: each tool this repo uses, else claude
+  --dry-run  say what it would write, write nothing
 eg: casekit skill claude`,
     9,
     async () => (await import("./skill")).skill,
@@ -95,9 +97,10 @@ eg: casekit read Button`,
   ],
   show: ["<id>[:variant]\nshow a doc in the open viewer", 1, docs("show")],
   set: [
-    `<id>[:variant] key=value… | --reset
+    `<id>[:variant] key=value… | --reset [--dry-run]
 try props; they last until --reset
   --reset  undo every set value
+  --dry-run  check the props and print what they would be; set nothing
 eg: casekit set Button title="Delete all" disabled=true`,
     99,
     docs("set"),

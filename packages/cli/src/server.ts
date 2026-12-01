@@ -111,7 +111,7 @@ export async function init(a: Args, io: Io): Promise<number> {
   const made: string[] = [];
   const put = (name: string, text: string) => {
     if (existsSync(join(root, name))) return;
-    writeFileSync(join(root, name), text);
+    if (!a["dry-run"]) writeFileSync(join(root, name), text);
     made.push(name);
   };
   put("case.config.tsx", a.provider ? WITH_PROVIDER : CONFIG);
@@ -119,10 +119,11 @@ export async function init(a: Args, io: Io): Promise<number> {
   const ignore = join(root, ".gitignore");
   const old = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
   if (/^\/?\.case\/?$/m.test(old)) {
-    writeFileSync(ignore, old.replace(/^\/?\.case\/?$/m, ".case/*\n!.case/baseline/"));
+    if (!a["dry-run"]) writeFileSync(ignore, old.replace(/^\/?\.case\/?$/m, ".case/*\n!.case/baseline/"));
     made.push(".gitignore");
   }
-  if (!io.data({ made }, a)) io.out(made.length ? `init ${made.join(" ")}` : "init nothing to do");
+  if (!io.data({ made }, a))
+    io.out(made.length ? `${a["dry-run"] ? "would " : ""}init ${made.join(" ")}` : "init nothing to do");
   return 0;
 }
 

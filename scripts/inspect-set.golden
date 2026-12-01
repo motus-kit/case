@@ -9,3 +9,35 @@ exit 2
 $ casekit set Button title=Hi
 set Button title="Hi"
 exit 0
+
+$ casekit set Button titel=Hi --dry-run
+error -32602 no prop "titel" in Button; it has title disabled tone onPress  hint: casekit help set
+exit 2
+
+$ casekit set Button disabled=true --dry-run --json
+{
+  "title": "Hi",
+  "disabled": true
+}
+exit 0
+
+$ casekit set Button title=Bye --dry-run --json
+{
+  "title": "Bye"
+}
+exit 0
+
+$ casekit set Button title=Bye --dry-run
+would set Button title="Bye"
+exit 0
+
+$ casekit set Button --reset --dry-run
+would reset Button
+exit 0
+
+$ casekit set Button disabled=true --dry-run --json
+{
+  "title": "Hi",
+  "disabled": true
+}
+exit 0

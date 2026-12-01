@@ -2,19 +2,22 @@
   "commands": [
     {
       "name": "init",
-      "usage": "[--provider]",
+      "usage": "[--provider] [--dry-run]",
       "about": "write case.config.tsx, keep baselines out of .gitignore",
       "args": 0,
       "flags": {
-        "provider": "bool"
+        "provider": "bool",
+        "dry-run": "bool"
       }
     },
     {
       "name": "skill",
-      "usage": "[claude github opencode]",
+      "usage": "[claude github opencode] [--dry-run]",
       "about": "teach your agent case (writes <tool>/skills/case/SKILL.md)",
       "args": 9,
-      "flags": {}
+      "flags": {
+        "dry-run": "bool"
+      }
     },
     {
       "name": "start",
@@ -108,11 +111,12 @@
     },
     {
       "name": "set",
-      "usage": "<id>[:variant] key=value… | --reset",
+      "usage": "<id>[:variant] key=value… | --reset [--dry-run]",
       "about": "try props; they last until --reset",
       "args": 99,
       "flags": {
-        "reset": "bool"
+        "reset": "bool",
+        "dry-run": "bool"
       },
       "output": "Record<string, unknown>"
     },

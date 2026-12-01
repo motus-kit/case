@@ -172,7 +172,6 @@ export class App {
   }
 
   viewed = () => [...this.conns].some((c) => c.info?.role === "viewer");
-
   broadcast(role: "viewer" | "capture" | undefined, f: (p: Client) => void): void {
     for (const c of this.conns) if (c.peer && c.info && (!role || c.info.role === role)) f(c.peer);
   }
@@ -225,13 +224,14 @@ export class App {
       if (!this.viewed()) throw new RpcError(Code.noClient, "no viewer is open; run casekit open");
       this.log.info("show", refName(found));
     },
-    "props.set": async ({ ref, props, reset }) => {
+    "props.set": async ({ ref, props, reset, dryRun }) => {
       const found = await this.#ref(refName(ref));
       // Read after the set, an earlier save would drop it.
       await this.docs.fresh(found.id);
-      if (reset) this.docs.reset(found);
+      if (reset && !dryRun) this.docs.reset(found);
       if (props && !reset) await this.inspect.check(found, props);
       const compiled = Object.fromEntries(Object.entries(props ?? {}).map(([k, v]) => [k, compile(k, v)]));
+      if (dryRun) return reset ? {} : { ...this.docs.overrides(found), ...compiled };
       const now = reset ? {} : this.docs.set(found, compiled);
       this.log.info(reset ? "reset" : "set", `${refName(found)}${reset ? "" : ` ${JSON.stringify(props)}`}`);
       this.broadcast("viewer", (p) => p.notify("props.changed", { ref: found, props: now }));

@@ -64,11 +64,13 @@ export async function skill(a: Args, io: Io): Promise<number> {
     return { tool, status, path, text };
   });
   for (const f of files) {
-    if (f.status === "same") continue;
+    if (f.status === "same" || a["dry-run"]) continue;
     mkdirSync(dirname(f.path), { recursive: true });
     writeFileSync(f.path, f.text);
   }
   const done = files.map(({ tool, status, path }) => ({ tool, status, path: relative(io.cwd, path) }));
-  if (!io.data(done, a)) for (const f of done) io.out(`${f.status} ${f.tool} ${f.path}`);
+  if (!io.data(done, a))
+    for (const f of done)
+      io.out(`${a["dry-run"] && f.status !== "same" ? "would " : ""}${f.status} ${f.tool} ${f.path}`);
   return 0;
 }

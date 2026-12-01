@@ -55,9 +55,10 @@ export async function set(a: Args, io: Io): Promise<number> {
   const result = await io.client.call("props.set", {
     ref: ref(name),
     ...(a.reset ? { reset: true } : { props }),
+    ...(a["dry-run"] ? { dryRun: true } : {}),
   });
   if (io.data(result, a)) return 0;
   const text = Object.entries(props).map(([k, v]) => `${k}=${short(v)}`);
-  io.out(a.reset ? `reset ${name}` : `set ${name} ${text.join(" ")}`);
+  io.out(`${a["dry-run"] ? "would " : ""}${a.reset ? `reset ${name}` : `set ${name} ${text.join(" ")}`}`);
   return 0;
 }
