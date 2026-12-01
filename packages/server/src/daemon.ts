@@ -125,8 +125,17 @@ export async function start(o: StartOptions): Promise<boolean> {
       for (const l of [rule, ...rows.map(([k, v]) => `| ${k.padEnd(7)} | ${v.padEnd(w)} |`), rule, "---"])
         o.print(l);
       const print = o.print;
+      // Stacks lose library frames here; casekit logs --req has them whole.
+      const tidy = (s: string) =>
+        s
+          .split("\n")
+          .filter((l) => l.trim() && !l.includes("/node_modules/"))
+          .join("\n")
+          .replaceAll(`${config.root}/`, "");
       const orange = (s: string) => (/ \[reload\] /.test(s) ? `\x1b[38;5;208m${s}\x1b[39m` : s);
-      log.tail(o.color ? (s) => print(orange(s)) : print, ["case", "listen", "docs"]);
+      // Unchanged shots stay in the log file: the terminal shows what changed.
+      const skip = ["case", "listen", "docs", "same", "cached"];
+      log.tail(o.color ? (s) => print(orange(tidy(s))) : (s) => print(tidy(s)), skip);
     }
     o.ready?.(app.url);
     await done;
