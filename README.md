@@ -211,7 +211,7 @@ The loop that matters is change a prop, see it.
 | Cut a shot from a whole iPhone screen       | 31 ms          |
 | Memory, idle / after 100 shots              | 141 / 410 MB   |
 
-Most of a command's time is Bun starting the CLI (about 14 ms). Idle memory is mostly Bun's bundler. On Linux CI memory after the bench is 259 MB.
+Most of a command's time is Bun starting the CLI (about 14 ms). Idle memory is mostly Bun's bundler. On Linux CI memory after the bench is 270-340 MB.
 
 **Web**
 
