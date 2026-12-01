@@ -72,11 +72,21 @@ export function slotProps(slots: unknown): Record<string, unknown> {
   );
 }
 
-/** An override as the component gets it: `{ $action }` a callback, `{ $slot }` one of the slot's fills. */
-export function revive(v: unknown, slot?: unknown): unknown {
+/** Runs JSX the server compiled (`$js`, calling `h` and `F`) with the names a doc imports. */
+export type Run = (js: string) => unknown;
+
+/**
+ * An override as the component gets it: `{ $action }` a callback, `{ $slot }` one of the slot's fills,
+ * `{ $jsx }` JSX typed in the viewer, which only a host that can `run` it renders.
+ */
+export function revive(v: unknown, slot?: unknown, run?: Run): unknown {
   if (!v || typeof v !== "object" || Array.isArray(v)) return v;
   const o = v as Record<string, unknown>;
   if (typeof o.$action === "string") return action(o.$action);
   if (typeof o.$slot === "string") return fillsOf(slot)[o.$slot]?.();
+  if (typeof o.$js === "string") {
+    if (!run) throw new Error("JSX typed in the viewer renders on web only; pick one of the doc's fills");
+    return run(o.$js);
+  }
   return v;
 }

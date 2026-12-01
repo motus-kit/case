@@ -9,6 +9,7 @@ import { type Devices, localDevices } from "./devices";
 import { isDoc } from "./discover";
 import { type DocEntry, Docs, propDiff, refName } from "./docs";
 import { Inspect } from "./inspect";
+import { compile } from "./jsx";
 import type { Log } from "./log";
 import { type ClientInfo, Native } from "./native";
 import { type Client, Pool } from "./pool";
@@ -230,7 +231,8 @@ export class App {
       await this.docs.fresh(found.id);
       if (reset) this.docs.reset(found);
       if (props && !reset) await this.inspect.check(found, props);
-      const now = reset ? {} : this.docs.set(found, props ?? {});
+      const compiled = Object.fromEntries(Object.entries(props ?? {}).map(([k, v]) => [k, compile(k, v)]));
+      const now = reset ? {} : this.docs.set(found, compiled);
       this.log.info(reset ? "reset" : "set", `${refName(found)}${reset ? "" : ` ${JSON.stringify(props)}`}`);
       this.broadcast("viewer", (p) => p.notify("props.changed", { ref: found, props: now }));
       return now;

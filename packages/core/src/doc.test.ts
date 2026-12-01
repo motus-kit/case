@@ -11,3 +11,9 @@ test("a slot shows its first fill until the viewer picks another, text, or none"
   expect(revive(null, slots.footer)).toBeNull();
   expect((revive({ $action: "onPress" }) as { $action: string }).$action).toBe("onPress");
 });
+
+test("JSX typed in the viewer runs where the host can run it", () => {
+  const jsx = { $jsx: "<B />", $js: "h(B, null)" };
+  expect(revive(jsx, undefined, (js) => `ran ${js}`)).toBe("ran h(B, null)");
+  expect(() => revive(jsx)).toThrow("renders on web only");
+});

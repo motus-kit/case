@@ -22,11 +22,7 @@ self.onmessage = (e: MessageEvent<{ code: string }>) => {
         props: toProps(props ?? {}),
         variants: toProps(variants ?? {}),
         slots: Object.keys(slots ?? {}),
-        fills: Object.fromEntries(
-          Object.entries(slots ?? {})
-            .filter(([, s]) => typeof s !== "function")
-            .map(([k, s]) => [k, Object.keys(fillsOf(s))]),
-        ),
+        fills: Object.fromEntries(Object.entries(slots ?? {}).map(([k, s]) => [k, Object.keys(fillsOf(s))])),
       },
     });
   } catch (err) {

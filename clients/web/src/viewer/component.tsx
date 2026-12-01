@@ -6,7 +6,7 @@ import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
 import { groupShots, ShotGroups, Wait } from "./pages";
 import { type Called, Preview } from "./preview";
-import { docHref, type Info, setProps, shoot, useStore } from "./state";
+import { docHref, type Info, shoot, trySetProps, useStore } from "./state";
 
 const WIDTHS = [
   { label: "Auto width", Icon: Fit },
@@ -87,9 +87,9 @@ function Playground({ doc, variant }: { doc: Info; variant: string }) {
       <Code
         id={doc.id}
         props={propsOf(doc, variant)}
-        slots={doc.slots}
+        fills={doc.fills}
         steady
-        edit={(props) => setProps({ id: doc.id, variant }, props)}
+        edit={(props) => trySetProps({ id: doc.id, variant }, props)}
       />
     </Section>
   );
@@ -113,7 +113,7 @@ function Variant({ doc, variant }: { doc: Info; variant: string }) {
       <div className="card stage">
         <Preview id={doc.id} variant={variant} />
       </div>
-      {code && <Code id={doc.id} props={propsOf(doc, variant)} slots={doc.slots} />}
+      {code && <Code id={doc.id} props={propsOf(doc, variant)} fills={doc.fills} />}
     </article>
   );
 }

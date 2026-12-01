@@ -61,8 +61,16 @@ export async function refreshShots(): Promise<void> {
 
 /** Set (or with no props, reset) the overrides of one variant. */
 export function setProps(ref: { id: string; variant: string }, props?: Props): void {
-  if (peer) guard(peer.call("props.set", { ref, ...(props ? { props } : { reset: true }) }));
-  else applied(ref, props ? { ...overridesOf(ref), ...props } : {});
+  if (!props) {
+    if (peer) guard(peer.call("props.set", { ref, reset: true }));
+    else applied(ref, {});
+  } else guard(trySetProps(ref, props));
+}
+
+/** Set overrides, and say what the server refused. */
+export async function trySetProps(ref: { id: string; variant: string }, props: Props): Promise<void> {
+  if (peer) await peer.call("props.set", { ref, props });
+  else applied(ref, { ...overridesOf(ref), ...props });
 }
 
 function overridesOf(ref: { id: string; variant: string }): Props {

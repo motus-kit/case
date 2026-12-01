@@ -67,7 +67,7 @@ export default doc(Button, {
 ```
 
 - Each variant overrides `props`. Cover the states that look different.
-- `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them in a dropdown, with Text and None; the first is the default.
+- `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them to start from; the first is the default. The viewer shows a node prop as the JSX the doc writes (an arrow's body; a block body shows as `…`) and edits it in a code editor. On web, typed JSX renders with what the doc imports, so import what the JSX may use. React Native can pick a fill but not run typed JSX.
 - `canvas: { width: 420 }` sets the width of the render.
 - The viewer's API table and description come from doc comments on the component and its props. `description: "…"` in the doc overrides the component's.
 - Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).

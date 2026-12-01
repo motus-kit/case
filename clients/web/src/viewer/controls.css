@@ -118,11 +118,113 @@ select.input {
   width: 100%;
   max-width: 420px;
 }
-/* A node prop: what fills it, and its text when that is text. */
-.slot {
-  display: grid;
+/* A node prop: its JSX on one line, in a field that opens the editor. */
+.input.node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.node-code {
+  overflow: hidden;
+  color: inherit;
+  font: 12px var(--mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.input:focus-visible {
+  outline: 2px solid var(--name);
+  outline-offset: 1px;
+}
+/* The node editor: a dialog over the page, with the code as its body. */
+.sheet {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.18);
+}
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: rise 0.16s ease-out;
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.32);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-title {
+  margin: 0;
+  font-size: 14px;
+}
+.sheet-type {
+  overflow: hidden;
+  font: 12px var(--mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sheet select.sheet-pick {
+  width: auto;
+  margin-left: auto;
+  flex: none;
+  height: 30px;
+}
+.editor {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 16px;
+  border: 0;
+  background: var(--soft);
+  color: inherit;
+  font: 13px / 1.6 var(--mono);
+  tab-size: 2;
+  resize: vertical;
+}
+.sheet > .editor {
+  flex: 1;
+  overflow: auto;
+}
+.editor:focus-visible {
+  outline: 2px solid var(--name);
+  outline-offset: -2px;
+}
+.editor[aria-invalid] {
+  outline: 2px solid var(--error);
+  outline-offset: -2px;
+}
+.editor[readonly] {
+  color: var(--muted);
+}
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.sheet-note {
+  margin-right: auto;
+}
+.sheet-note.bad {
+  color: var(--error);
+  white-space: pre-wrap;
+}
+.sheet-foot .button {
+  height: 30px;
   gap: 6px;
-  max-width: 420px;
+  font-size: 12px;
 }
 .field code {
   color: var(--muted);
@@ -225,6 +327,12 @@ select.input {
 [data-phase="failed"] {
   animation: shake 0.3s ease-in-out;
 }
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
 @keyframes appear {
   from {
     opacity: 0;
@@ -245,6 +353,9 @@ select.input {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
   .button:active:not(:disabled),
   .again:active,
   .seg.icons button:active,
