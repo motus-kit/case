@@ -201,7 +201,7 @@ export class App {
       url: this.url,
       root: this.config.root,
       uptime: Date.now() - this.#started,
-      docs: this.docs.all().length,
+      docs: this.docs.prune().length,
       rev: this.web.manifest.rev,
       browser: this.pool.state,
       queue: this.pool.queue,
