@@ -28,6 +28,8 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | `casekit inspect Button`                                                  | props, types, defaults, variants, files, last shots        |
 | `casekit shot Button`, `casekit shot Button:danger`, `casekit shot --all` | screenshots                                                |
 | `casekit shot Button --width 390`                                         | at a narrow width                                          |
+| `casekit shot 'Form*'`, `casekit shot -`                                 | a glob, or ids one per line on stdin                       |
+| `casekit shot --all --target web,ios`                                     | only those targets                                         |
 | `casekit shot Button --fields path`                                       | only the PNG path                                          |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button --no-launch`                                         | print the viewer URL for a person                          |
@@ -40,8 +42,8 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels gets `diff: {ratio, path}` and a red-marked `<variant>.diff.png`; `shots.accept` (or Accept in the viewer) makes it the new baseline.
-Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render error, 5 not fresh (shoot again).
+PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels gets `diff: {ratio, path}` and a red-marked `<variant>.diff.png`; Accept in the viewer (`casekit open`) makes it the new baseline. If the change is meant, say so, or copy the PNG over `.case/baseline/<id>/<target>/<variant>.png`.
+Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
 
 React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
 
