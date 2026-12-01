@@ -1,6 +1,6 @@
 export const HELP = `case — component docs and screenshots for agents
 
-casekit init [--provider]               write case.config.tsx, .gitignore entry
+casekit init [--provider]               write case.config.tsx, keep baselines out of .gitignore
 casekit skill [claude github opencode]  teach your agent case (adds or updates SKILL.md)
 casekit start [--detach]                start the server (other commands start it for you)
 casekit stop | status | config | doctor [--install]
@@ -8,7 +8,7 @@ casekit ls [--props] [--target web] [--grep text]
 casekit inspect <id>                    props, types, defaults, variants, files
 casekit show <id>[:variant]             show a doc in the open viewer
 casekit set <id>[:variant] key=value… | --reset
-casekit shot <id>[:variant]… | --all | -   screenshots into __screenshots__ by each doc
+casekit shot <id>[:variant]… | --all | -   screenshots into .case/compare, held against .case/baseline
 casekit open [<id>]                     viewer in your browser
 casekit build [--out dist]              static viewer
 casekit logs [-f] [--since 5m] [--level warn] [--grep text] [--req r1]

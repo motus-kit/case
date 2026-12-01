@@ -40,7 +40,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs sit next to each doc: `__screenshots__/<id>/<target>/<variant>.png`.
+PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels gets `diff: {ratio, path}` and a red-marked `<variant>.diff.png`; `shots.accept` (or Accept in the viewer) makes it the new baseline.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render error, 5 not fresh (shoot again).
 
 React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
@@ -67,8 +67,9 @@ export default doc(Button, {
 ```
 
 - Each variant overrides `props`. Cover the states that look different.
-- `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop.
+- `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them to start from; the first is the default. The viewer shows a node prop as the JSX the doc writes (an arrow's body; a block body shows as `…`) and edits it in a code editor. On web, typed JSX renders with what the doc imports, so import what the JSX may use. React Native can pick a fill but not run typed JSX.
 - `canvas: { width: 420 }` sets the width of the render.
+- The viewer's API table and description come from doc comments on the component and its props. `description: "…"` in the doc overrides the component's.
 - Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).
 - Use fixed data: no clocks, random values or network.
 <!-- case:end -->

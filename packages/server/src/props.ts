@@ -13,6 +13,8 @@ export type Prop = {
   deprecated?: string;
 };
 export type Interface = {
+  /** The component's doc comment. */
+  description?: string;
   /** Where the component is. */
   file?: string;
   line?: number;
@@ -125,6 +127,8 @@ export async function readInterface(c: Checker, file: string): Promise<Interface
   const props = type && (await c.props(type));
   if (type && !f && !props) throw new Error("the component's type could not be read");
   const out: Interface = { props: [], inherited: [] };
+  const about = real && (await c.comment(real)).trim();
+  if (about) out.description = about;
   if (decl && !decl.file.includes("/node_modules/")) {
     const end = (node(decl.node.name) ?? decl.node).end;
     out.file = decl.file;

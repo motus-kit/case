@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "@motus-kit/case";
 import { type Args, Usage } from "./args";
@@ -112,10 +112,11 @@ export async function init(a: Args, io: Io): Promise<number> {
     made.push(name);
   };
   put("case.config.tsx", a.provider ? WITH_PROVIDER : CONFIG);
+  // .case/ keeps its own .gitignore, so baselines are committed. A whole-folder entry would hide them.
   const ignore = join(root, ".gitignore");
   const old = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
-  if (!/^\.case\/?$/m.test(old)) {
-    appendFileSync(ignore, `${old && !old.endsWith("\n") ? "\n" : ""}.case/\n`);
+  if (/^\/?\.case\/?$/m.test(old)) {
+    writeFileSync(ignore, old.replace(/^\/?\.case\/?$/m, ".case/*\n!.case/baseline/"));
     made.push(".gitignore");
   }
   if (!io.data({ made }, a)) io.out(made.length ? `init ${made.join(" ")}` : "init nothing to do");

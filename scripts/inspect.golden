@@ -1,9 +1,9 @@
 $ casekit inspect Button
 Button  web
-  src/Button.tsx:8   src/Button.doc.tsx
-  title: string                        = "Save"
-  disabled?: boolean                   = false
-  tone?: "danger" | "normal" | "quiet" = "normal"
+  src/Button.tsx:16   src/Button.doc.tsx
+  title: string                        = "Save"    What pressing it does, as a verb: "Save", not "OK".
+  disabled?: boolean                   = false     Shown but not pressable, while the action can't run.
+  tone?: "danger" | "normal" | "quiet" = "normal"  `quiet` for a second choice beside a main one, `danger` for what can't be undone.
   onPress?: () => void                 action
   variants: disabled { disabled: true } · quiet { title: "Cancel", tone: "quiet" } · danger { title: "Delete", tone: "danger" }
 exit 0
@@ -47,9 +47,10 @@ $ casekit inspect Button --json
     "web"
   ],
   "sources": [
-    "src/Button.tsx:8",
+    "src/Button.tsx:16",
     "src/Button.doc.tsx"
   ],
+  "description": "Starts an action. One main button per view; the rest are `quiet`.\n\nFor moving to another page, use a link instead.",
   "props": [
     {
       "name": "title",
@@ -59,6 +60,7 @@ $ casekit inspect Button --json
       "accepts": [
         "string"
       ],
+      "description": "What pressing it does, as a verb: \"Save\", not \"OK\".",
       "value": "Save"
     },
     {
@@ -69,6 +71,7 @@ $ casekit inspect Button --json
       "accepts": [
         "boolean"
       ],
+      "description": "Shown but not pressable, while the action can't run.",
       "value": false
     },
     {
@@ -81,7 +84,8 @@ $ casekit inspect Button --json
         "\"normal\"",
         "\"quiet\""
       ],
-      "default": "\"normal\""
+      "default": "\"normal\"",
+      "description": "`quiet` for a second choice beside a main one, `danger` for what can't be undone."
     },
     {
       "name": "onPress",
@@ -126,9 +130,9 @@ Badge web variants default good
   children: string        = "Draft"
   tone?: "good" | "plain" = "plain"
 Button web variants default disabled quiet danger
-  title: string                        = "Save"
-  disabled?: boolean                   = false
-  tone?: "danger" | "normal" | "quiet" = "normal"
+  title: string                        = "Save"    What pressing it does, as a verb: "Save", not "OK".
+  disabled?: boolean                   = false     Shown but not pressable, while the action can't run.
+  tone?: "danger" | "normal" | "quiet" = "normal"  `quiet` for a second choice beside a main one, `danger` for what can't be undone.
   onPress?: () => void                 action
 Card web variants default long slots footer
   title: string      = "Invite team"

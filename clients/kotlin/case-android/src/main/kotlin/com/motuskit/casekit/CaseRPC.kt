@@ -322,9 +322,11 @@ internal object CaseRPC {
     val timing: Timing? = null,
     val reason: String? = null,
     val error: ErrorInfo? = null,
+    val baseline: String? = null,
+    val diff: ShotDiff? = null,
   ) : Writable {
     override val json
-      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error)
+      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff)
 
     companion object {
       fun read(n: Node) =
@@ -344,6 +346,24 @@ internal object CaseRPC {
           timing = n.optional("timing")?.let { Timing.read(it) },
           reason = n.optional("reason")?.let { it.string() },
           error = n.optional("error")?.let { ErrorInfo.read(it) },
+          baseline = n.optional("baseline")?.let { it.string() },
+          diff = n.optional("diff")?.let { ShotDiff.read(it) },
+        )
+    }
+  }
+
+  data class ShotDiff(
+    val ratio: Double,
+    val path: String? = null,
+  ) : Writable {
+    override val json
+      get() = fields("ratio" to ratio, "path" to path)
+
+    companion object {
+      fun read(n: Node) =
+        ShotDiff(
+          ratio = n.field("ratio").number(),
+          path = n.optional("path")?.let { it.string() },
         )
     }
   }

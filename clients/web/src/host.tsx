@@ -1,6 +1,16 @@
 // Loads docs and renders one at a time. Shared by capture pages and viewer frames.
-import { action, type Doc, type Infer, type Json, type Manifest, type RenderError } from "@motus-kit/case";
-import { Component, type ComponentType, createElement, type ReactNode } from "react";
+import {
+  action,
+  type Doc,
+  type Infer,
+  type Json,
+  type Manifest,
+  type RenderError,
+  type Run,
+  revive,
+  slotProps,
+} from "@motus-kit/case";
+import { Component, type ComponentType, createElement, Fragment, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
@@ -42,18 +52,28 @@ const restart = (): Promise<never> => {
   return new Promise(() => {});
 };
 const frame = () => new Promise((r) => requestAnimationFrame(r));
-const revive = (v: Json): unknown => {
-  const name = v && typeof v === "object" && !Array.isArray(v) ? v.$action : undefined;
-  return typeof name === "string" ? action(name) : v;
-};
+type Scope = Record<string, unknown>;
+type Loaded = { doc: Doc; scope: Scope };
 
-export function propsOf(doc: Doc, variant?: string, overrides?: Props): Record<string, unknown> {
-  const slots = Object.entries((doc.slots ?? {}) as Record<string, () => unknown>);
+/** Runs compiled JSX with the names the doc imports. */
+const runner =
+  (scope: Scope): Run =>
+  (js) => {
+    const names = Object.keys(scope);
+    return new Function("h", "F", ...names, `return (${js});`)(
+      createElement,
+      Fragment,
+      ...names.map((n) => scope[n]),
+    );
+  };
+
+export function propsOf(doc: Doc, variant?: string, overrides?: Props, run?: Run): Record<string, unknown> {
+  const slots = (doc.slots ?? {}) as Record<string, unknown>;
   return {
     ...doc.props,
-    ...Object.fromEntries(slots.map(([k, f]) => [k, f()])),
+    ...slotProps(slots),
     ...(variant && variant !== "default" ? doc.variants?.[variant] : {}),
-    ...Object.fromEntries(Object.entries(overrides ?? {}).map(([k, v]) => [k, revive(v)])),
+    ...Object.fromEntries(Object.entries(overrides ?? {}).map(([k, v]) => [k, revive(v, slots[k], run)])),
   };
 }
 
@@ -112,15 +132,15 @@ export class Host {
     return (await this.#manifest).rev;
   }
 
-  async #load(id: string): Promise<Doc> {
+  async #load(id: string): Promise<Loaded> {
     const m = await this.#manifest;
     const entry = m.docs[id];
     if (!entry?.js) throw new Error(entry?.error ?? m.error ?? `no doc ${id}`);
     const [mod] = await Promise.all([
-      import(new URL(entry.js, document.baseURI).href) as Promise<{ default: Doc }>,
+      import(new URL(entry.js, document.baseURI).href) as Promise<{ default: Doc; __caseScope?: Scope }>,
       this.#css(entry.css),
     ]);
-    return mod.default;
+    return { doc: mod.default, scope: mod.__caseScope ?? {} };
   }
 
   /** Only this doc's stylesheet is on, so docs can't style each other. */
@@ -141,7 +161,7 @@ export class Host {
     this.#error = undefined;
     try {
       if (this.failed) throw this.failed;
-      const doc = await this.#load(target.id);
+      const { doc, scope } = await this.#load(target.id);
       const width = target.width ?? doc.canvas?.width;
       this.#box.style.width = width ? `${width}px` : "";
       this.#box.toggleAttribute("data-width", Boolean(width));
@@ -149,7 +169,7 @@ export class Host {
       const key = fresh ? String(++this.#mounts) : `${target.id}:${target.variant}`;
       const el = createElement(
         doc.component as ComponentType<object>,
-        propsOf(doc, target.variant, target.props),
+        propsOf(doc, target.variant, target.props, runner(scope)),
       );
       const onError = (e: Error, componentStack: string) => {
         this.#error = { ...toError(e), componentStack };
