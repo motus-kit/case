@@ -41,6 +41,46 @@ function parse(text: string, kind: Kind): Json | undefined {
   }
 }
 
+const isNode = (t: Type | undefined) =>
+  t?.kind === "slot" || /\bReact(Node|Element)\b|JSX\.Element/.test(t?.type ?? "");
+
+/** What a node prop shows: one of the doc's fills, text, or nothing. */
+function Slot(p: { label: string; fills: string[]; value: Json | undefined; set(v: Json): void }) {
+  const { fills, value } = p;
+  const choice =
+    value === undefined
+      ? (fills[0] ?? "none")
+      : value === null
+        ? "none"
+        : isObject(value) && typeof value.$slot === "string"
+          ? value.$slot
+          : "text";
+  return (
+    <div className="slot">
+      <select
+        className="input"
+        aria-label={p.label}
+        value={choice}
+        onChange={(e) => {
+          const v = e.target.value;
+          p.set(v === "none" ? null : v === "text" ? p.label : { $slot: v });
+        }}
+      >
+        {fills.map((f) => (
+          <option key={f} value={f}>
+            {f === "default" ? "From the doc" : f}
+          </option>
+        ))}
+        <option value="text">Text</option>
+        <option value="none">None</option>
+      </select>
+      {typeof value === "string" && (
+        <Input label={`${p.label} text`} kind="string" value={value} set={p.set} />
+      )}
+    </div>
+  );
+}
+
 function Input(p: { label: string; kind: Kind; value: Json | undefined; set(v: Json): void }) {
   // While focused the field shows what was typed, not the server's echo of it.
   const [draft, setDraft] = useState<string>();
@@ -113,10 +153,14 @@ export const propsOf = (doc: Info, variant: string): Props => ({
 function rows(doc: Info, props: Props): { name: string; value: Json | undefined; type?: Type }[] {
   const types = doc.types ?? [];
   const byName = new Map(types.map((t) => [t.name, t]));
-  const typed = types.filter((t) => t.name in props || t.kind === "value");
+  const typed = types.filter((t) => t.name in props || t.kind !== "action");
   const rest = Object.keys(props).filter((n) => !byName.has(n));
   return [
-    ...typed.map((t) => ({ name: t.name, type: t, value: props[t.name] ?? literal(t.default ?? "") })),
+    ...typed.map((t) => ({
+      name: t.name,
+      type: t,
+      value: t.name in props ? props[t.name] : literal(t.default ?? ""),
+    })),
     ...rest.map((name) => ({ name, value: props[name] })),
   ];
 }
@@ -137,6 +181,9 @@ export function Fields({ doc, variant, calls }: { doc: Info; variant: string; ca
         )}
       </header>
       {all.map(({ name, value: v, type }) => {
+        const picked =
+          v === undefined || v === null || typeof v === "string" || (isObject(v) && "$slot" in v);
+        const node = isNode(type) && picked;
         const special = v !== undefined && isObject(v) && Object.keys(v).some((k) => k.startsWith("$"));
         const mine = calls.filter((c) => c.name === name);
         return (
@@ -145,7 +192,14 @@ export function Fields({ doc, variant, calls }: { doc: Info; variant: string; ca
               {name}
               {name in over && <em>edited</em>}
             </span>
-            {!special ? (
+            {node ? (
+              <Slot
+                label={name}
+                fills={doc.fills?.[name] ?? (doc.slots?.includes(name) ? ["default"] : [])}
+                value={v}
+                set={(x) => setProps(ref, { [name]: x })}
+              />
+            ) : !special ? (
               <Input
                 label={name}
                 kind={kindOf(type?.type, v)}

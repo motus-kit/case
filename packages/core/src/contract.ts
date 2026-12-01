@@ -58,6 +58,8 @@ export const DocInfo = t.object({
   description: t.opt(t.string),
   variants: t.array(t.string),
   slots: t.opt(t.array(t.string)),
+  /** A slot's fills by name, where the doc gives more than one. */
+  fills: t.opt(t.record(t.array(t.string))),
   width: t.opt(t.number),
   props: t.opt(Props),
   types: t.opt(t.array(PropInfo)),

@@ -67,7 +67,7 @@ export default doc(Button, {
 ```
 
 - Each variant overrides `props`. Cover the states that look different.
-- `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop.
+- `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them in a dropdown, with Text and None; the first is the default.
 - `canvas: { width: 420 }` sets the width of the render.
 - The viewer's API table and description come from doc comments on the component and its props. `description: "…"` in the doc overrides the component's.
 - Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).

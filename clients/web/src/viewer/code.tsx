@@ -17,13 +17,14 @@ function value(v: Json): string | undefined {
 }
 
 export function attrsOf(props: Props, slots: string[] = []): Attr[] {
-  const given = Object.entries(props).filter(([k]) => k !== "children");
+  // A node prop picked as None is left out, as a person would.
+  const given = Object.entries(props).filter(([k, v]) => k !== "children" && v !== null);
   return [
     ...given.map(([name, v]) => {
       const text = value(v);
       return text === undefined ? { name } : { name, value: text };
     }),
-    ...slots.filter((s) => s !== "children").map((name) => ({ name, value: "{…}" })),
+    ...slots.filter((s) => s !== "children" && !(s in props)).map((name) => ({ name, value: "{…}" })),
   ];
 }
 
@@ -149,8 +150,16 @@ export function Code(p: {
   });
   const name = p.id.split("/").at(-1) ?? p.id;
   const attrs = attrsOf(p.props, p.slots);
-  const inner = p.props.children ?? (p.slots?.includes("children") ? "…" : undefined);
-  const child = typeof inner === "string" ? inner : inner === undefined ? "" : `{${JSON.stringify(inner)}}`;
+  const given = p.props.children;
+  const inner = given === undefined && p.slots?.includes("children") ? "…" : given;
+  const child =
+    typeof inner === "string"
+      ? inner
+      : inner === undefined || inner === null
+        ? ""
+        : value(inner) === "{…}"
+          ? "…"
+          : `{${JSON.stringify(inner)}}`;
   const size = attrs.reduce((n, a) => n + a.name.length + (a.value?.length ?? 0) + 2, name.length + 4);
   const gap = attrs.length > 1 && size > 64 ? "\n  " : " ";
   const end = gap === " " ? (child ? "" : " ") : "\n";

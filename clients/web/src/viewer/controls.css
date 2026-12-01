@@ -118,6 +118,12 @@ select.input {
   width: 100%;
   max-width: 420px;
 }
+/* A node prop: what fills it, and its text when that is text. */
+.slot {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+}
 .field code {
   color: var(--muted);
   overflow-wrap: anywhere;
