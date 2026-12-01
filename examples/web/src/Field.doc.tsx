@@ -4,5 +4,9 @@ import { Field } from "./Field";
 export default doc(Field, {
   description: "A labelled text input. Put the problem in `error`, said as how to fix it.",
   props: { label: "Work email", placeholder: "you@company.com" },
-  variants: { error: { value: "you@", error: "Enter a full address." } },
+  variants: {
+    error: { value: "you@", error: "Enter a full address." },
+    hint: { hint: "We send the invoice here." },
+    disabled: { value: "ada@company.com", disabled: true },
+  },
 });

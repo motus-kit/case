@@ -3,8 +3,11 @@ import SwiftUI
 
 struct SpinnerDoc: CaseDoc {
   struct Props: Codable {
+    /// What is being waited for.
     var label = "Loading"
+    /// Width of the ring, in points.
     var size = 24.0
+    /// Seconds a turn.
     var speed = 0.8
   }
 
