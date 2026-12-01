@@ -159,7 +159,8 @@ await browser.close();
 
 await Bun.sleep(500);
 const memory = async (pid: number) => Number((await $`ps -o rss= -p ${pid}`.text()).trim()) / 1024;
-add("server memory after all this", await memory(pid), "MB", 300);
+// RSS on Linux CI varies run to run on the same code (273-340 MB seen), so the limit sits above that.
+add("server memory after all this", await memory(pid), "MB", 400);
 add("stop", await time(1, () => cli("stop")), "ms", 500);
 const idle = (await cli("status", "--json")).json() as { pid: number };
 await Bun.sleep(500);

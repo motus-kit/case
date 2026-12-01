@@ -3,6 +3,8 @@ on: [push, pull_request]
 jobs:
   check:
     strategy:
+      # One OS failing shouldn't cancel the other: both results are worth seeing.
+      fail-fast: false
       matrix:
         # macOS minutes cost ten times Linux ones, so a push to a branch runs Linux only.
         os: ${{ fromJSON((github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '["macos-latest", "ubuntu-latest"]' || '["ubuntu-latest"]') }}
