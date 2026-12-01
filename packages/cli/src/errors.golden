@@ -1,0 +1,15 @@
+$ casekit inspect Nope
+exit 2
+error -32002 it went wrong  hint: casekit ls
+$ casekit shot Button --target ios
+exit 3
+error -32001 it went wrong  hint: casekit status
+$ casekit ls
+exit 1
+error -32603 it went wrong  hint: casekit logs --level warn
+$ casekit set Button titel=Hi
+exit 2
+error -32602 it went wrong  hint: casekit help set
+$ casekit inspect Nope --json
+exit 2
+{"error":{"code":-32002,"message":"it went wrong","hint":"casekit ls","exit":2}}

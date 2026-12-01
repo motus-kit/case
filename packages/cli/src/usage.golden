@@ -9,10 +9,13 @@ exit 2
 error unknown command toString  hint: casekit help
 $ casekit shot
 exit 2
-error which doc? e.g. casekit shot Button, or --all
+error which doc? e.g. casekit shot Button, or --all  hint: casekit help shot
 $ casekit set Button
 exit 2
-error nothing to set; e.g. casekit set Button title=Hi
+error nothing to set; e.g. casekit set Button title=Hi  hint: casekit help set
 $ casekit set Button x
 exit 2
-error expected key=value, got "x"
+error expected key=value, got "x"  hint: casekit help set
+$ casekit shot --json
+exit 2
+{"error":{"message":"which doc? e.g. casekit shot Button, or --all","hint":"casekit help shot","exit":2}}

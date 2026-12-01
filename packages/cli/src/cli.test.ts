@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Code } from "@motus-kit/case";
+import { Code, RpcError } from "@motus-kit/case";
 import { expectGolden } from "../../../scripts/golden";
 import { parseArgs, Usage } from "./args";
 import type { Client } from "./client";
@@ -99,12 +99,36 @@ test("shot output: one ref, a batch, fields, json", async () => {
 
 test("usage errors exit 2 with a hint, and reach no server", async () => {
   const seen: string[] = [];
-  for (const args of ["shot Button --taget web", "nope", "toString", "shot", "set Button", "set Button x"]) {
+  for (const args of [
+    "shot Button --taget web",
+    "nope",
+    "toString",
+    "shot",
+    "set Button",
+    "set Button x",
+    "shot --json",
+  ]) {
     const f = fake();
     seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
     expect(f.calls).toEqual([]);
   }
   expectGolden(import.meta.dir, "usage", `${seen.join("\n")}\n`);
+});
+
+test("a server error names what to run next, in text and json", async () => {
+  const seen: string[] = [];
+  for (const [code, args] of [
+    [Code.noDoc, "inspect Nope"],
+    [Code.noClient, "shot Button --target ios"],
+    [Code.internal, "ls"],
+    [Code.invalidParams, "set Button titel=Hi"],
+    [Code.noDoc, "inspect Nope --json"],
+  ] as const) {
+    const f = fake();
+    f.io.client.call = () => Promise.reject(new RpcError(code, "it went wrong"));
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+  }
+  expectGolden(import.meta.dir, "errors", `${seen.join("\n")}\n`);
 });
 
 // A change to any command, argument or flag shows here first.
