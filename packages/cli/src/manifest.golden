@@ -50,14 +50,16 @@
       "usage": "",
       "about": "server, browser and clients",
       "args": 0,
-      "flags": {}
+      "flags": {},
+      "output": "{ version: string; pid: number; url: string; root: string; uptime: number; docs: number; rev: string; browser: string; queue: number; clients: { id: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; device?: string; rev: string; role: \"capture\" | \"viewer\" }[]; stale?: { id: string; variant?: string }[] }"
     },
     {
       "name": "config",
       "usage": "",
       "about": "the config in effect",
       "args": 0,
-      "flags": {}
+      "flags": {},
+      "output": "{ root: string; path?: string; roots: string[]; match: string; ignore: string[]; out: string; port: unknown; provider?: string; idle: { server: string; browser: string }; pages: number; browser: string; prewarm: boolean }"
     },
     {
       "name": "doctor",
@@ -77,7 +79,8 @@
         "props": "bool",
         "target": "string",
         "grep": "string"
-      }
+      },
+      "output": "{ id: string; path: string; platforms: (\"web\" | \"react-native\" | \"ios\" | \"android\")[]; description?: string; status?: string; accessibility?: string; links?: Record<string, string>; meta?: Record<string, string>; guide?: string; variants: string[]; slots?: string[]; fills?: Record<string, { name: string; code?: string }[]>; width?: number; props?: Record<string, unknown>; types?: { name: string; type: string; optional: boolean; kind: \"value\" | \"action\" | \"slot\"; accepts?: string[]; default?: string; value?: unknown; description?: string; deprecated?: string }[]; variantProps?: Record<string, Record<string, unknown>>; overrides?: Record<string, Record<string, unknown>>; error?: string }[]"
     },
     {
       "name": "inspect",
@@ -86,7 +89,8 @@
       "args": 1,
       "flags": {
         "platform": "string"
-      }
+      },
+      "output": "{ id: string; platforms: (\"web\" | \"react-native\" | \"ios\" | \"android\")[]; sources: string[]; description?: string; props: { name: string; type: string; optional: boolean; kind: \"value\" | \"action\" | \"slot\"; accepts?: string[]; default?: string; value?: unknown; description?: string; deprecated?: string }[]; inherited?: string[]; variants: Record<string, Record<string, unknown>>; parity?: string[]; width?: number; shots: { ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; path: string; time?: string }[]; error?: string }"
     },
     {
       "name": "read",
@@ -109,7 +113,8 @@
       "args": 99,
       "flags": {
         "reset": "bool"
-      }
+      },
+      "output": "Record<string, unknown>"
     },
     {
       "name": "shot",
@@ -125,7 +130,8 @@
         "fresh": "bool",
         "verbose": "bool",
         "fields": "string"
-      }
+      },
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string } }[]"
     },
     {
       "name": "open",
@@ -157,7 +163,8 @@
         "grep": "string",
         "req": "string",
         "limit": "number"
-      }
+      },
+      "output": "{ time: string; level: \"error\" | \"warn\" | \"info\" | \"debug\"; verb: string; text: string; req?: string; count?: number }"
     },
     {
       "name": "manifest",
@@ -170,5 +177,13 @@
   "global": {
     "json": "bool",
     "color": "bool"
+  },
+  "exits": {
+    "0": "ok",
+    "1": "internal",
+    "2": "usage",
+    "3": "no client",
+    "4": "render error",
+    "5": "not fresh"
   }
 }

@@ -10,6 +10,16 @@ const docs = (k: "ls" | "show" | "set") => async () => (await import("./docs"))[
 const server = (k: Exclude<keyof typeof import("./server"), "default">) => async () =>
   (await import("./server"))[k];
 
+/** Every exit code a command can return. */
+export const EXITS: Record<number, string> = {
+  0: "ok",
+  1: "internal",
+  2: "usage",
+  3: "no client",
+  4: "render error",
+  5: "not fresh",
+};
+
 export const COMMANDS: Record<string, Command> = {
   init: [
     `[--provider]

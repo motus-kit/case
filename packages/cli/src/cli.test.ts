@@ -115,6 +115,7 @@ test("manifest: the whole interface", async () => {
   const text = fake();
   await main(["manifest"], text.io);
   expect(text.lines).toContain("ls --props --target string --grep string");
+  expect(text.lines.at(-1)).toStartWith("exit 0 ok, 1 internal, 2 usage");
 });
 
 test("help stays short", () => {

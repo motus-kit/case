@@ -14,8 +14,8 @@ export const BUDGETS: Record<string, number> = {
   "packages/server": 4630,
   // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
   // 10 for one line per reason a run skipped, and how to connect a native app,
-  // 25 for casekit manifest, the whole interface as data.
-  "packages/cli": 1035,
+  // 25 for casekit manifest, the whole interface as data, 45 for its exit codes and output types.
+  "packages/cli": 1080,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,
