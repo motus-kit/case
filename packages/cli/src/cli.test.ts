@@ -107,6 +107,16 @@ test("usage errors exit 2 with a hint, and reach no server", async () => {
   expectGolden(import.meta.dir, "usage", `${seen.join("\n")}\n`);
 });
 
+// A change to any command, argument or flag shows here first.
+test("manifest: the whole interface", async () => {
+  const f = fake();
+  expect(await main(["manifest", "--json"], f.io)).toBe(0);
+  expectGolden(import.meta.dir, "manifest", `${JSON.stringify(JSON.parse(f.lines.join("")), null, 2)}\n`);
+  const text = fake();
+  await main(["manifest"], text.io);
+  expect(text.lines).toContain("ls --props --target string --grep string");
+});
+
 test("help stays short", () => {
   expect(HELP.split("\n").length).toBeLessThanOrEqual(30);
   expect(summary([ok, bad], 1234, "r9")).toBe("summary 1 shot 1 error 1.2s r9");
