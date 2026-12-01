@@ -13,7 +13,7 @@ Small projects that use case the way any project would: their own package, their
 
 ```sh
 cd examples/app
-pnpm dev                     # the app itself
+pnpm dev                   # the app itself
 casekit ls                 # what can be shot
 casekit shot TaskRow:due   # a PNG
 casekit open               # the viewer
