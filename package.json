@@ -14,6 +14,7 @@
     "binary": "bun scripts/binary.ts",
     "pack:npm": "bun scripts/pack.ts",
     "bench": "bun scripts/bench.ts",
+    "bench:native": "bun scripts/bench-native.ts",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

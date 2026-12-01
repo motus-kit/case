@@ -41,3 +41,33 @@ Looked at and left alone:
 - **Doc save to preview**: the web build is ~30 ms of the 71, nearly all of it bundling React again. Dropping source maps or the dev React saves ~10 ms each, but costs error positions and warnings. Prebuilding React needs a module-sharing layer for an estimated 10-20 ms (not built).
 - **Idle memory**: bare Bun is 23 MB, our modules 38, config 48, listening 51. The Bun bundler keeps the rest. `gc`, `shrink` and `--smol` don't help. A build in a child process would.
 - **status on a running server**: Bun startup alone is 13.6-14.6 ms. See progress.md for the options.
+
+## Round 3: native, and compare (2026-12-01)
+
+`pnpm bench:native` is new: React Native, iOS and Android, 20 docs each, with a stand-in app that speaks the real protocol over the real socket and answers at once. So it measures the server, the CLI and the wire; the app's own render and picture are in [spikes/native-capture.md](spikes/native-capture.md). It runs in CI next to `pnpm bench`.
+
+| What                               | React Native | iOS         | Android     |
+| ---------------------------------- | ------------ | ----------- | ----------- |
+| 20 docs, `--all`, first            | 140 ms       | 263 ms      | 262 ms      |
+| 20 docs, `--all`, cached           | 25 ms        | 27 ms       | 27 ms       |
+| shot, cached                       | 23 ms        | 23 ms       | 22 ms       |
+| props edit to shot, before / after | 152 / 76 ms  | 152 / 75 ms | 152 / 74 ms |
+| of which `casekit set`             | 23 ms        | 22 ms       | 22 ms       |
+| of which the shot, in the server   | 6 ms         | 6 ms        | 5 ms        |
+
+In process:
+
+| What                                      | Time           |
+| ----------------------------------------- | -------------- |
+| read a Swift / Kotlin doc                 | 0.09 / 0.07 ms |
+| read fill JSX from a doc                  | 0.01 ms        |
+| compile JSX typed in the viewer           | 0.02 ms        |
+| host props for a render (React Native)    | 0.5 µs         |
+| run typed JSX for a render (web)          | 0.4 µs         |
+| compare a 1170 × 600 shot, before / after | 100 / 23 ms    |
+| encode a shot (PNG)                       | 4.5 ms         |
+| cut a shot from a 1179 × 2556 screen      | 31 ms          |
+
+The fix: comparing a new shot with its baseline made a small array for every byte it unfiltered and every pixel it wrote. Plain indexed writes are 4× faster, and the edit loop halves on every native target. Equal bytes still skip the compare.
+
+`pnpm bench` on this round: within noise of round 2, except server memory after all this, 409-418 MB on macOS (main, same machine, same day: 360-389; Linux CI on main: 259). It is over the 300 limit locally and under it in CI, where the limit is checked. Not chased further here.
