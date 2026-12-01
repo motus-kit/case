@@ -246,8 +246,9 @@ export class Web {
       manifest.docs[id] = { rev, ...out };
     }
     const inputs = new Map([...inputFiles(r), ...assets].map((f) => [f, 0]));
-    // Files of failed docs aren't in this build; watch at least the docs themselves.
+    // Files of failed docs aren't in this build: watch the docs, and what the last build read, so a fix is seen.
     for (const d of docs) if (failed[d.id]) inputs.set(d.file, 0);
+    if (Object.keys(failed).length) for (const f of this.#current?.inputs.keys() ?? []) inputs.set(f, 0);
     return { files, manifest, inputs };
   }
 
