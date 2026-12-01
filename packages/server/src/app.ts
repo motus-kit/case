@@ -172,7 +172,6 @@ export class App {
   }
 
   viewed = () => [...this.conns].some((c) => c.info?.role === "viewer");
-
   broadcast(role: "viewer" | "capture" | undefined, f: (p: Client) => void): void {
     for (const c of this.conns) if (c.peer && c.info && (!role || c.info.role === role)) f(c.peer);
   }
@@ -202,7 +201,7 @@ export class App {
       url: this.url,
       root: this.config.root,
       uptime: Date.now() - this.#started,
-      docs: this.docs.entries.size,
+      docs: this.docs.prune().length,
       rev: this.web.manifest.rev,
       browser: this.pool.state,
       queue: this.pool.queue,
@@ -225,21 +224,23 @@ export class App {
       if (!this.viewed()) throw new RpcError(Code.noClient, "no viewer is open; run casekit open");
       this.log.info("show", refName(found));
     },
-    "props.set": async ({ ref, props, reset }) => {
+    "props.set": async ({ ref, props, reset, dryRun, session }) => {
       const found = await this.#ref(refName(ref));
       // Read after the set, an earlier save would drop it.
       await this.docs.fresh(found.id);
-      if (reset) this.docs.reset(found);
+      if (reset && !dryRun) this.docs.reset(found, session);
       if (props && !reset) await this.inspect.check(found, props);
       const compiled = Object.fromEntries(Object.entries(props ?? {}).map(([k, v]) => [k, compile(k, v)]));
-      const now = reset ? {} : this.docs.set(found, compiled);
+      if (dryRun) return reset ? {} : { ...this.docs.overrides(found, session), ...compiled };
+      const now = reset ? {} : this.docs.set(found, compiled, session);
       this.log.info(reset ? "reset" : "set", `${refName(found)}${reset ? "" : ` ${JSON.stringify(props)}`}`);
-      this.broadcast("viewer", (p) => p.notify("props.changed", { ref: found, props: now }));
+      if (!session) this.broadcast("viewer", (p) => p.notify("props.changed", { ref: found, props: now }));
       return now;
     },
     "shot.capture": async (q, ctx) => {
       await this.#scanned;
-      await this.sync();
+      await Promise.all(q.refs.map((r) => this.docs.find(r)));
+      await this.sync(); // after find: a doc saved a moment ago is in the build
       this.#reach();
       const req = ctx.req || this.nextReq();
       const onShot = (shot: ShotData) => {
@@ -249,7 +250,7 @@ export class App {
       return this.#capture.run(q, req, onShot, ctx.signal);
     },
     "shots.list": () => this.shots.list(),
-    "shots.accept": (q) => this.shots.accept(q.refs, q.targets, q.devices),
+    "shots.accept": (q) => this.shots.accept(q.refs, q.targets, q.devices, q.dryRun),
     "error.explain": ({ error }) => this.#capture.explain(error),
     "logs.list": (q) => this.log.list(q),
     "client.hello": (q, { conn }) => {
@@ -281,8 +282,7 @@ export class App {
   };
 
   async #ref(text: string): Promise<{ id: string; variant?: string }> {
-    await this.#scanned;
-    const [ref, more] = this.docs.resolve(text);
+    const [ref, more] = await this.#scanned.then(() => this.docs.find(text));
     if (!ref || more) throw new RpcError(Code.ambiguous, `"${text}" matches more than one doc`);
     return ref;
   }

@@ -25,6 +25,16 @@ const EXIT: Record<number, number> = {
   [Code.staleSchema]: 5,
 };
 
+/** What to run next, by wire code. Every error names one. */
+const NEXT: Record<number, string> = {
+  [Code.noDoc]: "casekit ls",
+  [Code.ambiguous]: "casekit ls --grep <name>, then use the full id",
+  [Code.noClient]: "casekit status",
+  [Code.notFresh]: "run it again; if it keeps failing, casekit logs --level warn",
+  [Code.staleSchema]: "run it again",
+  [Code.renderTimeout]: "casekit logs --level warn",
+};
+
 function find(name: string) {
   const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!c) throw new Usage(`unknown command ${name}`, "casekit help");
@@ -48,11 +58,21 @@ export async function main(argv: string[], io: Io): Promise<number> {
     return await (await load())(a, io);
   } catch (e) {
     const err = e as Error;
-    const code = e instanceof Usage ? 2 : e instanceof RpcError ? (EXIT[e.code] ?? 1) : 1;
-    const hint = e instanceof Usage && e.hint ? `  hint: ${e.hint}` : "";
-    const wire = e instanceof RpcError ? ` ${e.code}` : "";
-    io.err(`error${wire} ${err.message}${hint}`);
-    return code;
+    const exit = e instanceof Usage ? 2 : e instanceof RpcError ? (EXIT[e.code] ?? 1) : 1;
+    const wire = e instanceof RpcError ? e.code : undefined;
+    const help = Object.hasOwn(COMMANDS, name) ? `casekit help ${name}` : "casekit help";
+    const hint =
+      e instanceof Usage
+        ? (e.hint ?? help)
+        : wire === Code.invalidParams
+          ? help
+          : (NEXT[wire ?? 0] ?? "casekit logs --level warn");
+    if (rest.includes("--json"))
+      io.err(
+        JSON.stringify({ error: { ...(wire ? { code: wire } : {}), message: err.message, hint, exit } }),
+      );
+    else io.err(`error${wire ? ` ${wire}` : ""} ${err.message}  hint: ${hint}`);
+    return exit;
   }
 }
 

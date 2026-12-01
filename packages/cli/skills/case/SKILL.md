@@ -26,12 +26,16 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `casekit ls [--props] [--grep text]`                                      | docs, variants, slots, props; grep reads prop names        |
 | `casekit read`, `casekit read Button`                                      | the docs as Markdown: status, guide, accessibility, API    |
+| `casekit new Button`                                                      | a `Button.doc.tsx` beside `Button.tsx`, to fill from inspect |
 | `casekit inspect Button`                                                  | props, types, defaults, variants, files, last shots        |
 | `casekit shot Button`, `casekit shot Button:danger`, `casekit shot --all` | screenshots                                                |
 | `casekit shot Button --width 390`                                         | at a narrow width                                          |
 | `casekit shot 'Form*'`, `casekit shot -`                                 | a glob, or ids one per line on stdin                       |
 | `casekit shot --all --target web,ios`                                     | only those targets                                         |
 | `casekit shot Button --fields path`                                       | only the PNG path                                          |
+| `casekit shot Button --watch --json`                                      | a JSON line each time a save changes the shot; stop it when done |
+| `casekit tree Button`                                                     | what rendered as text: role, name, box; read it instead of the PNG |
+| `casekit check`                                                           | every doc against its baseline; run it before calling work done; exit 6 is a change to look at |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button --no-launch`                                         | print the viewer URL for a person                          |
 | `casekit logs --level warn --since 5m`                                    | what went wrong; `--req r42` for one request               |
@@ -43,7 +47,9 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels gets `diff: {ratio, path}` and a red-marked `<variant>.diff.png`; Accept in the viewer (`casekit open`) makes it the new baseline. If the change is meant, say so, or copy the PNG over `.case/baseline/<id>/<target>/<variant>.png`.
+PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.side.png`, one picture of was | now | changed. Read that picture, not the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
+
+Sharing the server with other agents? Add `--session <you>` to `set` and `shot`: your props stay yours, and shots go to `<target>@<you>/`, held against the one baseline but never accepted.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
 
 React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.

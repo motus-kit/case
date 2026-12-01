@@ -120,7 +120,8 @@ internal class CaseModel(private val registry: CaseRegistry, private val stage: 
     val p = placed ?: Placed(0f, 0f, 0, 0)
     val rect = CaseRPC.Rect(p.x / scale, p.y / scale, p.width / scale, p.height / scale)
     val settle = ((System.nanoTime() - start) / 1_000_000).toInt()
-    return CaseRPC.RenderResult(rect, scale, rev = "", settle = settle, error = error)
+    val tree = if (error == null && placed != null) stage.tree(placed) else null
+    return CaseRPC.RenderResult(rect, scale, rev = "", settle = settle, error = error, tree = tree)
   }
 
   private class Problem(message: String) : Exception(message)

@@ -1,0 +1,18 @@
+$ casekit tree Button
+exit 0
+button "Save" 0,0 61x37
+  text "Save" 8,4 45x29
+$ casekit tree Button --target web,ios
+exit 0
+web Button
+button "Save" 0,0 61x37
+  text "Save" 8,4 45x29
+ios Button
+no tree from ios: its client is older than this server, or can't say; casekit shot Button
+$ casekit tree Price:broken
+exit 4
+error web Price:broken -32007 RangeError: no at src/Price.tsx:3:14 r1
+hint: fix src/Price.tsx, then casekit shot Price:broken; full stack: casekit logs --req r1
+$ casekit tree Button --json
+exit 0
+[{"ref":"Button","target":"web","tree":"button \"Save\" 0,0 61x37\n  text \"Save\" 8,4 45x29\n"}]

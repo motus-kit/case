@@ -10,18 +10,39 @@ const docs = (k: "ls" | "show" | "set") => async () => (await import("./docs"))[
 const server = (k: Exclude<keyof typeof import("./server"), "default">) => async () =>
   (await import("./server"))[k];
 
+/** Every exit code a command can return. */
+export const EXITS: Record<number, string> = {
+  0: "ok",
+  1: "internal",
+  2: "usage",
+  3: "no client",
+  4: "render error",
+  5: "not fresh",
+  6: "differs from its baseline",
+};
+
 export const COMMANDS: Record<string, Command> = {
   init: [
-    `[--provider]
+    `[--provider] [--dry-run]
 write case.config.tsx, keep baselines out of .gitignore
-  --provider  put a provider in case.config.tsx`,
+  --provider  put a provider in case.config.tsx
+  --dry-run  say what it would write, write nothing`,
     0,
     server("init"),
   ],
+  new: [
+    `<Component> | <path/to/Component.tsx> [--dry-run]
+write a first <Component>.doc.tsx next to it
+  --dry-run  say what it would write, write nothing
+eg: casekit new Button`,
+    1,
+    async () => (await import("./new")).create,
+  ],
   skill: [
-    `[claude github opencode]
+    `[claude github opencode] [--dry-run]
 teach your agent case (writes <tool>/skills/case/SKILL.md)
 no names: each tool this repo uses, else claude
+  --dry-run  say what it would write, write nothing
 eg: casekit skill claude`,
     9,
     async () => (await import("./skill")).skill,
@@ -85,12 +106,24 @@ eg: casekit read Button`,
   ],
   show: ["<id>[:variant]\nshow a doc in the open viewer", 1, docs("show")],
   set: [
-    `<id>[:variant] key=value… | --reset
+    `<id>[:variant] key=value… | --reset [--dry-run] [--session name]
 try props; they last until --reset
-  --reset  undo every set value
+  --reset         undo every set value
+  --dry-run       check the props and print what they would be; set nothing
+  --session name  props for this session alone; the viewer and other sessions keep theirs
 eg: casekit set Button title="Delete all" disabled=true`,
     99,
     docs("set"),
+  ],
+  tree: [
+    `<id>[:variant]…
+what rendered as text: role, name, place and size a line, indented by nesting
+  --target web,…           only these targets
+  --width n                canvas width
+  --session name           with that session's props
+eg: casekit tree Button:disabled`,
+    1e6,
+    async () => (await import("./tree")).tree,
   ],
   shot: [
     `<id>[:variant]… | --all | -
@@ -102,11 +135,33 @@ screenshots, held against .case/baseline
   --max-edge n             scale down past this many pixels
   --capture device|client  who draws the shot
   --no-fresh               don't wait for the latest edit
+  --session name           shoot with that session's props, into its own files
   --verbose                print unchanged shots too
+  --watch                  shoot again on each save, printing what changed; --json, a shot a line
   --fields path,size       print only these fields
 eg: casekit shot Button:disabled --fields path`,
     1e6,
     async () => (await import("./shot")).shot,
+  ],
+  check: [
+    `[--target web,…] [--session name] [--no-fresh]
+shoot every doc against its baseline; one summary, one exit code
+exit 0 all match, 4 a render error, 6 a change: look, then accept or fix
+  --target web,…   only these targets
+  --session name   with that session's props
+  --no-fresh       don't wait for the latest edit
+eg: casekit check`,
+    0,
+    async () => (await import("./shot")).check,
+  ],
+  accept: [
+    `[<id>[:variant]…] [--target web,…] [--dry-run]
+make the latest shots the baselines; no ids: every changed one
+  --target web,…  only these targets
+  --dry-run       list what it would accept, change nothing
+eg: casekit accept Button`,
+    1e6,
+    async () => (await import("./accept")).accept,
   ],
   open: [
     `[<id>]

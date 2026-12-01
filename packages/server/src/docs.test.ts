@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { project, put } from "../../../scripts/tmp";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
@@ -129,6 +130,37 @@ test("overrides merge, reset, and end when the doc changes", async () => {
   put(root, "A.doc.tsx", `${head}export default doc(null, { props: { changed: true } });`);
   await d.refresh(`${root}/A.doc.tsx`);
   expect(d.overrides(a)).toBeUndefined();
+});
+
+test("each session has its own props, apart from the viewer's", async () => {
+  const { root, d } = await docs({ "A.doc.tsx": `${head}export default doc(() => null)` });
+  const a = { id: "A" };
+  d.set(a, { x: 1 });
+  d.set(a, { x: 2 }, "one");
+  d.set(a, { y: 3 }, "two");
+  expect([d.overrides(a), d.overrides(a, "one"), d.overrides(a, "two")]).toEqual([
+    { x: 1 },
+    { x: 2 },
+    { y: 3 },
+  ]);
+  expect(d.allOverrides()).toEqual({ "A:default": { x: 1 } });
+  d.reset(a, "one");
+  expect([d.overrides(a), d.overrides(a, "one")]).toEqual([{ x: 1 }, undefined]);
+  expect(() => d.set(a, { x: 1 }, "no/slash")).toThrow('session "no/slash"');
+  put(root, "A.doc.tsx", `${head}export default doc(null, { props: { changed: true } });`);
+  await d.refresh(`${root}/A.doc.tsx`);
+  expect(d.overrides(a, "two")).toBeUndefined();
+});
+
+test("a doc saved before the watcher says so is found; a deleted one stays gone", async () => {
+  const { root, d } = await docs({ "A.doc.tsx": `${head}export default doc(() => null)` });
+  put(root, "B.doc.tsx", `${head}export default doc(() => null)`);
+  expect(() => d.resolve("B")).toThrow('no doc "B"');
+  expect(await d.find("B")).toEqual([{ id: "B" }]);
+  rmSync(`${root}/B.doc.tsx`);
+  await d.refreshAll([`${root}/B.doc.tsx`]);
+  expect(d.all().map((e) => e.id)).toEqual(["A"]);
+  await expect(d.find("Nope")).rejects.toThrow('no doc "Nope"');
 });
 
 test("a package.json caught mid-edit doesn't break the scan", async () => {

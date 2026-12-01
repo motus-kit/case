@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { Code, type DocInfo, type Infer, type Json, RpcError, type Target } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import type { Config } from "./config";
@@ -29,6 +30,8 @@ export class Docs {
   /** What each doc was read from. */
   #read = new Map<string, string>();
   #overrides = new Map<string, Record<string, Props>>();
+  /** What each session set, kept from the viewer's and from each other. */
+  #sessions = new Map<string, Map<string, Record<string, Props>>>();
   #remote: ReturnType<typeof remoteOf> | null = null;
 
   constructor(private readonly config: Config) {
@@ -57,14 +60,22 @@ export class Docs {
     const page = text === undefined ? {} : { page: readPage(text) };
     const entry = { ...r, inputs: [...r.inputs, md], file, id, platforms, ...page };
     const old = this.entries.get(file);
+    // Deleted while it was read: keep it gone.
+    if (!existsSync(file)) {
+      this.entries.delete(file);
+      return entry;
+    }
     this.entries.set(file, entry);
     // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
-    if (JSON.stringify(old?.data) !== JSON.stringify(r.data)) this.#overrides.delete(id);
+    if (JSON.stringify(old?.data) !== JSON.stringify(r.data))
+      for (const m of [this.#overrides, ...this.#sessions.values()]) m.delete(id);
     return entry;
   }
 
+  /** A file gone since is dropped, not read: a deleted doc must not come back as an error. */
   async refreshAll(files: string[]): Promise<void> {
-    await Promise.all([...new Set(files)].map((f) => this.refresh(f)));
+    for (const f of files) if (!existsSync(f)) this.remove(f);
+    await Promise.all([...new Set(files)].filter((f) => existsSync(f)).map((f) => this.refresh(f)));
   }
 
   /** Reads docs saved since, for when the watcher may be late. */
@@ -100,8 +111,14 @@ export class Docs {
       });
   }
 
+  /** The watcher can miss a delete: a doc whose file is gone is dropped here, once per listing. */
+  prune(): DocEntry[] {
+    for (const f of this.entries.keys()) if (!existsSync(f)) this.remove(f);
+    return this.all();
+  }
+
   list(q: { target?: Infer<typeof Target>; props?: boolean } = {}): Info[] {
-    return this.all()
+    return this.prune()
       .filter((e) => !q.target || e.platforms.includes(q.target))
       .map((e) => this.#info(e, q.props ?? false));
   }
@@ -137,6 +154,19 @@ export class Docs {
     };
   }
 
+  /** resolve, but a doc saved a moment ago, before the watcher said so, is found too. */
+  async find(text: string): Promise<Ref[]> {
+    try {
+      return this.resolve(text);
+    } catch (e) {
+      if (!(e instanceof RpcError && e.code === Code.noDoc)) throw e;
+      // The watcher may be reading it already; either way, look again after.
+      const known = (f: string) => this.entries.has(f) || !isDoc(this.config, f);
+      await this.refreshAll((await listFiles(this.config)).filter((f) => !known(f)));
+      return this.resolve(text);
+    }
+  }
+
   /** Expand CLI refs: exact, `Id:variant`, unique prefix, or a glob over ids and paths. */
   resolve(text: string): Ref[] {
     const [name = "", variant] = text.split(":");
@@ -161,7 +191,7 @@ export class Docs {
 
   /** Every doc in every variant. */
   everyRef(): Ref[] {
-    const ids = [...new Set(this.all().map((e) => e.id))];
+    const ids = [...new Set(this.prune().map((e) => e.id))];
     return ids.flatMap((id) =>
       this.variants(id).map((variant) => (variant === "default" ? { id } : { id, variant })),
     );
@@ -174,8 +204,17 @@ export class Docs {
     return ["default", ...new Set(names)];
   }
 
-  overrides(ref: Ref): Props | undefined {
-    return this.#overrides.get(ref.id)?.[variantOf(ref)];
+  #of(session = ""): Map<string, Record<string, Props>> {
+    if (!session) return this.#overrides;
+    if (!/^[\w-]{1,32}$/.test(session))
+      throw new RpcError(Code.invalidParams, `session "${session}": letters, digits, - and _, at most 32`);
+    const m = this.#sessions.get(session) ?? new Map<string, Record<string, Props>>();
+    this.#sessions.set(session, m);
+    return m;
+  }
+
+  overrides(ref: Ref, session?: string): Props | undefined {
+    return this.#of(session).get(ref.id)?.[variantOf(ref)];
   }
 
   allOverrides(): Record<string, Props> {
@@ -185,18 +224,20 @@ export class Docs {
     return out;
   }
 
-  set(ref: Ref, props: Props): Props {
-    const byVariant = this.#overrides.get(ref.id) ?? {};
+  set(ref: Ref, props: Props, session?: string): Props {
+    const store = this.#of(session);
+    const byVariant = store.get(ref.id) ?? {};
     const merged = { ...byVariant[variantOf(ref)], ...props };
-    this.#overrides.set(ref.id, { ...byVariant, [variantOf(ref)]: merged });
+    store.set(ref.id, { ...byVariant, [variantOf(ref)]: merged });
     return merged;
   }
 
-  reset(ref: Ref): void {
-    const byVariant = { ...this.#overrides.get(ref.id) };
+  reset(ref: Ref, session?: string): void {
+    const store = this.#of(session);
+    const byVariant = { ...store.get(ref.id) };
     delete byVariant[variantOf(ref)];
-    if (Object.keys(byVariant).length) this.#overrides.set(ref.id, byVariant);
-    else this.#overrides.delete(ref.id);
+    if (Object.keys(byVariant).length) store.set(ref.id, byVariant);
+    else store.delete(ref.id);
   }
 
   close(): void {

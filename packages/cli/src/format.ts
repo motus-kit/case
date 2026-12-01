@@ -13,6 +13,9 @@ export function span(ms: number): string {
   return `${Math.floor(ms / 3_600_000)}h${Math.floor((ms % 3_600_000) / 60_000)}m`;
 }
 
+/** Two significant figures: 0.05%, 1.2%, 37%. */
+export const percent = (r: number): string => `${Number((r * 100).toPrecision(2).slice(0, 6))}%`;
+
 /** Whole, with the first line only: the rest is in the log. */
 const oneLine = (s: string) => {
   const [line = ""] = s.split("\n");
@@ -21,8 +24,21 @@ const oneLine = (s: string) => {
 
 export function shotLines(s: ShotData, req: string): string[] {
   if (s.status === "skip") return [`skip ${s.target} ${s.ref} ${s.reason}`];
-  if (s.status !== "error")
-    return [`${s.status} ${s.target} ${s.ref} ${s.path} ${s.size?.join("x")} ${s.ms}ms ${req}`];
+  if (s.status !== "error") {
+    const line = `${s.status} ${s.target} ${s.ref} ${s.path} ${s.size?.join("x")} ${s.ms}ms ${req}`;
+    const d = s.diff;
+    // What changed in the tree, a line each: the words of it, without opening the picture.
+    const tree = (s.tree?.changes ?? []).map((c) => `tree ${c}`);
+    if (!d && !tree.length) return [line];
+    const box = d?.box ? ` box ${d.box.x},${d.box.y} ${d.box.width}x${d.box.height}` : "";
+    const look = d?.side ?? d?.path;
+    return [
+      line,
+      ...(d ? [`diff ${s.target} ${s.ref} ${percent(d.ratio)}${box}${look ? ` ${look}` : ""}`] : []),
+      ...tree,
+      `hint: ${look ? "look at it (was | now | changed), then " : ""}casekit accept ${s.ref} if it's right`,
+    ];
+  }
   const at = s.error?.at;
   const file = at?.replace(/:\d+(:\d+)?$/, "");
   return [
@@ -36,6 +52,8 @@ export function summary(shots: ShotData[], ms: number, req: string): string {
     .map((k) => [k, shots.filter((s) => s.status === k).length] as const)
     .filter(([, n]) => n)
     .map(([k, n]) => `${n} ${k}`);
+  const diffs = shots.filter((s) => s.diff || s.tree?.changes).length;
+  if (diffs) counts.push(`${diffs} diff`);
   return `summary ${counts.join(" ") || "0 shot"} ${ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`} ${req}`;
 }
 
