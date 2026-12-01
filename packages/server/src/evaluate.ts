@@ -13,6 +13,7 @@ type DocData = {
   props: Record<string, Json>;
   variants: Record<string, Record<string, Json>>;
   slots: string[];
+  fills?: Record<string, string[]>;
 };
 export type Evaluated = {
   data?: DocData;

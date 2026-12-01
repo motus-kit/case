@@ -102,6 +102,7 @@ export class Docs {
       ...(data?.description ? { description: data.description } : {}),
       variants: ["default", ...Object.keys(data?.variants ?? {})],
       ...(data?.slots.length ? { slots: data.slots } : {}),
+      ...(data?.fills && Object.keys(data.fills).length ? { fills: data.fills } : {}),
       ...(data?.width ? { width: data.width } : {}),
       ...(full && data ? { props: data.props, variantProps: data.variants } : {}),
       ...(overrides ? { overrides } : {}),

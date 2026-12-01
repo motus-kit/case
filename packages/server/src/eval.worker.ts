@@ -1,5 +1,5 @@
 // Evaluates one bundled doc per message. Killed by the main thread when a doc hangs.
-import { action, doc } from "@motus-kit/case";
+import { action, doc, fillsOf } from "@motus-kit/case";
 import { run, stubModule } from "./bundle";
 import { toProps } from "./serialize";
 
@@ -22,6 +22,11 @@ self.onmessage = (e: MessageEvent<{ code: string }>) => {
         props: toProps(props ?? {}),
         variants: toProps(variants ?? {}),
         slots: Object.keys(slots ?? {}),
+        fills: Object.fromEntries(
+          Object.entries(slots ?? {})
+            .filter(([, s]) => typeof s !== "function")
+            .map(([k, s]) => [k, Object.keys(fillsOf(s))]),
+        ),
       },
     });
   } catch (err) {
