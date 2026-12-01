@@ -3,8 +3,11 @@ import SwiftUI
 
 struct PillButtonDoc: CaseDoc {
   struct Props: Codable {
+    /// What tapping does, as a verb.
     var title = "Save"
+    /// Off while the action can't run.
     var enabled = true
+    /// `secondary` beside a main button, `danger` for what can't be undone.
     var style: PillButton.Style = .primary
   }
 

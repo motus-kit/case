@@ -5,7 +5,14 @@ import com.motuskit.casekit.CaseDoc
 
 @CaseDoc
 object SpinnerDoc {
-  data class Props(val label: String = "Loading", val size: Float = 24f, val speed: Float = 0.8f)
+  data class Props(
+    /** What is being waited for. */
+    val label: String = "Loading",
+    /** Width of the ring, in dp. */
+    val size: Float = 24f,
+    /** Seconds a turn. */
+    val speed: Float = 0.8f,
+  )
 
   val variants =
     mapOf(
