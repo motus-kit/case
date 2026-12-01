@@ -99,8 +99,6 @@ export class Docs {
 
   /** Sorted entries. A second doc with the same id on the same platform carries an error. */
   all(): DocEntry[] {
-    // The watcher can miss a delete: a doc whose file is gone is dropped here.
-    for (const f of this.entries.keys()) if (!existsSync(f)) this.remove(f);
     const seen = new Map<string, DocEntry>();
     return [...this.entries.values()]
       .sort((a, b) => (a.id === b.id ? (a.file < b.file ? -1 : 1) : a.id < b.id ? -1 : 1))
@@ -113,8 +111,14 @@ export class Docs {
       });
   }
 
+  /** The watcher can miss a delete: a doc whose file is gone is dropped here, once per listing. */
+  prune(): DocEntry[] {
+    for (const f of this.entries.keys()) if (!existsSync(f)) this.remove(f);
+    return this.all();
+  }
+
   list(q: { target?: Infer<typeof Target>; props?: boolean } = {}): Info[] {
-    return this.all()
+    return this.prune()
       .filter((e) => !q.target || e.platforms.includes(q.target))
       .map((e) => this.#info(e, q.props ?? false));
   }
@@ -187,7 +191,7 @@ export class Docs {
 
   /** Every doc in every variant. */
   everyRef(): Ref[] {
-    const ids = [...new Set(this.all().map((e) => e.id))];
+    const ids = [...new Set(this.prune().map((e) => e.id))];
     return ids.flatMap((id) =>
       this.variants(id).map((variant) => (variant === "default" ? { id } : { id, variant })),
     );
