@@ -1,0 +1,149 @@
+// Markdown as docs write it: headings, paragraphs, lists, quotes, code, and inline code, bold, italic,
+// links. Built as elements, never as HTML, so a doc can't put markup or script on the page.
+import type { ReactNode } from "react";
+
+/** Links that go somewhere safe: the web, mail, this page or a path. */
+const SAFE = /^(https?:|mailto:|#|\/|\.{0,2}\/)/i;
+const INLINE =
+  /`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|\*([^*\s][^*]*?)\*|(?<!\w)_([^_\s][^_]*?)_(?!\w)|\[([^\]]+)\]\(([^)\s]+)\)/g;
+
+export function Inline({ text }: { text: string }): ReactNode {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const m of text.matchAll(INLINE)) {
+    const i = m.index;
+    if (i > at) out.push(text.slice(at, i));
+    const [all, code, b1, b2, i1, i2, label, href] = m;
+    const k = i;
+    if (code !== undefined) out.push(<code key={k}>{code}</code>);
+    else if (b1 ?? b2)
+      out.push(
+        <strong key={k}>
+          <Inline text={(b1 ?? b2) as string} />
+        </strong>,
+      );
+    else if (i1 ?? i2)
+      out.push(
+        <em key={k}>
+          <Inline text={(i1 ?? i2) as string} />
+        </em>,
+      );
+    else if (label && href && SAFE.test(href))
+      out.push(
+        <a key={k} href={href} {...(/^https?:/.test(href) ? { target: "_blank", rel: "noreferrer" } : {})}>
+          <Inline text={label} />
+        </a>,
+      );
+    else out.push(label ?? all);
+    at = i + all.length;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+
+type Block =
+  | { kind: "h"; level: number; text: string }
+  | { kind: "p" | "quote"; text: string }
+  | { kind: "code"; lang: string; text: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "ol"; items: string[] };
+
+const LIST = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/;
+
+export function blocks(md: string): Block[] {
+  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  const out: Block[] = [];
+  for (let i = 0; i < lines.length; ) {
+    const line = lines[i] ?? "";
+    const fence = /^\s*(```|~~~)\s*(\S*)/.exec(line);
+    if (fence) {
+      const end = lines.findIndex((l, j) => j > i && l.trim().startsWith(fence[1] as string));
+      const stop = end < 0 ? lines.length : end;
+      out.push({ kind: "code", lang: fence[2] ?? "", text: lines.slice(i + 1, stop).join("\n") });
+      i = stop + 1;
+      continue;
+    }
+    const h = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+    if (h) {
+      out.push({ kind: "h", level: h[1]?.length ?? 1, text: h[2] ?? "" });
+      i++;
+      continue;
+    }
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    const list = LIST.exec(line);
+    if (list) {
+      const kind = list[1] ? "ul" : "ol";
+      const items: string[] = [];
+      for (; i < lines.length; i++) {
+        const l = lines[i] ?? "";
+        const m = LIST.exec(l);
+        if (m && (m[1] ? "ul" : "ol") === kind) items.push(m[3] ?? "");
+        else if (l.trim() && /^\s+/.test(l) && items.length) items[items.length - 1] += ` ${l.trim()}`;
+        else break;
+      }
+      out.push({ kind, items });
+      continue;
+    }
+    const quote = line.startsWith(">");
+    const para: string[] = [];
+    for (; i < lines.length; i++) {
+      const l = lines[i] ?? "";
+      if (
+        !l.trim() ||
+        /^(#{1,6}\s|```|~~~)/.test(l) ||
+        (!quote && LIST.test(l)) ||
+        l.startsWith(">") !== quote
+      )
+        break;
+      para.push(quote ? l.replace(/^>\s?/, "") : l.trim());
+    }
+    out.push({ kind: quote ? "quote" : "p", text: para.join(" ") });
+  }
+  return out;
+}
+
+/** `shift` moves headings down, so a doc's `#` sits under the page's own headings. */
+export function Markdown({ text, shift = 2 }: { text: string; shift?: number }) {
+  return (
+    <div className="md">
+      {blocks(text).map((b, i) => {
+        const k = `${i}${b.kind}`;
+        if (b.kind === "h") {
+          const H = `h${Math.min(6, b.level + shift)}` as "h3";
+          return (
+            <H key={k}>
+              <Inline text={b.text} />
+            </H>
+          );
+        }
+        if (b.kind === "code")
+          return (
+            <pre key={k} className="md-code" data-lang={b.lang || undefined}>
+              <code>{b.text}</code>
+            </pre>
+          );
+        if ("items" in b) {
+          const L = b.kind;
+          return (
+            <L key={k}>
+              {b.items.map((item) => (
+                <li key={item}>
+                  <Inline text={item} />
+                </li>
+              ))}
+            </L>
+          );
+        }
+        const P = b.kind === "quote" ? "blockquote" : "p";
+        return (
+          <P key={k}>
+            <Inline text={b.text} />
+          </P>
+        );
+      })}
+    </div>
+  );
+}

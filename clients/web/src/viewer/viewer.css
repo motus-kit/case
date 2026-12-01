@@ -7,6 +7,8 @@
   --line: #e6e6e9;
   --name: #0a7cc4;
   --error: #b3261a;
+  --ok: #1d7a46;
+  --warn: #9a6200;
   --pad: 32px;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
@@ -19,6 +21,8 @@
   --line: #232326;
   --name: #7cc7ff;
   --error: #ff8a7c;
+  --ok: #6fd39a;
+  --warn: #f2bd5c;
   color-scheme: dark;
 }
 * {
@@ -843,6 +847,102 @@ nav .none {
 .about code {
   font-family: var(--mono);
   font-size: 0.9em;
+}
+/* Status beside the name; meta and links on a row of their own. */
+.head .title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.status {
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.status[data-status="stable"] {
+  color: var(--ok);
+}
+.status[data-status="beta"],
+.status[data-status="experimental"] {
+  color: var(--warn);
+}
+.status[data-status="deprecated"] {
+  color: var(--error);
+}
+.facts {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  font-size: 13px;
+}
+.facts dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+}
+.facts dl div {
+  display: flex;
+  gap: 6px;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+}
+/* Markdown a doc writes: the guide, accessibility notes, descriptions. */
+.md {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md pre {
+  margin: 0 0 12px;
+}
+.md :is(h3, h4, h5, h6) {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.md ul,
+.md ol {
+  padding-left: 20px;
+}
+.md li + li {
+  margin-top: 4px;
+}
+.md blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+.md code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.md-code {
+  overflow-x: auto;
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.md a,
+.facts a {
+  color: var(--name);
 }
 /* Was and Now side by side, each at its own size. */
 .split {

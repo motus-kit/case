@@ -11,5 +11,5 @@ nav
   a Button
   a Throws
 h1 Bad
-p Bad.doc.tsx · web
+p Bad.doc.tsx · Web
 pre Expected identifier but found "=" at Bad.doc.tsx:1
