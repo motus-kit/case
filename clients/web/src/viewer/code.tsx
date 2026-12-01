@@ -1,10 +1,12 @@
 // The JSX a person would write for these props.
-import type { Json } from "@motus-kit/case";
+import { dedent, exprEnd, indent, type Json, jsxEnd } from "@motus-kit/case";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Copy, Pencil } from "./icons";
+import { Editor, type Fills } from "./node";
 import type { Props } from "./state";
 
 type Attr = { name: string; value?: string };
+type AllFills = Record<string, Fills>;
 
 function value(v: Json): string | undefined {
   if (v === true) return undefined;
@@ -16,19 +18,33 @@ function value(v: Json): string | undefined {
   return `{${JSON.stringify(v)}}`;
 }
 
-export function attrsOf(props: Props, slots: string[] = []): Attr[] {
-  // A node prop picked as None is left out, as a person would.
-  const given = Object.entries(props).filter(([k, v]) => k !== "children" && v !== null);
-  return [
-    ...given.map(([name, v]) => {
-      const text = value(v);
-      return text === undefined ? { name } : { name, value: text };
-    }),
-    ...slots.filter((s) => s !== "children" && !(s in props)).map((name) => ({ name, value: "{…}" })),
-  ];
+/** The JSX a node prop holds: typed, or a fill's as the doc writes it ("…" where it can't be read). */
+export function jsxIn(name: string, v: Json | undefined, fills: AllFills): string | undefined {
+  const slot = fills[name];
+  if (v === undefined) return slot?.[0] ? (slot[0].code ?? "…") : undefined;
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  if (typeof v.$jsx === "string") return v.$jsx;
+  if (typeof v.$slot === "string") return slot?.find((f) => f.name === v.$slot)?.code ?? "…";
+  return undefined;
 }
 
-const BAD = (name: string) => `${name}: write a string, number, true, false, or JSON`;
+/** `{<X />}` on one line, or the JSX on lines of its own under the attribute. */
+const braced = (jsx: string) => (jsx.includes("\n") ? `{\n    ${indent(jsx, "    ")}\n  }` : `{${jsx}}`);
+
+export function attrsOf(props: Props, fills: AllFills = {}): Attr[] {
+  // A node prop picked as None is left out, as a person would.
+  const given = Object.entries(props).filter(([k, v]) => k !== "children" && v !== null);
+  const unset = Object.keys(fills).filter((s) => s !== "children" && !(s in props));
+  return [...given, ...unset.map((s) => [s, undefined] as const)].flatMap(([name, v]) => {
+    const jsx = jsxIn(name, v, fills);
+    if (jsx !== undefined) return [{ name, value: braced(jsx) }];
+    if (v === undefined) return [];
+    const text = value(v);
+    return [text === undefined ? { name } : { name, value: text }];
+  });
+}
+
+const BAD = (name: string) => `${name}: write a string, number, true, false, JSON or JSX`;
 
 /** The value after `=`: a quoted string or a braced expression, and where it ends. */
 function valueAt(text: string, at: number): { raw: string; end: number } | undefined {
@@ -38,29 +54,36 @@ function valueAt(text: string, at: number): { raw: string; end: number } | undef
     return end < 0 ? undefined : { raw: text.slice(at, end + 1), end: end + 1 };
   }
   if (open !== "{") return undefined;
-  let depth = 0;
-  let quote = "";
-  for (let i = at; i < text.length; i++) {
-    const c = text[i];
-    if (quote) {
-      if (c === "\\") i++;
-      else if (c === quote) quote = "";
-    } else if (c === '"' || c === "'" || c === "`") quote = c;
-    else if (c === "{") depth++;
-    else if (c === "}" && --depth === 0) return { raw: text.slice(at, i + 1), end: i + 1 };
-  }
-  return undefined;
+  const end = exprEnd(text, at + 1);
+  return text[end] === "}" ? { raw: text.slice(at, end + 1), end: end + 1 } : undefined;
+}
+
+/** JSX children as one expression: a lone element as it is, anything else in a fragment. */
+function asJsx(inner: string): string {
+  return inner.startsWith("<") && jsxEnd(inner, 0) === inner.length
+    ? inner
+    : `<>\n  ${indent(inner, "  ")}\n</>`;
 }
 
 /**
- * Props from JSX as the code block shows it. Only plain values: a callback or a slot (`{onPress}`,
- * `{…}`) keeps what it was. A boolean left out is false; any other prop left out keeps its value.
+ * Props from JSX as the code block shows it. Strings, numbers, booleans, JSON, and JSX where a node goes;
+ * a callback or `{…}` keeps what it was, and so does JSX left as `shown`. A boolean left out is false;
+ * any other prop left out keeps its value.
  */
-export function parseJsx(text: string, was: Props): { props: Props } | { error: string } {
+export function parseJsx(
+  text: string,
+  was: Props,
+  shown: Record<string, string> = {},
+): { props: Props } | { error: string } {
   const head = /^\s*<([\w.]+)/.exec(text);
   if (!head) return { error: "start with <Name" };
   const name = head[1] ?? "";
   const props: Props = {};
+  /** JSX for a node prop; unchanged, it keeps what it was. */
+  const node = (attr: string, jsx: string) => {
+    if (jsx !== shown[attr]) props[attr] = { $jsx: jsx };
+    else if (attr in was) props[attr] = was[attr] as Json;
+  };
   let at = head[0].length;
   for (;;) {
     const ws = /^\s*/.exec(text.slice(at))?.[0].length ?? 0;
@@ -69,16 +92,18 @@ export function parseJsx(text: string, was: Props): { props: Props } | { error: 
     if (text[at] === ">") {
       const close = text.lastIndexOf(`</${name}>`);
       if (close < at) return { error: `close it with </${name}>` };
-      const inner = text.slice(at + 1, close).trim();
+      const inner = dedent(text.slice(at + 1, close));
       if (!inner || inner === "…") break;
-      if (!inner.startsWith("{")) props.children = inner;
-      else {
+      if (/^\{.*\}$/s.test(inner)) {
         try {
           props.children = JSON.parse(inner.slice(1, -1)) as Json;
+          break;
         } catch {
-          return { error: BAD("children") };
+          // JSX, below.
         }
       }
+      if (/[<{]/.test(inner) || "children" in shown) node("children", asJsx(inner));
+      else props.children = inner;
       break;
     }
     const attr = /^[A-Za-z_$][\w$-]*/.exec(text.slice(at))?.[0];
@@ -94,7 +119,7 @@ export function parseJsx(text: string, was: Props): { props: Props } | { error: 
     at = v.end;
     if (v.raw[0] !== "{") props[attr] = v.raw.slice(1, -1);
     else {
-      const inner = v.raw.slice(1, -1).trim();
+      const inner = dedent(v.raw.slice(1, -1));
       if (inner === "…" || /^[A-Za-z_$][\w$.]*$/.test(inner)) {
         if (attr in was) props[attr] = was[attr] as Json;
         else return { error: BAD(attr) };
@@ -103,7 +128,8 @@ export function parseJsx(text: string, was: Props): { props: Props } | { error: 
       try {
         props[attr] = JSON.parse(inner) as Json;
       } catch {
-        return { error: BAD(attr) };
+        if (inner.startsWith("<") || attr in shown) node(attr, inner);
+        else return { error: BAD(attr) };
       }
     }
   }
@@ -115,10 +141,10 @@ export function parseJsx(text: string, was: Props): { props: Props } | { error: 
 export function Code(p: {
   id: string;
   props: Props;
-  slots?: string[] | undefined;
+  fills?: AllFills | undefined;
   steady?: boolean;
-  /** Given, the code can be edited, and what changed comes back as props. */
-  edit?(props: Props): void;
+  /** Given, the code can be edited, and what changed comes back as props; a refusal shows as an error. */
+  edit?(props: Props): Promise<void>;
 }) {
   const [copied, setCopied] = useState(false);
   const [draft, setDraft] = useState<string>();
@@ -149,19 +175,27 @@ export function Code(p: {
     return () => o.disconnect();
   });
   const name = p.id.split("/").at(-1) ?? p.id;
-  const attrs = attrsOf(p.props, p.slots);
+  const fills = p.fills ?? {};
+  const attrs = attrsOf(p.props, fills);
   const given = p.props.children;
-  const inner = given === undefined && p.slots?.includes("children") ? "…" : given;
+  const kids = jsxIn("children", given, fills);
   const child =
-    typeof inner === "string"
-      ? inner
-      : inner === undefined || inner === null
-        ? ""
-        : value(inner) === "{…}"
-          ? "…"
-          : `{${JSON.stringify(inner)}}`;
+    kids !== undefined
+      ? `\n  ${indent(kids.startsWith("<") ? kids : `{${kids}}`, "  ")}\n`
+      : typeof given === "string"
+        ? given
+        : given === undefined || given === null
+          ? ""
+          : (value(given) ?? "");
+  const shown = Object.fromEntries(
+    [...Object.keys(fills), ...Object.keys(p.props)].flatMap((k) => {
+      const jsx = jsxIn(k, p.props[k], fills);
+      return jsx === undefined ? [] : [[k, jsx]];
+    }),
+  );
   const size = attrs.reduce((n, a) => n + a.name.length + (a.value?.length ?? 0) + 2, name.length + 4);
-  const gap = attrs.length > 1 && size > 64 ? "\n  " : " ";
+  const tall = attrs.some((a) => a.value?.includes("\n"));
+  const gap = (attrs.length > 1 && size > 64) || tall ? "\n  " : " ";
   const end = gap === " " ? (child ? "" : " ") : "\n";
   const nodes = attrs.flatMap((a) => [
     gap,
@@ -177,36 +211,34 @@ export function Code(p: {
     setCopied(true);
     setTimeout(() => setCopied(false), 1200);
   };
-  const apply = () => {
+  const apply = async () => {
     if (draft === undefined) return;
-    const got = parseJsx(draft, p.props);
+    const got = parseJsx(draft, p.props, shown);
     if ("error" in got) return setError(got.error);
     const changed = Object.entries(got.props).filter(
       ([k, v]) => JSON.stringify(v) !== JSON.stringify(p.props[k]),
     );
-    if (changed.length) p.edit?.(Object.fromEntries(changed));
-    setDraft(undefined);
-    setError(undefined);
+    try {
+      if (changed.length) await p.edit?.(Object.fromEntries(changed));
+      setDraft(undefined);
+      setError(undefined);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   };
   if (draft !== undefined)
     return (
       <div className="code editing" ref={box}>
-        <textarea
-          aria-label={`${name} code`}
-          aria-invalid={error ? true : undefined}
-          spellCheck={false}
-          // biome-ignore lint/a11y/noAutofocus: opened by the Edit button, so the reader is already here.
-          autoFocus
+        <Editor
+          label={`${name} code`}
+          invalid={Boolean(error)}
           value={draft}
-          rows={draft.split("\n").length + 1}
-          onChange={(e) => {
-            setDraft(e.target.value);
+          set={(t) => {
+            setDraft(t);
             setError(undefined);
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) apply();
-            if (e.key === "Escape") setDraft(undefined);
-          }}
+          submit={() => void apply()}
+          cancel={() => setDraft(undefined)}
         />
         <div className="code-edit">
           {error ? (
@@ -214,12 +246,12 @@ export function Code(p: {
               {error}
             </span>
           ) : (
-            <span className="muted">Plain values only. ⌘ Enter applies, Esc cancels.</span>
+            <span className="muted">Values and JSX. ⌘ Enter applies, Esc cancels.</span>
           )}
           <button type="button" className="button" onClick={() => setDraft(undefined)}>
             Cancel
           </button>
-          <button type="button" className="button primary" onClick={apply}>
+          <button type="button" className="button primary" onClick={() => void apply()}>
             Apply
           </button>
         </div>

@@ -49,6 +49,15 @@ function singletons(config: Config, main: string): BunPlugin {
       b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (a) => ({ path: find(a.path, config.root) }));
       b.onResolve({ filter: /^@motus-kit\/case$/ }, (a) => ({ path: find(a.path, dirname(web)) }));
       b.onResolve({ filter: /^case-main$/ }, () => ({ path: "case-main", namespace: "case" }));
+      // Each doc also exports what it imports, so JSX typed in the viewer can use the same names.
+      b.onLoad({ filter: config.match }, async (a) => {
+        const source = await Bun.file(a.path).text();
+        const loader = a.path.slice(a.path.lastIndexOf(".") + 1) as "tsx";
+        return {
+          contents: `${source}\nexport const __caseScope = { ${scopeOf(source).join(", ")} };\n`,
+          loader,
+        };
+      });
       b.onLoad({ filter: /.*/, namespace: "case" }, () => ({
         contents: main,
         loader: "js",
@@ -56,6 +65,22 @@ function singletons(config: Config, main: string): BunPlugin {
       }));
     },
   };
+}
+
+/** The names a module's imports bind, leaving out types. */
+export function scopeOf(source: string): string[] {
+  const names: string[] = [];
+  for (const [, clause = ""] of source.matchAll(/^\s*import\s+(?!type\b)([\w$*\s{},]+?)\s+from\s+["']/gm)) {
+    const braced = /\{([^}]*)\}/.exec(clause)?.[1] ?? "";
+    for (const part of clause.replace(/\{[^}]*\}/, "").split(",")) {
+      const name = /^(?:\*\s*as\s+)?([\w$]+)$/.exec(part.trim())?.[1];
+      if (name) names.push(name);
+    }
+    for (const part of braced.split(",").map((p) => p.trim())) {
+      if (part && !part.startsWith("type ")) names.push(part.split(/\s+as\s+/).at(-1) ?? part);
+    }
+  }
+  return [...new Set(names)];
 }
 
 const naming = {

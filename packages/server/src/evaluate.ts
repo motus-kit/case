@@ -1,4 +1,5 @@
 import type { Json, Platform } from "@motus-kit/case";
+import { fillCode } from "@motus-kit/case";
 import { bundle } from "./bundle";
 import type { Prop } from "./props";
 import type { Scanned } from "./scan/parse";
@@ -13,7 +14,7 @@ type DocData = {
   props: Record<string, Json>;
   variants: Record<string, Record<string, Json>>;
   slots: string[];
-  fills?: Record<string, string[]>;
+  fills?: Record<string, { name: string; code?: string }[]>;
 };
 export type Evaluated = {
   data?: DocData;
@@ -23,7 +24,7 @@ export type Evaluated = {
   types?: Prop[];
   native?: Pick<Scanned, "schema" | "code">;
 };
-type Reply = { ok?: DocData; error?: string };
+type Reply = { ok?: DocData & { fills?: Record<string, string[]> }; error?: string };
 
 /** Evaluates docs one at a time in a worker, with a timeout per doc. */
 export class Evaluator {
@@ -42,7 +43,8 @@ export class Evaluator {
       const turn = this.#tail.then(() => this.#run(code));
       this.#tail = turn;
       const r = await turn;
-      return r.ok ? { data: r.ok, inputs } : { error: r.error ?? "eval failed", inputs };
+      if (!r.ok) return { error: r.error ?? "eval failed", inputs };
+      return { data: { ...r.ok, fills: await withCode(file, r.ok.fills ?? {}) }, inputs };
     } catch (e) {
       return { error: (e as Error).message, inputs: [file] };
     }
@@ -71,4 +73,17 @@ export class Evaluator {
     this.#worker?.terminate();
     this.#worker = undefined;
   }
+}
+
+/** Each fill with the JSX it returns, read from the doc's source. */
+async function withCode(
+  file: string,
+  fills: Record<string, string[]>,
+): Promise<NonNullable<DocData["fills"]>> {
+  const code = fillCode(await Bun.file(file).text());
+  const one = (slot: string, name: string) => {
+    const c = code[slot]?.[name];
+    return c ? { name, code: c } : { name };
+  };
+  return Object.fromEntries(Object.entries(fills).map(([k, names]) => [k, names.map((n) => one(k, n))]));
 }

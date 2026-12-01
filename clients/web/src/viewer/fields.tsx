@@ -1,8 +1,9 @@
 // Controls for the props of one variant, each picked by the prop's type.
 import type { Json } from "@motus-kit/case";
 import { useState } from "react";
+import { NodeField } from "./node";
 import type { Called } from "./preview";
-import { type Info, type Props, setProps } from "./state";
+import { type Info, type Props, setProps, trySetProps } from "./state";
 
 type Type = NonNullable<Info["types"]>[number];
 /** How a prop is edited: a list of choices, a switch, or typed text read as a number, string or JSON. */
@@ -43,43 +44,6 @@ function parse(text: string, kind: Kind): Json | undefined {
 
 const isNode = (t: Type | undefined) =>
   t?.kind === "slot" || /\bReact(Node|Element)\b|JSX\.Element/.test(t?.type ?? "");
-
-/** What a node prop shows: one of the doc's fills, text, or nothing. */
-function Slot(p: { label: string; fills: string[]; value: Json | undefined; set(v: Json): void }) {
-  const { fills, value } = p;
-  const choice =
-    value === undefined
-      ? (fills[0] ?? "none")
-      : value === null
-        ? "none"
-        : isObject(value) && typeof value.$slot === "string"
-          ? value.$slot
-          : "text";
-  return (
-    <div className="slot">
-      <select
-        className="input"
-        aria-label={p.label}
-        value={choice}
-        onChange={(e) => {
-          const v = e.target.value;
-          p.set(v === "none" ? null : v === "text" ? p.label : { $slot: v });
-        }}
-      >
-        {fills.map((f) => (
-          <option key={f} value={f}>
-            {f === "default" ? "From the doc" : f}
-          </option>
-        ))}
-        <option value="text">Text</option>
-        <option value="none">None</option>
-      </select>
-      {typeof value === "string" && (
-        <Input label={`${p.label} text`} kind="string" value={value} set={p.set} />
-      )}
-    </div>
-  );
-}
 
 function Input(p: { label: string; kind: Kind; value: Json | undefined; set(v: Json): void }) {
   // While focused the field shows what was typed, not the server's echo of it.
@@ -182,7 +146,10 @@ export function Fields({ doc, variant, calls }: { doc: Info; variant: string; ca
       </header>
       {all.map(({ name, value: v, type }) => {
         const picked =
-          v === undefined || v === null || typeof v === "string" || (isObject(v) && "$slot" in v);
+          v === undefined ||
+          v === null ||
+          typeof v === "string" ||
+          (isObject(v) && ("$slot" in v || "$jsx" in v));
         const node = isNode(type) && picked;
         const special = v !== undefined && isObject(v) && Object.keys(v).some((k) => k.startsWith("$"));
         const mine = calls.filter((c) => c.name === name);
@@ -193,11 +160,13 @@ export function Fields({ doc, variant, calls }: { doc: Info; variant: string; ca
               {name in over && <em>edited</em>}
             </span>
             {node ? (
-              <Slot
-                label={name}
-                fills={doc.fills?.[name] ?? (doc.slots?.includes(name) ? ["default"] : [])}
+              <NodeField
+                name={name}
+                type={type?.type}
+                fills={doc.fills?.[name] ?? []}
                 value={v}
-                set={(x) => setProps(ref, { [name]: x })}
+                editable={doc.platforms.includes("web")}
+                apply={(x) => trySetProps(ref, { [name]: x })}
               />
             ) : !special ? (
               <Input

@@ -350,23 +350,8 @@ figcaption a {
   gap: 14px;
   background: var(--bg);
 }
-.code textarea {
-  display: block;
-  width: 100%;
+.code .editor {
   padding: 20px var(--pad);
-  border: 0;
-  background: var(--soft);
-  color: inherit;
-  font: 13px / 1.6 var(--mono);
-  resize: vertical;
-}
-.code textarea:focus-visible {
-  outline: 2px solid var(--name);
-  outline-offset: -2px;
-}
-.code textarea[aria-invalid] {
-  outline: 2px solid var(--error);
-  outline-offset: -2px;
 }
 .code-edit {
   display: flex;
