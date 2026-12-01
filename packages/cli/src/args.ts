@@ -11,6 +11,14 @@ type Kind = "bool" | "string" | "number";
 export type Spec = Record<string, Kind>;
 export type Args = { _: string[]; [flag: string]: unknown };
 
+/** Flags from help lines like `  --width n  canvas width`: no value is a bool, n or k a number. */
+export function specOf(help: string): Spec {
+  const spec: Spec = {};
+  for (const [, name = "", value] of help.matchAll(/^ +(?:-\w, )?--(?:no-)?([\w-]+)( \S+)?/gm))
+    spec[name] = !value ? "bool" : /^ [nk]$/.test(value) ? "number" : "string";
+  return spec;
+}
+
 /** `--flag value`, `--flag=value`, `--no-flag`, `--` ends flags. Repeats join with commas. */
 export function parseArgs(argv: string[], spec: Spec): Args {
   const out: Args = { _: [] };
