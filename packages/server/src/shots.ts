@@ -82,15 +82,21 @@ export class Shots {
     return out;
   }
 
-  /** Makes the captures the new baselines. No refs means every changed one. */
-  accept(refs: string[], targets?: string[]): ShotData[] {
+  /**
+   * Makes the captures the new baselines. No refs means every changed one; devices narrows it to
+   * those devices, with "" for a shot that has none. A capture no longer on disk is left as it was.
+   */
+  accept(refs: string[], targets?: string[], devices?: string[]): ShotData[] {
     const done: ShotData[] = [];
     for (const [k, e] of this.#entries) {
       const pick = refs.length ? refs.includes(e.ref) : Boolean(e.diff);
       if (!pick || (targets && !targets.includes(e.target)) || !e.path || !e.baseline) continue;
+      if (devices && !devices.includes(e.device ?? "")) continue;
+      const now = join(this.root, e.path);
+      if (!existsSync(now)) continue;
       const base = join(this.root, e.baseline);
       mkdirSync(dirname(base), { recursive: true });
-      copyFileSync(join(this.root, e.path), base);
+      copyFileSync(now, base);
       if (e.diff?.path) rmSync(join(this.root, e.diff.path), { force: true });
       const { diff: _, ...rest } = e;
       this.#entries.set(k, rest);

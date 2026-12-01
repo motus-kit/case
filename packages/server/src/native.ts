@@ -108,7 +108,12 @@ export class Native {
   }
 
   /** One shot per connected app of the target. */
-  async shoot(job: Job, target: TargetName, fresh: boolean): Promise<Promise<ShotData>[]> {
+  async shoot(
+    job: Job,
+    target: TargetName,
+    fresh: boolean,
+    signal?: AbortSignal,
+  ): Promise<Promise<ShotData>[]> {
     const of = () => [...this.#apps.values()].filter((a) => a.info.target === target);
     while (!of().length && Date.now() - this.#started < this.joinMs) await Bun.sleep(20);
     const apps = of();
@@ -118,10 +123,10 @@ export class Native {
     // The newest app wins when two run on one device: it is the one in front.
     const byDevice = new Map(apps.map((a) => [a.info.device ?? a.info.id, a]));
     const many = byDevice.size > 1;
-    return [...byDevice.values()].map((app) => this.#one(job, app, many, fresh));
+    return [...byDevice.values()].map((app) => this.#one(job, app, many, fresh, signal));
   }
 
-  async #one(job: Job, app: App, many: boolean, fresh: boolean): Promise<ShotData> {
+  async #one(job: Job, app: App, many: boolean, fresh: boolean, signal?: AbortSignal): Promise<ShotData> {
     const { docs, shots, root } = this.d;
     const start = performance.now();
     const ms = () => Math.round(performance.now() - start);
@@ -147,6 +152,8 @@ export class Native {
       const t = { wait: 0, capture: 0 };
       const got = await this.#turn(device, async () => {
         t.wait = ms();
+        // Waited its turn on the device; the caller may have gone meanwhile.
+        if (signal?.aborted) throw new RpcError(Code.cancelled, "cancelled: the caller went away");
         const now = await this.#ready(app, doc, fresh);
         const key = this.#key(now, job, props);
         if (last?.key === key) return undefined;

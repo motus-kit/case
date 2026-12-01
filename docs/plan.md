@@ -243,6 +243,9 @@ Notes:
   - `-32005`: client not fresh (code changed, reload not seen)
   - `-32006`: native schema stale, rebuild the app
   - `-32007`: render threw (detail in `error`)
+  - `-32008`: ambiguous doc name, more than one matches
+  - `-32009`: capture failed (browser exited, screenshot failed)
+  - `-32010`: cancelled, the caller went away; shots not started are dropped
 - **Batch results:** `shot.capture` returns a result per (ref × client). One failing ref doesn't fail the batch: the shot carries its own `error`.
 - **Peer:** each language gets one ~80-line `Peer` for id correlation, timeouts, a method table, validation and binary frames.
 

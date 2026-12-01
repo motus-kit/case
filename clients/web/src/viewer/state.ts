@@ -114,10 +114,14 @@ export const capturing = (busy: State["busy"], s: ShotData): boolean =>
     (j) => (j.refs.includes("*") || j.refs.includes(s.ref)) && (!j.targets || j.targets.includes(s.target)),
   );
 
-/** Makes captures the new baselines. No refs means every changed one. */
-export async function accept(refs: string[], targets?: string[]): Promise<void> {
+/** Makes captures the new baselines. No refs means every changed one. A device of "" means none. */
+export async function accept(refs: string[], targets?: string[], device?: string): Promise<void> {
   try {
-    await peer?.call("shots.accept", { refs, ...(targets ? { targets } : {}) });
+    await peer?.call("shots.accept", {
+      refs,
+      ...(targets ? { targets } : {}),
+      ...(device === undefined ? {} : { devices: [device] }),
+    });
   } catch (e) {
     put({ error: (e as Error).message });
     throw e;

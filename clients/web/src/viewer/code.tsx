@@ -102,7 +102,9 @@ export function parseJsx(
           // JSX, below.
         }
       }
-      if (/[<{]/.test(inner) || "children" in shown) node("children", asJsx(inner));
+      // Left as shown, it keeps what it was, even text that would read as a fragment.
+      if (/[<{]/.test(inner) || "children" in shown)
+        node("children", inner === shown.children ? inner : asJsx(inner));
       else props.children = inner;
       break;
     }
