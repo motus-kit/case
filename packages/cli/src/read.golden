@@ -1,0 +1,42 @@
+# Button
+
+- Status: beta
+- Platforms: web
+- owner: Design
+
+[Source](https://github.com/o/r/blob/HEAD/Button.doc.tsx)
+
+Does a thing.
+
+More.
+
+## Guide
+
+### Use
+
+Once.
+
+## Accessibility
+
+Focusable.
+
+## API
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | `"Save"` | What \| it does. |
+| `tone?` | `"a" \| "b"` | `"a"` | Deprecated. |
+
+## Variants
+
+- **quiet** `{"tone":"b"}`
+
+## Slots
+
+- **icon**: default, Star
+
+## Shots
+
+- web: .case/compare/Button/web/default.png
+
+Files: Button.tsx, Button.doc.tsx

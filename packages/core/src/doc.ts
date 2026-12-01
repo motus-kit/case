@@ -15,9 +15,19 @@ export type Fill = () => unknown;
 /** One fill, or several by name for the viewer to pick from; the first is used unless one is picked. */
 type Slots<P> = { [K in keyof P]?: Fill | Record<string, Fill> };
 
+/** Where a component stands. Any other word shows as it is. */
+export type DocStatus = "stable" | "beta" | "experimental" | "deprecated" | (string & {});
+
 export type DocSpec<P> = {
-  /** What it is and when to use it. Unset, the component's own doc comment. */
+  /** What it is and when to use it, in Markdown. Unset, the component's own doc comment. */
   description?: string;
+  status?: DocStatus;
+  /** How it works with a screen reader, keyboard and larger text, in Markdown. */
+  accessibility?: string;
+  /** Labelled links, like Figma or an issue. A link to the doc's source on GitHub is added for you. */
+  links?: Record<string, string>;
+  /** Anything else to show by the name, like an owner or a version. */
+  meta?: Record<string, string>;
   props?: Partial<P>;
   variants?: Record<string, Partial<P>>;
   slots?: Slots<P>;
