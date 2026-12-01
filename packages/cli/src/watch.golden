@@ -1,0 +1,13 @@
+$ casekit shot --all --watch
+exit 1
+shot web Button a.png 61x37 40ms r1
+error web Price:broken -32007 RangeError: no at src/Price.tsx:3:14 r1
+hint: fix src/Price.tsx, then casekit shot Price:broken; full stack: casekit logs --req r1
+shot web Button a.png 61x37 40ms r3
+error -32603 gone  hint: casekit logs --level warn
+$ casekit shot Button --watch --json --fields ref,sha
+exit 1
+{"ref":"Button"}
+{"ref":"Price:broken"}
+{"ref":"Button","sha":"b"}
+{"error":{"code":-32603,"message":"gone","hint":"casekit logs --level warn","exit":1}}

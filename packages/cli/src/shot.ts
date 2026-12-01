@@ -1,4 +1,4 @@
-import { Code } from "@motus-kit/case";
+import { Code, type Params, type ServerMethods } from "@motus-kit/case";
 import { type Args, Usage } from "./args";
 import { pick, type ShotData, shotLines, summary } from "./format";
 import type { Io } from "./main";
@@ -28,18 +28,20 @@ export async function shot(a: Args, io: Io, strict = false): Promise<number> {
     else if (a.verbose || single || !["same", "cached"].includes(s.status))
       for (const l of shotLines(s, req)) io.out(l);
   };
+  const params: Params<ServerMethods["shot.capture"]> = {
+    refs,
+    ...(a.all ? { all: true } : {}),
+    ...(a.target ? { targets: String(a.target).split(",") } : {}),
+    ...(a.width ? { width: Number(a.width) } : {}),
+    ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
+    ...(a.fresh === false ? { fresh: false } : {}),
+    ...(a.capture ? { capture: side(String(a.capture)) } : {}),
+    ...(a.session ? { session: String(a.session) } : {}),
+  };
+  if (a.watch) return watch(params, a, io);
   const batch = await io.client.call(
     "shot.capture",
-    {
-      refs,
-      ...(a.all ? { all: true } : {}),
-      ...(a.target ? { targets: String(a.target).split(",") } : {}),
-      ...(a.width ? { width: Number(a.width) } : {}),
-      ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
-      ...(a.fresh === false ? { fresh: false } : {}),
-      ...(a.capture ? { capture: side(String(a.capture)) } : {}),
-      ...(a.session ? { session: String(a.session) } : {}),
-    },
+    params,
     text
       ? (p) => {
           const note = p as { shot: ShotData; req: string };
@@ -77,6 +79,28 @@ const APPS: Record<string, string> = {
 function side(text: string): "device" | "client" {
   if (text === "device" || text === "client") return text;
   throw new Usage(`--capture is device or client, not "${text}"`);
+}
+
+/**
+ * Shoots again every half second until stopped. Cached shots come back at once; a shot prints when
+ * its picture, error or skip reason changes, so a save prints what it did. --json: one shot a line.
+ */
+async function watch(params: Params<ServerMethods["shot.capture"]>, a: Args, io: Io): Promise<number> {
+  const seen = new Map<string, string>();
+  io.cancelled = () => "stopped watching";
+  for (;;) {
+    const batch = await io.client.call("shot.capture", params);
+    for (const s of batch.shots) {
+      const key = `${s.target} ${s.device ?? ""} ${s.ref}`;
+      const now = JSON.stringify([s.sha, s.error?.message, s.reason, s.diff?.ratio]);
+      if (seen.get(key) === now) continue;
+      seen.set(key, now);
+      if (a.json) io.out(JSON.stringify(a.fields ? keep(s, String(a.fields)) : s));
+      else if (a.fields) io.out(pick(s, String(a.fields)));
+      else for (const l of shotLines(s, batch.req)) io.out(l);
+    }
+    await Bun.sleep(500);
+  }
 }
 
 function keep(s: ShotData, fields: string): object {

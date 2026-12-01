@@ -127,6 +127,7 @@ screenshots, held against .case/baseline
   --no-fresh               don't wait for the latest edit
   --session name           shoot with that session's props, into its own files
   --verbose                print unchanged shots too
+  --watch                  shoot again on each save, printing what changed; --json, a shot a line
   --fields path,size       print only these fields
 eg: casekit shot Button:disabled --fields path`,
     1e6,
