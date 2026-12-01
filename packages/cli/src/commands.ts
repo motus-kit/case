@@ -30,6 +30,14 @@ write case.config.tsx, keep baselines out of .gitignore
     0,
     server("init"),
   ],
+  new: [
+    `<Component> | <path/to/Component.tsx> [--dry-run]
+write a first <Component>.doc.tsx next to it
+  --dry-run  say what it would write, write nothing
+eg: casekit new Button`,
+    1,
+    async () => (await import("./new")).create,
+  ],
   skill: [
     `[claude github opencode] [--dry-run]
 teach your agent case (writes <tool>/skills/case/SKILL.md)

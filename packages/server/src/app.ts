@@ -201,7 +201,7 @@ export class App {
       url: this.url,
       root: this.config.root,
       uptime: Date.now() - this.#started,
-      docs: this.docs.entries.size,
+      docs: this.docs.all().length,
       rev: this.web.manifest.rev,
       browser: this.pool.state,
       queue: this.pool.queue,
@@ -239,7 +239,8 @@ export class App {
     },
     "shot.capture": async (q, ctx) => {
       await this.#scanned;
-      await this.sync();
+      await Promise.all(q.refs.map((r) => this.docs.find(r)));
+      await this.sync(); // after find: a doc saved a moment ago is in the build
       this.#reach();
       const req = ctx.req || this.nextReq();
       const onShot = (shot: ShotData) => {
@@ -281,8 +282,7 @@ export class App {
   };
 
   async #ref(text: string): Promise<{ id: string; variant?: string }> {
-    await this.#scanned;
-    const [ref, more] = this.docs.resolve(text);
+    const [ref, more] = await this.#scanned.then(() => this.docs.find(text));
     if (!ref || more) throw new RpcError(Code.ambiguous, `"${text}" matches more than one doc`);
     return ref;
   }

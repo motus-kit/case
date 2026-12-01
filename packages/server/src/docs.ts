@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { Code, type DocInfo, type Infer, type Json, RpcError, type Target } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import type { Config } from "./config";
@@ -59,6 +60,8 @@ export class Docs {
     const page = text === undefined ? {} : { page: readPage(text) };
     const entry = { ...r, inputs: [...r.inputs, md], file, id, platforms, ...page };
     const old = this.entries.get(file);
+    // Deleted while it was read: keep it gone.
+    if (!existsSync(file)) return (this.entries.delete(file), entry);
     this.entries.set(file, entry);
     // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
     if (JSON.stringify(old?.data) !== JSON.stringify(r.data))
@@ -66,8 +69,10 @@ export class Docs {
     return entry;
   }
 
+  /** A file gone since is dropped, not read: a deleted doc must not come back as an error. */
   async refreshAll(files: string[]): Promise<void> {
-    await Promise.all([...new Set(files)].map((f) => this.refresh(f)));
+    for (const f of files) if (!existsSync(f)) this.remove(f);
+    await Promise.all([...new Set(files)].filter((f) => existsSync(f)).map((f) => this.refresh(f)));
   }
 
   /** Reads docs saved since, for when the watcher may be late. */
@@ -91,6 +96,8 @@ export class Docs {
 
   /** Sorted entries. A second doc with the same id on the same platform carries an error. */
   all(): DocEntry[] {
+    // The watcher can miss a delete: a doc whose file is gone is dropped here.
+    for (const f of this.entries.keys()) if (!existsSync(f)) this.remove(f);
     const seen = new Map<string, DocEntry>();
     return [...this.entries.values()]
       .sort((a, b) => (a.id === b.id ? (a.file < b.file ? -1 : 1) : a.id < b.id ? -1 : 1))
@@ -138,6 +145,19 @@ export class Docs {
       ...(overrides ? { overrides } : {}),
       ...(e.error ? { error: e.error } : {}),
     };
+  }
+
+  /** resolve, but a doc saved a moment ago, before the watcher said so, is found too. */
+  async find(text: string): Promise<Ref[]> {
+    try {
+      return this.resolve(text);
+    } catch (e) {
+      if (!(e instanceof RpcError && e.code === Code.noDoc)) throw e;
+      // The watcher may be reading it already; either way, look again after.
+      const known = (f: string) => this.entries.has(f) || !isDoc(this.config, f);
+      await this.refreshAll((await listFiles(this.config)).filter((f) => !known(f)));
+      return this.resolve(text);
+    }
   }
 
   /** Expand CLI refs: exact, `Id:variant`, unique prefix, or a glob over ids and paths. */

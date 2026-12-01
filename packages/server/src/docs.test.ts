@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { project, put } from "../../../scripts/tmp";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
@@ -149,6 +150,17 @@ test("each session has its own props, apart from the viewer's", async () => {
   put(root, "A.doc.tsx", `${head}export default doc(null, { props: { changed: true } });`);
   await d.refresh(`${root}/A.doc.tsx`);
   expect(d.overrides(a, "two")).toBeUndefined();
+});
+
+test("a doc saved before the watcher says so is found; a deleted one stays gone", async () => {
+  const { root, d } = await docs({ "A.doc.tsx": `${head}export default doc(() => null)` });
+  put(root, "B.doc.tsx", `${head}export default doc(() => null)`);
+  expect(() => d.resolve("B")).toThrow('no doc "B"');
+  expect(await d.find("B")).toEqual([{ id: "B" }]);
+  rmSync(`${root}/B.doc.tsx`);
+  await d.refreshAll([`${root}/B.doc.tsx`]);
+  expect(d.all().map((e) => e.id)).toEqual(["A"]);
+  await expect(d.find("Nope")).rejects.toThrow('no doc "Nope"');
 });
 
 test("a package.json caught mid-edit doesn't break the scan", async () => {

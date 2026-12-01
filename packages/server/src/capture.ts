@@ -55,7 +55,8 @@ export class Capture {
     signal?: AbortSignal,
   ): Promise<Result<Method>> {
     const start = performance.now();
-    const refs = q.all ? this.d.docs.everyRef() : q.refs.flatMap((r) => this.d.docs.resolve(r));
+    const found = q.all ? [] : await Promise.all(q.refs.map((r) => this.d.docs.find(r)));
+    const refs = q.all ? this.d.docs.everyRef() : found.flat();
     const asked = targetsOf(q.targets);
     // A bad session name fails the call, not each shot.
     if (q.session && refs[0]) this.d.docs.overrides(refs[0], q.session);
