@@ -1,9 +1,9 @@
 $ casekit set Button titel=Hi
-error -32602 no prop "titel" in Button; it has title disabled tone onPress
+error -32602 no prop "titel" in Button; it has title disabled tone onPress  hint: casekit help set
 exit 2
 
 $ casekit set Button title=4
-error -32602 title: expected string, got 4
+error -32602 title: expected string, got 4  hint: casekit help set
 exit 2
 
 $ casekit set Button title=Hi
