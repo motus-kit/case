@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { project } from "../../../scripts/tmp";
 import { readPng } from "./compare";
@@ -74,4 +74,24 @@ test("a PNG read back has the pixels written", () => {
   expect([p.width, p.height]).toEqual([20, 10]);
   expect([...p.data.subarray(12, 16)]).toEqual([0, 0, 0, 255]);
   expect([...p.data.subarray(0, 4)]).toEqual([200, 200, 200, 255]);
+});
+
+test("accepting one device leaves another's diff, and a lost capture is skipped", () => {
+  const root = project();
+  const shots = new Shots(root, `${root}/.case`);
+  const take = (device: string, data: Uint8Array) => {
+    const s = { ref: "A", target: "ios" as const, device, status: "shot" as const };
+    const file = shots.file(`ios-${device}`, "A");
+    return shots.save({ ...s, path: relative(root, file) }, "k", { file, data });
+  };
+  for (const d of ["phone", "tablet"]) take(d, picture());
+  for (const d of ["phone", "tablet"]) take(d, picture(3));
+  expect(shots.accept(["A"], ["ios"], ["phone"]).map((s) => s.device)).toEqual(["phone"]);
+  expect(shots.list().map((s) => [s.device, Boolean(s.diff)])).toEqual([
+    ["phone", false],
+    ["tablet", true],
+  ]);
+  rmSync(join(root, ".case/compare/A/ios-tablet/default.png"));
+  expect(shots.accept([])).toEqual([]);
+  shots.flush();
 });

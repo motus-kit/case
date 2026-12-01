@@ -16,6 +16,8 @@ export const Code = {
   renderThrew: -32007,
   ambiguous: -32008,
   capture: -32009,
+  /** The caller went away, so what hadn't started was dropped. */
+  cancelled: -32010,
 } as const;
 
 export class RpcError extends Error {

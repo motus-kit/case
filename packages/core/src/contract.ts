@@ -201,7 +201,10 @@ export const contract = {
     ),
     "shots.list": fn({}, t.array(Shot)),
     /** Makes captures the new baselines. No refs means every changed one. */
-    "shots.accept": fn({ refs: t.array(t.string), targets: t.opt(t.array(t.string)) }, t.array(Shot)),
+    "shots.accept": fn(
+      { refs: t.array(t.string), targets: t.opt(t.array(t.string)), devices: t.opt(t.array(t.string)) },
+      t.array(Shot),
+    ),
     /** Bundle positions in a client's error, as source positions. */
     "error.explain": fn({ error: RenderError }, ErrorInfo),
     "logs.list": fn(

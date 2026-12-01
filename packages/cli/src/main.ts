@@ -11,6 +11,8 @@ export type Io = {
   err(line: string): void;
   /** Print as JSON when asked. True if it did. */
   data(value: unknown, a: Args): boolean;
+  /** What ctrl-c says, set by a command that knows how far it got. */
+  cancelled?: () => string;
 };
 type Run = (a: Args, io: Io) => Promise<number>;
 type Command = { flags: Spec; args: number; load(): Promise<Run> };
@@ -121,6 +123,10 @@ if (import.meta.main) {
       return Boolean(a.json);
     },
   };
+  process.on("SIGINT", () => {
+    print(stderr, io.cancelled?.() ?? "cancelled");
+    process.exit(130);
+  });
   const code = await main(process.argv.slice(2), io);
   await Promise.all([stdout.end(), stderr.end()]);
   // A stopped server must not wait for timers that are still pending, like a page that never connected.
