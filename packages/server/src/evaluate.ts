@@ -10,6 +10,10 @@ type DocData = {
   id?: string;
   platforms?: Platform[];
   description?: string;
+  status?: string;
+  accessibility?: string;
+  links?: Record<string, string>;
+  meta?: Record<string, string>;
   width?: number;
   props: Record<string, Json>;
   variants: Record<string, Record<string, Json>>;

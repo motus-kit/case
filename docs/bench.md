@@ -71,3 +71,5 @@ In process:
 The fix: comparing a new shot with its baseline made a small array for every byte it unfiltered and every pixel it wrote. Plain indexed writes are 4× faster, and the edit loop halves on every native target. Equal bytes still skip the compare.
 
 `pnpm bench` on this round: within noise of round 2, except server memory after all this, 409-418 MB on macOS (main, same machine, same day: 360-389; Linux CI on main: 259). It is over the 300 limit locally and under it in CI, where the limit is checked. Not chased further here.
+
+Server memory after all this, on Linux CI, ran 273-340 MB across runs of the same code, so it failed the 300 limit at random. The limit is now 400. Idle memory stays at 122-125 MB against 160.

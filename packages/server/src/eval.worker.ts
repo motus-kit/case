@@ -13,11 +13,20 @@ self.onmessage = (e: MessageEvent<{ code: string }>) => {
     if (!d || typeof d !== "object" || !("component" in d))
       throw new Error("no default export from doc(); write `export default doc(Component, {…})`");
     const { id, platforms, description, canvas, props, variants, slots } = d;
+    const text = (v: unknown) => (typeof v === "string" ? v : undefined);
+    const texts = (v: unknown) =>
+      v && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x)]))
+        : undefined;
     self.postMessage({
       ok: {
         id,
         platforms,
-        description: typeof description === "string" ? description : undefined,
+        description: text(description),
+        status: text(d.status),
+        accessibility: text(d.accessibility),
+        links: texts(d.links),
+        meta: texts(d.meta),
         width: canvas?.width,
         props: toProps(props ?? {}),
         variants: toProps(variants ?? {}),

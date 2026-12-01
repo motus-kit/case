@@ -1,9 +1,10 @@
 // One component, as a design system page: playground, variants, screenshots, and a contents list.
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { About, Api } from "./about";
+import { About, Api, Head } from "./about";
 import { Code } from "./code";
 import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
+import { Markdown } from "./markdown";
 import { groupShots, ShotGroups, Wait } from "./pages";
 import { type Called, Preview } from "./preview";
 import { docHref, type Info, shoot, trySetProps, useStore } from "./state";
@@ -198,6 +199,8 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
         { id: "playground", label: "Playground" },
         ...(others.length ? [{ id: "variants", label: "Variants" }] : []),
         ...others.map((v) => ({ id: `variant-${v}`, label: v, deep: true })),
+        ...(doc.guide ? [{ id: "guide", label: "Guide" }] : []),
+        ...(doc.accessibility ? [{ id: "accessibility", label: "Accessibility" }] : []),
         ...(types.length ? [{ id: "api", label: "API" }] : []),
       ];
   if (mine.length)
@@ -208,12 +211,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
   return (
     <div className="doc">
       <div className="doc-body">
-        <header className="head">
-          <h1 className="name">{id}</h1>
-          <p>
-            {doc.path} · {doc.platforms.join(", ")}
-          </p>
-        </header>
+        <Head doc={doc} />
         {doc.description && <About text={doc.description} />}
         {error ? (
           <pre className="failed" role="alert">
@@ -229,6 +227,16 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
                     <Variant key={v} doc={doc} variant={v} />
                   ))}
                 </div>
+              </Section>
+            )}
+            {doc.guide && (
+              <Section id="guide" title="Guide">
+                <Markdown text={doc.guide} shift={1} />
+              </Section>
+            )}
+            {doc.accessibility && (
+              <Section id="accessibility" title="Accessibility">
+                <Markdown text={doc.accessibility} />
               </Section>
             )}
             {types.length > 0 && (
