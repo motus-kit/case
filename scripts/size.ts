@@ -11,8 +11,9 @@ export const BUDGETS: Record<string, number> = {
   "packages/cli": 900,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
-  // 360 for the API table, descriptions, code editing and busy states.
-  "clients/web": 1700,
+  // 360 for the API table, descriptions, code editing and busy states,
+  // 60 for controls picked by prop type.
+  "clients/web": 1760,
   "clients/react-native": 400,
 };
 
