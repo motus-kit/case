@@ -126,6 +126,10 @@ export const Shot = t.object({
   timing: t.opt(Timing),
   reason: t.opt(t.string),
   error: t.opt(ErrorInfo),
+  /** The committed picture this one is held against. */
+  baseline: t.opt(t.string),
+  /** Set when it differs from its baseline: the share of pixels, and a picture of where. */
+  diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string) })),
 });
 
 export const Batch = t.object({ req: t.string, ms: t.int, shots: t.array(Shot) });
@@ -192,6 +196,8 @@ export const contract = {
       Batch,
     ),
     "shots.list": fn({}, t.array(Shot)),
+    /** Makes captures the new baselines. No refs means every changed one. */
+    "shots.accept": fn({ refs: t.array(t.string), targets: t.opt(t.array(t.string)) }, t.array(Shot)),
     /** Bundle positions in a client's error, as source positions. */
     "error.explain": fn({ error: RenderError }, ErrorInfo),
     "logs.list": fn(

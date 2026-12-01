@@ -1,4 +1,3 @@
-import { dirname } from "node:path";
 import { Code, type DocInfo, type Infer, type Json, RpcError, type Target } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import type { Config } from "./config";
@@ -71,13 +70,6 @@ export class Docs {
     return [...this.entries.values()]
       .filter((e) => e.inputs.includes(file) || e.file === file)
       .map((e) => e.file);
-  }
-
-  /** The folder of the doc for `id` on `target`, or of any doc for `id`. Its shots sit there. */
-  dirOf(id: string, target: string): string | undefined {
-    const all = this.all().filter((e) => e.id === id);
-    const e = all.find((e) => e.platforms.some((p) => p === target)) ?? all[0];
-    return e && dirname(e.file);
   }
 
   /** Sorted entries. A second doc with the same id on the same platform carries an error. */

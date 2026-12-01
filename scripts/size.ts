@@ -6,11 +6,12 @@ import type { Failure } from "./lint/rules";
 export const BUDGETS: Record<string, number> = {
   "packages/core": 900,
   // 3500, 400 for reading Swift docs without a toolchain, 350 for Kotlin ones and adb.
-  "packages/server": 4250,
+  // 4250, 100 for baselines, diffs and accepting them.
+  "packages/server": 4350,
   "packages/cli": 900,
   "packages/gen": 500,
-  // 1200, 100 for the viewer's component pages, shot groups and recapture.
-  "clients/web": 1300,
+  // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review.
+  "clients/web": 1340,
   "clients/react-native": 400,
 };
 

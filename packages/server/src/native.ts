@@ -154,13 +154,10 @@ export class Native {
           t.capture = n;
         });
       });
-      if (!got)
-        return {
-          ...strip(last as ShotData & { key: string }),
-          client: app.info.id,
-          status: "cached",
-          ms: ms(),
-        };
+      if (!got) {
+        const was = last as ShotData & { key: string };
+        return shots.save({ ...strip(was), client: app.info.id, status: "cached", ms: ms() }, was.key);
+      }
       if (!got.png)
         return {
           ...base,
@@ -171,7 +168,7 @@ export class Native {
       const encode = performance.now();
       const png = got.png();
       const sha = hash(png).slice(0, 16);
-      const file = shots.file(folder(base), job.name, base.target);
+      const file = shots.file(folder(base), job.name);
       const path = relative(root, file);
       const { rect, settle } = got.r;
       const encoded = Math.round(performance.now() - encode);
@@ -190,8 +187,7 @@ export class Native {
           render: Math.max(0, ms() - t.wait - settle - t.capture - encoded),
         },
       };
-      shots.save(shot, got.key, shot.status === "same" ? undefined : { file, data: png });
-      return shot;
+      return shots.save(shot, got.key, shot.status === "same" ? undefined : { file, data: png });
     } catch (e) {
       const code = e instanceof RpcError ? e.code : Code.capture;
       return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };

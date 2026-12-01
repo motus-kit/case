@@ -79,6 +79,14 @@ export async function shoot(refs: string[], targets?: string[]): Promise<void> {
   await done?.catch((e: Error) => put({ error: e.message }));
 }
 
+/** Makes captures the new baselines. No refs means every changed one. */
+export async function accept(refs: string[], targets?: string[]): Promise<void> {
+  await peer
+    ?.call("shots.accept", { refs, ...(targets ? { targets } : {}) })
+    .catch((e: Error) => put({ error: e.message }));
+  await refreshShots();
+}
+
 /** With source positions, where a server can map them. */
 export const explain = async (error: Thrown): Promise<Thrown> =>
   (await peer?.call("error.explain", { error }).catch(() => undefined)) ?? error;
@@ -126,5 +134,5 @@ export async function startStore(): Promise<void> {
 
 export const docHref = (id: string, variant?: string): string =>
   `#/c/${encodeURIComponent(id)}${variant ? `/${encodeURIComponent(variant)}` : ""}`;
-export const shotSrc = (s: ShotData): string =>
-  `/shots/${(s.path ?? "").split("/").map(encodeURIComponent).join("/")}?${s.sha ?? ""}`;
+export const shotSrc = (s: ShotData, path = s.path): string =>
+  `/shots/${(path ?? "").split("/").map(encodeURIComponent).join("/")}?${s.sha ?? ""}`;

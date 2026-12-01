@@ -547,8 +547,8 @@ figcaption a {
   margin: 0;
   font-size: 13px;
 }
-.shot-group > header .button {
-  margin-left: auto;
+.shot-group > header .muted {
+  margin-right: auto;
 }
 .again {
   display: inline-grid;
@@ -592,4 +592,49 @@ figcaption a {
   .tiles > .w3 {
     grid-column: span 3;
   }
+}
+/* The whole tile opens its component: the title's link is stretched over it, preview included. */
+.tiles > .tile {
+  position: relative;
+}
+.tiles > .tile header {
+  padding: 16px 16px 0;
+}
+.tiles .tile h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.tiles > .tile:hover {
+  background: var(--soft);
+}
+.tiles .tile h3 a:focus-visible {
+  outline: none;
+}
+.tiles > .tile:has(a:focus-visible) {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
+}
+/* A shot that differs from its baseline. */
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px var(--pad) 0;
+}
+.badge {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #e62828;
+  color: #fff;
+  font-size: 12px;
+}
+.changed .button {
+  margin-left: auto;
+}
+.head .tools {
+  display: flex;
+  gap: 8px;
 }
