@@ -114,7 +114,7 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
               label="Accept"
               doing="Accepting…"
               did="Accepted"
-              run={() => accept([shot.ref], [shot.target])}
+              run={() => accept([shot.ref], [shot.target], shot.device ?? "")}
             />
           )}
         </div>
@@ -143,11 +143,12 @@ const PLATFORM: Record<string, string> = { web: "Web", ios: "iOS", android: "And
 
 /** Shots by platform, then device, so one phone's run reads as one set. */
 export function groupShots(shots: ShotData[]) {
-  const groups = new Map<string, { key: string; label: string; target: string; shots: ShotData[] }>();
+  type Group = { key: string; label: string; target: string; device: string; shots: ShotData[] };
+  const groups = new Map<string, Group>();
   for (const s of shots) {
     const key = s.device ? `${s.target}-${s.device}` : s.target;
     const label = [PLATFORM[s.target] ?? s.target, s.device].filter(Boolean).join(" · ");
-    const g = groups.get(key) ?? { key, label, target: s.target, shots: [] };
+    const g = groups.get(key) ?? { key, label, target: s.target, device: s.device ?? "", shots: [] };
     g.shots.push(s);
     groups.set(key, g);
   }
@@ -168,7 +169,7 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
             label="Accept all"
             doing="Accepting…"
             did="Accepted"
-            run={() => accept(changed(g.shots), [g.target])}
+            run={() => accept(changed(g.shots), [g.target], g.device)}
           />
         )}
         {live && (

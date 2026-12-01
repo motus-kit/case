@@ -112,15 +112,17 @@ export class Peer<Remote, Local, C = undefined> {
   }
 
   #settle(msg: Message): void {
+    const bin = (msg.result as { $bin?: number } | null)?.$bin;
+    const data = bin === undefined ? undefined : this.#bins.get(bin);
+    // Dropped even when nobody waits: a reply after its timeout still sent its bytes.
+    if (bin !== undefined) this.#bins.delete(bin);
     const p = this.#pending.get(msg.id ?? 0);
     if (!p) return;
     clearTimeout(p.timer);
     this.#pending.delete(msg.id ?? 0);
-    const bin = (msg.result as { $bin?: number } | null)?.$bin;
     if (msg.error) p.reject(new RpcError(msg.error.code, msg.error.message, msg.error.data));
     else if (bin === undefined) p.resolve(msg.result ?? undefined);
-    else p.resolve(this.#bins.get(bin));
-    if (bin !== undefined) this.#bins.delete(bin);
+    else p.resolve(data);
   }
 
   close(reason = "connection closed"): void {
@@ -130,5 +132,6 @@ export class Peer<Remote, Local, C = undefined> {
       p.reject(new RpcError(Code.noClient, reason));
     }
     this.#pending.clear();
+    this.#bins.clear();
   }
 }

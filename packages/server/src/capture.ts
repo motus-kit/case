@@ -44,7 +44,13 @@ function targetsOf(names: string[] | undefined): TargetName[] | undefined {
 export class Capture {
   constructor(private readonly d: Deps) {}
 
-  async run(q: Params<Method>, req: string, onShot: (s: ShotData) => void): Promise<Result<Method>> {
+  /** A signal that aborts drops what hasn't started; what has finishes and is kept. */
+  async run(
+    q: Params<Method>,
+    req: string,
+    onShot: (s: ShotData) => void,
+    signal?: AbortSignal,
+  ): Promise<Result<Method>> {
     const start = performance.now();
     const refs = q.all ? this.d.docs.everyRef() : q.refs.flatMap((r) => this.d.docs.resolve(r));
     const asked = targetsOf(q.targets);
@@ -63,12 +69,14 @@ export class Capture {
             done({ ref: name, target, status: "skip", reason: `no ${target} ${ref.variant ?? "doc"}` }),
           ];
         const fresh = q.fresh !== false;
-        if (target === "web") return [done(await this.#web(job, fresh))];
-        const native = await this.d.native.shoot(job, target, fresh);
+        if (target === "web") return [done(await this.#web(job, fresh, signal))];
+        const native = await this.d.native.shoot(job, target, fresh, signal);
         return Promise.all(native.map(async (s) => done(await s)));
       }),
     );
     const shots = (await Promise.all(jobs)).flat();
+    const dropped = shots.filter((s) => s.error?.code === Code.cancelled).length;
+    if (dropped) this.d.log.info("cancel", `the caller went away; ${dropped} not taken`, req);
     return { req, ms: Math.round(performance.now() - start), shots };
   }
 
@@ -87,6 +95,7 @@ export class Capture {
   }
 
   #log(s: ShotData, req: string): void {
+    if (s.error?.code === Code.cancelled) return;
     if (s.status === "error")
       this.d.log.error("error", `${s.target} ${s.ref} ${s.error?.code} ${s.error?.message}`, req);
     else {
@@ -99,7 +108,7 @@ export class Capture {
     if (detail) this.d.log.error("stack", detail, req);
   }
 
-  async #web(job: Job, fresh: boolean): Promise<ShotData> {
+  async #web(job: Job, fresh: boolean, signal?: AbortSignal): Promise<ShotData> {
     const { docs, web, shots } = this.d;
     const base = { ref: job.name, target: "web" as const };
     const start = performance.now();
@@ -114,12 +123,12 @@ export class Capture {
     }
     const overrides = docs.overrides(job.ref);
     const inputs = [job.name, entry.rev, overrides ?? null, job.width ?? 0, job.maxEdge];
-    const key = () => hash(JSON.stringify([...inputs, this.d.pool.state]));
+    const key = hash(JSON.stringify([...inputs, this.d.pool.browser]));
     const last = shots.get("web", job.name);
     const ms = () => Math.round(performance.now() - start);
-    if (last?.key === key()) return shots.save({ ...strip(last), status: "cached", ms: ms() }, last.key);
+    if (last?.key === key) return shots.save({ ...strip(last), status: "cached", ms: ms() }, last.key);
     try {
-      const r = await this.#shoot(job, overrides, fresh);
+      const r = await this.#shoot(job, overrides, fresh, signal);
       if ("error" in r) return { ...base, status: "error", ms: ms(), error: r.error };
       const sha = hash(r.png).slice(0, 16);
       const file = shots.file("web", job.name);
@@ -137,19 +146,19 @@ export class Capture {
         ms: ms(),
         timing: r.timing,
       };
-      // The browser's name is part of the key and known only once it runs.
-      return shots.save(shot, key(), shot.status === "same" ? undefined : { file, data: r.png });
+      return shots.save(shot, key, shot.status === "same" ? undefined : { file, data: r.png });
     } catch (e) {
       const code = e instanceof RpcError ? e.code : Code.capture;
       return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };
     }
   }
 
-  async #shoot(job: Job, overrides: Record<string, Json> | undefined, fresh: boolean) {
+  async #shoot(job: Job, overrides: Record<string, Json> | undefined, fresh: boolean, signal?: AbortSignal) {
     const t0 = performance.now();
     let page = await this.d.pool.acquire();
     const t1 = performance.now();
     try {
+      if (signal?.aborted) throw new RpcError(Code.cancelled, "cancelled: the caller went away");
       for (let attempt = 0; ; attempt++) {
         const want = this.d.web.manifest.rev;
         const r = await this.#render(page, job, overrides).catch((e: RpcError) => e);

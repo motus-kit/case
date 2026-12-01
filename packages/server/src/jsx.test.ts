@@ -19,6 +19,8 @@ import * as Ui from "./ui2";
 import {
   Badge,
 } from "./badge";
-import "./a.css";`;
-  expect(scopeOf(source)).toEqual(["doc", "Card", "B", "Icon", "Ui", "Badge"]);
+import { Props, Toast } from "./toast";
+import "./a.css";
+export default doc({ fills: [Card, B, Icon, Ui.Pill, Badge, Toast], props: {} as Props & X });`;
+  expect(scopeOf(source)).toEqual(["doc", "Card", "B", "Icon", "Ui", "Badge", "Toast"]);
 });

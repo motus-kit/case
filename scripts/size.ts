@@ -7,15 +7,17 @@ export const BUDGETS: Record<string, number> = {
   "packages/core": 900,
   // 3500, 400 for reading Swift docs without a toolchain, 350 for Kotlin ones and adb.
   // 4250, 100 for baselines, diffs and accepting them, 20 for descriptions and slot fills,
-  // 40 for compiling JSX typed in the viewer and the doc's imports it may use.
-  "packages/server": 4430,
+  // 40 for compiling JSX typed in the viewer and the doc's imports it may use,
+  // 40 for dropping a run's unstarted shots when its caller goes away.
+  "packages/server": 4470,
   "packages/cli": 900,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,
   // 60 for controls picked by prop type, 40 for picking what fills a node prop,
-  // 200 for the node prop editor: a dialog with a code editor, and node props as JSX in the code view.
-  "clients/web": 2000,
+  // 200 for the node prop editor: a dialog with a code editor, and node props as JSX in the code view,
+  // 20 for accepting one device's shots and surviving a failed reload or a bad link.
+  "clients/web": 2020,
   "clients/react-native": 400,
 };
 

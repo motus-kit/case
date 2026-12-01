@@ -126,9 +126,10 @@ type Entry = { id: string; label: string; deep?: boolean };
 function Contents({ entries }: { entries: Entry[] }) {
   const [on, setOn] = useState(entries[0]?.id);
   const picked = useRef<string>(undefined);
-  const ids = entries.map((x) => x.id).join(" ");
+  // One string for the effect to depend on; JSON, since a variant's name may have spaces.
+  const ids = JSON.stringify(entries.map((x) => x.id));
   useEffect(() => {
-    const order = ids.split(" ");
+    const order = JSON.parse(ids) as string[];
     // The last part whose top has passed under the bar. At the bottom, parts too short to
     // get there are read too, so the last one on screen wins.
     const pick = () => {

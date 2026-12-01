@@ -10,7 +10,15 @@ import { dismiss, docHref, startStore, useStore } from "./state";
 import "./viewer.css";
 import "./controls.css";
 
-const read = () => location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+/** A bad escape, like a pasted `100%`, reads as typed rather than blanking the page. */
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+const read = () => location.hash.replace(/^#\/?/, "").split("/").map(decode);
 
 function useRoute(): string[] {
   const [route, set] = useState(read);
