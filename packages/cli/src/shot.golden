@@ -48,6 +48,12 @@ check failed exit 6
 exit 6
 $ casekit shot Button
 shot web Button a.png 61x37 40ms r1
+tree - text "Save" 8,4 45x29
+tree + text "Go" 8,4 29x29
+hint: casekit accept Button if it's right
+exit 0
+$ casekit shot Button
+shot web Button a.png 61x37 40ms r1
 diff web Button 1.2% box 4,2 30x9 a.side.png
 hint: look at it (was | now | changed), then casekit accept Button if it's right
 exit 0

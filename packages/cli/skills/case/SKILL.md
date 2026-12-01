@@ -34,6 +34,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | `casekit shot --all --target web,ios`                                     | only those targets                                         |
 | `casekit shot Button --fields path`                                       | only the PNG path                                          |
 | `casekit shot Button --watch --json`                                      | a JSON line each time a save changes the shot; stop it when done |
+| `casekit tree Button`                                                     | what rendered as text: role, name, box; read it instead of the PNG |
 | `casekit check`                                                           | every doc against its baseline; run it before calling work done; exit 6 is a change to look at |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button --no-launch`                                         | print the viewer URL for a person                          |

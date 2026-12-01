@@ -146,6 +146,8 @@ export const Shot = t.object({
    * them in the picture's pixels, and baseline, shot and marks side by side in one picture.
    */
   diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string), side: t.opt(t.string), box: t.opt(Rect) })),
+  /** What rendered as text, one line per thing seen or used, and the lines changed from its baseline. */
+  tree: t.opt(t.object({ path: t.string, changes: t.opt(t.array(t.string)) })),
 });
 
 export const Batch = t.object({ req: t.string, ms: t.int, shots: t.array(Shot) });
@@ -274,6 +276,8 @@ export const contract = {
         rev: t.string,
         settle: t.int,
         error: t.opt(RenderError),
+        /** What rendered as text: `role "name" x,y wxh` a line, indented by nesting. */
+        tree: t.opt(t.string),
       }),
     ),
     snapshot: fn({ rect: Rect, maxEdge: t.int }, t.bin),

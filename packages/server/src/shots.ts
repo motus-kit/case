@@ -3,7 +3,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
-import { diff, THRESHOLD } from "./compare";
+import { diff, lineChanges, THRESHOLD } from "./compare";
 import { hash } from "./util";
 
 export type ShotData = Infer<typeof Shot>;
@@ -66,7 +66,7 @@ export class Shots {
   }
 
   /** Writes a new capture and holds it against its baseline. What it gives back says how they compare. */
-  save(shot: ShotData, key: string, png?: { file: string; data: Uint8Array }): ShotData {
+  save(shot: ShotData, key: string, png?: { file: string; data: Uint8Array }, tree?: string): ShotData {
     let out: ShotData = shot;
     if (png) {
       mkdirSync(dirname(png.file), { recursive: true });
@@ -77,6 +77,8 @@ export class Shots {
       const file = join(this.root, shot.path);
       out = this.#compare(shot, { file, data: readFileSync(file) });
     }
+    if (tree !== undefined && shot.path)
+      out = { ...out, tree: this.#tree(shot, join(this.root, shot.path), tree) };
     this.#entries.set(`${folder(shot)} ${shot.ref}`, { ...out, key });
     this.#timer ??= setTimeout(() => this.flush(), 50);
     return out;
@@ -89,7 +91,7 @@ export class Shots {
   accept(refs: string[], targets?: string[], devices?: string[], dryRun = false): ShotData[] {
     const done: ShotData[] = [];
     for (const [k, e] of this.#entries) {
-      const pick = refs.length ? refs.includes(e.ref) : Boolean(e.diff);
+      const pick = refs.length ? refs.includes(e.ref) : Boolean(e.diff || e.tree?.changes);
       if (!pick || (targets && !targets.includes(e.target)) || !e.path || !e.baseline) continue;
       // A session tries things; only what the viewer sees becomes a baseline.
       if (e.session || (devices && !devices.includes(e.device ?? ""))) continue;
@@ -103,8 +105,10 @@ export class Shots {
       const base = join(this.root, e.baseline);
       mkdirSync(dirname(base), { recursive: true });
       copyFileSync(now, base);
+      if (e.tree && existsSync(join(this.root, e.tree.path)))
+        copyFileSync(join(this.root, e.tree.path), this.#base(join(this.root, e.tree.path)));
       for (const p of [e.diff?.path, e.diff?.side]) if (p) rmSync(join(this.root, p), { force: true });
-      const { diff: _, ...rest } = e;
+      const { diff: _, ...rest } = { ...e, ...(e.tree ? { tree: { path: e.tree.path } } : {}) };
       this.#entries.set(k, rest);
       const { key: _k, ...shot } = rest;
       done.push(shot);
@@ -113,10 +117,33 @@ export class Shots {
     return done;
   }
 
+  /** Where a capture's baseline is. A session's shot is held against the one baseline, and never makes it. */
+  #base(file: string): string {
+    return join(
+      this.out,
+      "baseline",
+      relative(join(this.out, "compare"), file).replace(/@[\w-]+(?=\/[^/]+$)/, ""),
+    );
+  }
+
+  #tree(shot: ShotData, png: string, text: string): NonNullable<ShotData["tree"]> {
+    const file = png.replace(/\.png$/, ".tree.txt");
+    writeFileSync(file, `${text}\n`);
+    const path = relative(this.root, file);
+    const base = this.#base(file);
+    if (!existsSync(base)) {
+      if (!shot.session) {
+        mkdirSync(dirname(base), { recursive: true });
+        copyFileSync(file, base);
+      }
+      return { path };
+    }
+    const changes = lineChanges(readFileSync(base, "utf8"), text);
+    return changes.length ? { path, changes } : { path };
+  }
+
   #compare(shot: ShotData, png: { file: string; data: Uint8Array }): ShotData {
-    // A session's shot is held against the one baseline, and never makes it.
-    const compare = relative(join(this.out, "compare"), png.file).replace(/@[\w-]+(?=\/[^/]+$)/, "");
-    const base = join(this.out, "baseline", compare);
+    const base = this.#base(png.file);
     const baseline = relative(this.root, base);
     const marks = png.file.replace(/\.png$/, ".diff.png");
     const side = png.file.replace(/\.png$/, ".side.png");

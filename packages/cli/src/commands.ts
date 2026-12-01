@@ -115,6 +115,16 @@ eg: casekit set Button title="Delete all" disabled=true`,
     99,
     docs("set"),
   ],
+  tree: [
+    `<id>[:variant]…
+what rendered as text: role, name, place and size a line, indented by nesting
+  --target web,…           only these targets
+  --width n                canvas width
+  --session name           with that session's props
+eg: casekit tree Button:disabled`,
+    1e6,
+    async () => (await import("./tree")).tree,
+  ],
   shot: [
     `<id>[:variant]… | --all | -
 screenshots, held against .case/baseline

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { project } from "../../../scripts/tmp";
-import { readPng } from "./compare";
+import { lineChanges, readPng } from "./compare";
 import { writePng } from "./image";
 import { folder, Shots } from "./shots";
 
@@ -126,4 +126,41 @@ test("accepting one device leaves another's diff, and a lost capture is skipped"
   rmSync(join(root, ".case/compare/A/ios-tablet/default.png"));
   expect(shots.accept([])).toEqual([]);
   shots.flush();
+});
+
+test("the tree: kept beside the shot, its changed lines said, accepted with it", () => {
+  const root = project();
+  const shots = new Shots(root, `${root}/.case`);
+  const take = (tree: string, session?: string) => {
+    const file = shots.file(folder({ target: "web", ...(session ? { session } : {}) }), "A");
+    const shot = { ref: "A", target: "web" as const, status: "shot" as const, path: relative(root, file) };
+    return shots.save({ ...shot, ...(session ? { session } : {}) }, "k", { file, data: picture() }, tree);
+  };
+  const was = 'button "Save" 0,0 61x37\n  text "Save" 8,4 45x29';
+  expect(take(was).tree).toEqual({ path: ".case/compare/A/web/default.tree.txt" });
+  expect(readFileSync(join(root, ".case/baseline/A/web/default.tree.txt"), "utf8")).toBe(`${was}\n`);
+  // Same pixels, other words: the tree says so.
+  const now = was.replace(/Save/g, "Go");
+  const changed = take(now);
+  expect(changed.tree?.changes).toEqual([
+    '- button "Save" 0,0 61x37',
+    '-   text "Save" 8,4 45x29',
+    '+ button "Go" 0,0 61x37',
+    '+   text "Go" 8,4 45x29',
+  ]);
+  // A session's tree is held against the one baseline, and never makes it.
+  expect(take(now, "s").tree?.changes).toHaveLength(4);
+  expect(shots.accept([]).map((s) => s.tree)).toEqual([{ path: ".case/compare/A/web/default.tree.txt" }]);
+  expect(readFileSync(join(root, ".case/baseline/A/web/default.tree.txt"), "utf8")).toBe(`${now}\n`);
+  expect(take(now).tree?.changes).toBeUndefined();
+  shots.flush();
+});
+
+test("lineChanges: what went and came, in order, and a count past the limit", () => {
+  expect(lineChanges("a\nb\nc", "a\nx\nc")).toEqual(["- b", "+ x"]);
+  expect(lineChanges("a", "a\nb")).toEqual(["+ b"]);
+  expect(lineChanges("a\nb", "b")).toEqual(["- a"]);
+  expect(lineChanges("", "")).toEqual([]);
+  const many = Array.from({ length: 30 }, (_, i) => `l${i}`).join("\n");
+  expect(lineChanges("", many, 3)).toEqual(["- ", "+ l0", "+ l1", "… 28 more"]);
 });

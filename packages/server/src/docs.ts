@@ -61,7 +61,10 @@ export class Docs {
     const entry = { ...r, inputs: [...r.inputs, md], file, id, platforms, ...page };
     const old = this.entries.get(file);
     // Deleted while it was read: keep it gone.
-    if (!existsSync(file)) return (this.entries.delete(file), entry);
+    if (!existsSync(file)) {
+      this.entries.delete(file);
+      return entry;
+    }
     this.entries.set(file, entry);
     // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
     if (JSON.stringify(old?.data) !== JSON.stringify(r.data))
