@@ -35,6 +35,8 @@ export async function start(a: Args, io: Io): Promise<number> {
     ...(a["log-level"] ? { level: a["log-level"] as "info" } : {}),
     ...(a.log === "json" ? { json: true } : {}),
     ...(a.quiet ? {} : { print: io.out }),
+    // Someone at a terminal wants to see it. The server other commands start (--quiet) doesn't.
+    ...(a.quiet || a.open === false ? {} : { ready: (at: string) => browse(`${at}/`) }),
     flags: {
       ...port,
       ...(a.pages === undefined ? {} : { pages: Number(a.pages) }),
@@ -127,14 +129,16 @@ export async function open(a: Args, io: Io): Promise<number> {
   const s = await io.client.state();
   const [id, variant] = (a._[0] ?? "").split(":");
   const at = `${url(s.port)}/${id ? `#/c/${encodeURIComponent(id)}${variant ? `/${encodeURIComponent(variant)}` : ""}` : ""}`;
-  if (a.launch !== false) {
-    const cmd = process.platform === "darwin" ? "open" : "xdg-open";
-    spawn(cmd, [at], { stdio: "ignore", detached: true })
-      .on("error", () => {})
-      .unref();
-  }
+  if (a.launch !== false) browse(at);
   if (!io.data({ url: at }, a)) io.out(`open ${at}`);
   return 0;
+}
+
+function browse(at: string) {
+  const cmd = process.platform === "darwin" ? "open" : "xdg-open";
+  spawn(cmd, [at], { stdio: "ignore", detached: true })
+    .on("error", () => {})
+    .unref();
 }
 
 export async function build(a: Args, io: Io): Promise<number> {
