@@ -130,4 +130,9 @@ eg: casekit logs --req r42`,
     0,
     server("logs"),
   ],
+  manifest: [
+    "[--json]\nevery command and its flags, for scripts\neg: casekit manifest --json",
+    0,
+    async () => (await import("./manifest")).manifest,
+  ],
 };
