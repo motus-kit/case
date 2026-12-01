@@ -102,6 +102,39 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
   put(root, "Button.tsx", button("red"));
 });
 
+test.skipIf(!browser)("shot --watch --json: a line when a save changes the picture", async () => {
+  const dot = (color: string) => `export const Dot = () => <i style={{ color: "${color}" }}>dot</i>;`;
+  put(root, "Dot.tsx", dot("red"));
+  put(
+    root,
+    "Dot.doc.tsx",
+    `import { doc } from "@motus-kit/case"; import { Dot } from "./Dot"; export default doc(Dot, {});`,
+  );
+  // A session: no baseline made, nothing for accept or check.
+  const p = Bun.spawn(["bun", MAIN, "shot", "Dot", "--watch", "--json", "--session", "w"], {
+    cwd: root,
+    stdout: "pipe",
+  });
+  const reader = p.stdout.getReader();
+  let text = "";
+  const line = async (n: number) => {
+    while (text.split("\n").length <= n) text += new TextDecoder().decode((await reader.read()).value);
+    return JSON.parse(text.split("\n")[n - 1] ?? "") as { ref: string; status: string; sha: string };
+  };
+  try {
+    const first = await line(1);
+    expect(first).toMatchObject({ ref: "Dot", status: "shot", session: "w" });
+    put(root, "Dot.tsx", dot("blue"));
+    const next = await line(2);
+    expect(next.ref).toBe("Dot");
+    expect(next.sha).not.toBe(first.sha);
+  } finally {
+    p.kill();
+    for (const f of ["Dot.tsx", "Dot.doc.tsx"]) rmSync(join(root, f), { force: true });
+    for (let i = 0; i < 100 && !(await casekit("status")).out.includes(" docs 1 "); i++) await Bun.sleep(20);
+  }
+});
+
 test.skipIf(!browser)("new: a doc the server finds, and shoots", async () => {
   put(root, "Tag.tsx", "export const Tag = () => <i>tag</i>;");
   try {

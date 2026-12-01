@@ -126,6 +126,27 @@ test("shot output: one ref, a batch, fields, json", async () => {
   expectGolden(import.meta.dir, "shot", `${seen.join("\n")}\n`);
 });
 
+test("shot --watch: what changed each round, until the server goes", async () => {
+  const seen: string[] = [];
+  const rounds = [
+    [ok, bad],
+    [ok, bad],
+    [{ ...ok, sha: "b" }, bad],
+  ];
+  for (const args of ["shot --all --watch", "shot Button --watch --json --fields ref,sha"]) {
+    const f = fake();
+    let n = 0;
+    f.io.client.call = (() => {
+      const shots = rounds[n++];
+      return shots
+        ? Promise.resolve({ req: `r${n}`, ms: 5, shots })
+        : Promise.reject(new RpcError(Code.internal, "gone"));
+    }) as unknown as Client["call"];
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+  }
+  expectGolden(import.meta.dir, "watch", `${seen.join("\n")}\n`);
+});
+
 test("usage errors exit 2 with a hint, and reach no server", async () => {
   const seen: string[] = [];
   for (const args of [
