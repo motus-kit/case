@@ -49,6 +49,8 @@ export function summary(shots: ShotData[], ms: number, req: string): string {
     .map((k) => [k, shots.filter((s) => s.status === k).length] as const)
     .filter(([, n]) => n)
     .map(([k, n]) => `${n} ${k}`);
+  const diffs = shots.filter((s) => s.diff).length;
+  if (diffs) counts.push(`${diffs} diff`);
   return `summary ${counts.join(" ") || "0 shot"} ${ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`} ${req}`;
 }
 

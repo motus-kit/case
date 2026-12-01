@@ -66,7 +66,12 @@ test("logs refuses a time it can't read", async () => {
 
 test("exit codes", () => {
   const stale = { ...bad, error: { code: Code.notFresh, message: "x" } };
-  expect([[], [ok], [ok, skip], [skip], [ok, bad], [bad, stale]].map(exitCode)).toEqual([0, 0, 0, 3, 4, 5]);
+  expect([[], [ok], [ok, skip], [skip], [ok, bad], [bad, stale]].map((s) => exitCode(s))).toEqual([
+    0, 0, 0, 3, 4, 5,
+  ]);
+  // check fails on a change too, but a render error comes first.
+  const changed = { ...ok, diff: { ratio: 0.5 } };
+  expect([[changed], [changed, bad], [ok, skip]].map((s) => exitCode(s, true))).toEqual([6, 4, 0]);
 });
 
 test("shot output: one ref, a batch, fields, json", async () => {
@@ -89,6 +94,15 @@ test("shot output: one ref, a batch, fields, json", async () => {
     ["shot --all --verbose", [skip, { ...skip, ref: "Card" }]],
     ["shot Button --fields path,size", [ok]],
     ["shot Button --json", [ok]],
+    // check: every doc, and a change fails it.
+    ["check", [ok, { ...ok, ref: "Card", status: "same" }]],
+    [
+      "check",
+      [
+        { ...ok, diff: { ratio: 0.5, side: "a.side.png" } },
+        { ...ok, ref: "Card", status: "same" },
+      ],
+    ],
     // A change from its baseline: where, and one picture of was, now and the marks.
     [
       "shot Button",

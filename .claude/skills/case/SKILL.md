@@ -32,6 +32,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | `casekit shot 'Form*'`, `casekit shot -`                                 | a glob, or ids one per line on stdin                       |
 | `casekit shot --all --target web,ios`                                     | only those targets                                         |
 | `casekit shot Button --fields path`                                       | only the PNG path                                          |
+| `casekit check`                                                           | every doc against its baseline; run it before calling work done; exit 6 is a change to look at |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button --no-launch`                                         | print the viewer URL for a person                          |
 | `casekit logs --level warn --since 5m`                                    | what went wrong; `--req r42` for one request               |

@@ -18,8 +18,9 @@ export const BUDGETS: Record<string, number> = {
   // 10 for one line per reason a run skipped, and how to connect a native app,
   // 25 for casekit manifest, the whole interface as data, 45 for its exit codes and output types,
   // 20 for every error naming what to run next, and errors as JSON under --json, 5 for --dry-run,
-  // 40 for casekit accept, and a diff line with where it changed, 5 for --session.
-  "packages/cli": 1150,
+  // 40 for casekit accept, and a diff line with where it changed, 5 for --session,
+  // 20 for casekit check: every doc, one summary, exit 6 for a change.
+  "packages/cli": 1170,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,
