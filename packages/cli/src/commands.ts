@@ -1,0 +1,132 @@
+// Every command's help is its spec: usage, what it does, then one `--flag value  what it does` per line.
+// A flag with no value is a bool, `--no-x` declares x, and a value of n or k is a number.
+import type { Run } from "./main";
+import { status } from "./status";
+
+/** Help, most positional arguments, loader. Loaders import lazily. */
+export type Command = readonly [help: string, args: number, load: () => Promise<Run>];
+
+const docs = (k: "ls" | "show" | "set") => async () => (await import("./docs"))[k];
+const server = (k: Exclude<keyof typeof import("./server"), "default">) => async () =>
+  (await import("./server"))[k];
+
+export const COMMANDS: Record<string, Command> = {
+  init: [
+    `[--provider]
+write case.config.tsx, keep baselines out of .gitignore
+  --provider  put a provider in case.config.tsx`,
+    0,
+    server("init"),
+  ],
+  skill: [
+    `[claude github opencode]
+teach your agent case (writes <tool>/skills/case/SKILL.md)
+no names: each tool this repo uses, else claude
+eg: casekit skill claude`,
+    9,
+    async () => (await import("./skill")).skill,
+  ],
+  start: [
+    `[--no-open] [--detach]
+run the server here and open the viewer
+  --no-open                       leave the viewer closed
+  --detach                        run in the background
+  --quiet                         print nothing, open nothing
+  --port n|auto                   listen here
+  --config path                   config file
+  --out dir                       where shots go
+  --pages k                       browser pages shooting at once
+  --idle-server 30m               stop when unused this long
+  --idle-browser 5m               close the browser when unused this long
+  --browser pinned|system|<path>  which browser shoots
+  --no-prewarm                    start the browser on the first shot
+  --log text|json                 log format
+  --log-level info                least level logged
+eg: casekit start --detach`,
+    0,
+    server("start"),
+  ],
+  stop: ["\nstop the server", 0, server("stop")],
+  status: ["\nserver, browser and clients", 0, async () => status],
+  config: ["\nthe config in effect", 0, server("config")],
+  doctor: [
+    `[--install]
+check the browser and setup
+  --install  download the pinned browser`,
+    0,
+    server("doctor"),
+  ],
+  ls: [
+    `[--props] [--grep text]
+docs and their variants
+  --props        props too
+  --target t     only this target
+  --grep text    only docs whose id or prop names match
+eg: casekit ls --grep onPress`,
+    0,
+    docs("ls"),
+  ],
+  inspect: [
+    `<id>
+props, types, defaults, variants, files
+  --platform web|react-native|ios|android  only this platform
+eg: casekit inspect Button`,
+    1,
+    async () => (await import("./inspect")).inspect,
+  ],
+  read: [
+    `[<id>]
+the docs as Markdown: guide, accessibility, API
+no id: one line per doc
+eg: casekit read Button`,
+    1,
+    async () => (await import("./read")).read,
+  ],
+  show: ["<id>[:variant]\nshow a doc in the open viewer", 1, docs("show")],
+  set: [
+    `<id>[:variant] key=value… | --reset
+try props; they last until --reset
+  --reset  undo every set value
+eg: casekit set Button title="Delete all" disabled=true`,
+    99,
+    docs("set"),
+  ],
+  shot: [
+    `<id>[:variant]… | --all | -
+screenshots, held against .case/baseline
+- reads ids from stdin, one per line
+  --all                    every doc
+  --target web,…           only these targets
+  --width n                canvas width
+  --max-edge n             scale down past this many pixels
+  --capture device|client  who draws the shot
+  --no-fresh               don't wait for the latest edit
+  --verbose                print unchanged shots too
+  --fields path,size       print only these fields
+eg: casekit shot Button:disabled --fields path`,
+    1e6,
+    async () => (await import("./shot")).shot,
+  ],
+  open: [
+    `[<id>]
+viewer in your browser
+  --no-launch  print the url only
+eg: casekit open Button`,
+    1,
+    server("open"),
+  ],
+  build: ["[--out dist]\nstatic viewer\n  --out dir  output folder", 0, server("build")],
+  logs: [
+    `[-f] [--level warn] [--req r1]
+the server log
+  -f, --follow  keep printing
+  --since 5m    only lines this recent
+  --level warn  least level
+  --grep text   only lines with this text
+  --req r1      one request
+  --limit n     most lines
+eg: casekit logs --req r42`,
+    0,
+    server("logs"),
+  ],
+};

@@ -255,7 +255,7 @@ Every command takes `--json`. The same binary is the server. Output rules: [Outp
 
 ```
 casekit skill [claude github opencode]                # adds or updates skills/case/SKILL.md in .claude, .github, .opencode
-casekit init [--web] [--react-native] [--provider]    # config stub, .gitignore entry, provider stub; never prompts
+casekit init [--provider]    # config stub, .gitignore entry, provider stub; never prompts
 casekit start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
            [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
            [--log text|json] [--log-level info]
@@ -318,7 +318,7 @@ The CLI is the product's main surface, so it follows the server's rules: tiny, f
   - Our own arg parser (~80 lines): `--flag value`, `--flag=value`, `--no-flag`, repeated flags, `--` end of flags. Unknown flags fail with exit 2 and one line: `error unknown flag --taget  hint: --target`.
   - Colour from a handful of ANSI constants, used only on a TTY. No chalk, ora, commander, yargs, inquirer.
   - It's the same compiled binary as the server, so there's nothing to install or resolve at run time.
-- **Never interactive.** No prompts, no "are you sure", no pagers. Everything is a flag, and `casekit init` takes `--web`, `--react-native` and `--provider` instead of asking. Agents can't answer prompts, and people can re-run a line.
+- **Never interactive.** No prompts, no "are you sure", no pagers. Everything is a flag, and `casekit init` takes `--provider` instead of asking. Agents can't answer prompts, and people can re-run a line.
 - **Thin and lazy.** The entry parses argv, reads `.case/server.json`, sends one RPC over the unix socket and prints. Each command's formatter is a lazy import, and server modules load only for `casekit start`. The CLI never loads the config or user code itself: the server already has them.
 - **One process, many refs.** `casekit shot Button Card Toast`, globs (`casekit shot 'Button*'`, `casekit shot 'forms/*'` by path) and `casekit shot -` (refs from stdin, one per line) all go in one RPC, so an agent never spawns a process per doc.
 - **Refs are short.** `Button:disabled`, globs, or `--all`. A unique prefix works for ids (`But` → `Button`). An ambiguous one is exit 2 with the candidates in one line.
