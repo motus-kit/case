@@ -40,7 +40,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs sit next to each doc: `__screenshots__/<id>/<target>/<variant>.png`.
+PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels gets `diff: {ratio, path}` and a red-marked `<variant>.diff.png`; `shots.accept` (or Accept in the viewer) makes it the new baseline.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render error, 5 not fresh (shoot again).
 
 React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.

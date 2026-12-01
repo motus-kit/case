@@ -55,6 +55,6 @@ test("the skill text is inside", async () => {
 
 test.skipIf(!findBrowser("pinned"))("a shot", async () => {
   const r = await run("shot", "Button:danger");
-  expect(r.out).toContain("__screenshots__/Button/web/danger.png");
+  expect(r.out).toContain(".case/compare/Button/web/danger.png");
   expect(r.code).toBe(0);
 });

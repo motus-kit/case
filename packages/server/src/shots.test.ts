@@ -1,7 +1,17 @@
 import { expect, test } from "bun:test";
-import { relative } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { project } from "../../../scripts/tmp";
+import { readPng } from "./compare";
+import { writePng } from "./image";
 import { Shots } from "./shots";
+
+/** A flat picture, one pixel in `odd` painted black. */
+const picture = (odd = -1) => {
+  const data = new Uint8Array(20 * 10 * 3).fill(200);
+  if (odd >= 0) data.fill(0, odd * 3, odd * 3 + 3);
+  return writePng({ width: 20, height: 10, data });
+};
 
 test("two refs never share a file, and none leaves the folder", () => {
   const root = project();
@@ -9,26 +19,59 @@ test("two refs never share a file, and none leaves the folder", () => {
   const save = (ref: string) => {
     const file = shots.file("web", ref);
     const path = relative(root, file);
-    shots.save({ ref, target: "web", status: "shot", path }, "k", { file, data: new Uint8Array([1]) });
+    shots.save({ ref, target: "web", status: "shot", path }, "k", { file, data: picture() });
     return path;
   };
   const refs = ["A", "A:a b", "A:a_b", "A:Big", "A:big", "..:.."];
   const paths = refs.map(save);
-  expect(paths[0]).toBe(".case/shots/web/A/default.png");
+  expect(paths[0]).toBe(".case/compare/A/web/default.png");
   expect(new Set(paths.map((p) => p.toLowerCase())).size).toBe(refs.length);
-  expect(paths.every((p) => p.startsWith(".case/shots/web/") && !p.includes(".."))).toBe(true);
+  expect(paths.every((p) => p.startsWith(".case/compare/") && !p.includes(".."))).toBe(true);
   // Shooting again keeps every name.
   expect(refs.map(save)).toEqual(paths);
   shots.flush();
 });
 
-test("a shot sits next to its doc", () => {
+test("the first shot is the baseline, a changed one gets a diff until it is accepted", () => {
   const root = project();
-  const shots = new Shots(root, `${root}/.case`, (id, target) =>
-    id === "A" && target === "ios" ? `${root}/src/ui` : undefined,
+  const shots = new Shots(root, `${root}/.case`);
+  const take = (data: Uint8Array) => {
+    const file = shots.file("web", "A");
+    return shots.save({ ref: "A", target: "web", status: "shot", path: relative(root, file) }, "k", {
+      file,
+      data,
+    });
+  };
+  const first = take(picture());
+  expect(first).toMatchObject({ baseline: ".case/baseline/A/web/default.png" });
+  expect(first.diff).toBeUndefined();
+  expect(readFileSync(join(root, ".case/.gitignore"), "utf8")).toContain("/*\n!/.gitignore\n!/baseline/");
+  // One pixel in two hundred is over the threshold.
+  const changed = take(picture(7));
+  expect(changed.diff?.ratio).toBe(1 / 200);
+  expect(changed.diff?.path).toBe(".case/compare/A/web/default.diff.png");
+  const marks = readPng(readFileSync(join(root, changed.diff?.path ?? "")));
+  expect([...marks.data.subarray(7 * 4, 7 * 4 + 3)]).toEqual([230, 40, 40]);
+  expect(shots.list()[0]?.diff).toBeDefined();
+
+  expect(shots.accept([]).map((s) => s.ref)).toEqual(["A"]);
+  expect(shots.list()[0]?.diff).toBeUndefined();
+  expect(existsSync(join(root, ".case/compare/A/web/default.diff.png"))).toBe(false);
+  expect(take(picture(7)).diff).toBeUndefined();
+
+  // A cached shot is held against its baseline again, which may have moved under it.
+  writeFileSync(join(root, ".case/baseline/A/web/default.png"), picture());
+  const cached = shots.save(
+    { ref: "A", target: "web", status: "cached", path: ".case/compare/A/web/default.png" },
+    "k",
   );
-  expect(relative(root, shots.file("ios-12345678", "A:big", "ios"))).toBe(
-    "src/ui/__screenshots__/A/ios-12345678/big.png",
-  );
-  expect(relative(root, shots.file("web", "B"))).toBe(".case/shots/web/B/default.png");
+  expect(cached.diff?.ratio).toBe(1 / 200);
+  shots.flush();
+});
+
+test("a PNG read back has the pixels written", () => {
+  const p = readPng(picture(3));
+  expect([p.width, p.height]).toEqual([20, 10]);
+  expect([...p.data.subarray(12, 16)]).toEqual([0, 0, 0, 255]);
+  expect([...p.data.subarray(0, 4)]).toEqual([200, 200, 200, 255]);
 });

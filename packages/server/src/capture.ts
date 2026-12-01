@@ -117,7 +117,7 @@ export class Capture {
     const key = () => hash(JSON.stringify([...inputs, this.d.pool.state]));
     const last = shots.get("web", job.name);
     const ms = () => Math.round(performance.now() - start);
-    if (last?.key === key()) return { ...strip(last), status: "cached", ms: ms() };
+    if (last?.key === key()) return shots.save({ ...strip(last), status: "cached", ms: ms() }, last.key);
     try {
       const r = await this.#shoot(job, overrides, fresh);
       if ("error" in r) return { ...base, status: "error", ms: ms(), error: r.error };
@@ -138,8 +138,7 @@ export class Capture {
         timing: r.timing,
       };
       // The browser's name is part of the key and known only once it runs.
-      shots.save(shot, key(), shot.status === "same" ? undefined : { file, data: r.png });
-      return shot;
+      return shots.save(shot, key(), shot.status === "same" ? undefined : { file, data: r.png });
     } catch (e) {
       const code = e instanceof RpcError ? e.code : Code.capture;
       return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };

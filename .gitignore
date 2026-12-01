@@ -1,6 +1,8 @@
 node_modules
 dist
-.case
+# case's own folders: only the baselines are committed.
+**/.case/*
+!**/.case/baseline/
 *.log
 .claude/worktrees
 .build/

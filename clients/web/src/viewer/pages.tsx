@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Refresh } from "./icons";
 import { Preview } from "./preview";
-import { docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
+import { accept, docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
 
 /** A button that is busy until its work is done. With an icon, the label is its name and the icon spins. */
 export function Wait({ label, run, icon }: { label: string; run(): Promise<void>; icon?: ReactNode }) {
@@ -19,12 +19,19 @@ export function Wait({ label, run, icon }: { label: string; run(): Promise<void>
 }
 
 // Shots are 2x, with a margin that `size` leaves out, so the picture sets its own size.
-const Picture = ({ shot }: { shot: ShotData }) => (
-  <img srcSet={`${shotSrc(shot)} 2x`} alt={`${shot.target} ${shot.ref}`} loading="lazy" />
+const Picture = ({ shot, path }: { shot: ShotData; path: string }) => (
+  <img srcSet={`${shotSrc(shot, path)} 2x`} alt={`${shot.target} ${shot.ref}`} loading="lazy" />
 );
 
+const VIEWS = { Now: "path", Was: "baseline", Diff: "diff" } as const;
+const percent = (r: number) => `${(r * 100).toFixed(r < 0.01 ? 2 : 1)}%`;
+
+/** A shot. One that differs from its baseline shows by how much, and can show either, or where. */
 export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
   const [id = "", variant] = shot.ref.split(":");
+  const [view, setView] = useState<keyof typeof VIEWS>("Now");
+  const { diff } = shot;
+  const path = !diff || view === "Now" ? shot.path : view === "Was" ? shot.baseline : diff.path;
   return (
     <figure>
       <figcaption>
@@ -38,7 +45,22 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
           />
         )}
       </figcaption>
-      <div className="stage">{shot.path && <Picture shot={shot} />}</div>
+      {diff && (
+        <div className="changed">
+          <span className="badge">{percent(diff.ratio)} changed</span>
+          <fieldset className="seg" aria-label="Show">
+            {(Object.keys(VIEWS) as (keyof typeof VIEWS)[])
+              .filter((v) => v !== "Diff" || diff.path)
+              .map((v) => (
+                <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>
+                  {v}
+                </button>
+              ))}
+          </fieldset>
+          {again && <Wait label="Accept" run={() => accept([shot.ref], [shot.target])} />}
+        </div>
+      )}
+      <div className="stage">{path && <Picture shot={shot} path={path} />}</div>
       {shot.error && <p className="failed">{shot.error.message.split("\n")[0]}</p>}
     </figure>
   );
@@ -59,6 +81,8 @@ export function groupShots(shots: ShotData[]) {
   return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
+const changed = (shots: ShotData[]) => shots.filter((s) => s.diff).map((s) => s.ref);
+
 /** Each platform under its own heading, with a button to take its set again. */
 export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }) {
   return groupShots(shots).map((g) => (
@@ -66,6 +90,9 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
       <header>
         <h3>{g.label}</h3>
         <span className="muted">{g.shots.length}</span>
+        {live && g.shots.some((s) => s.diff) && (
+          <Wait label="Accept all" run={() => accept(changed(g.shots), [g.target])} />
+        )}
         {live && (
           <Wait
             label="Recapture"
@@ -113,9 +140,10 @@ export function Index({ query }: { query: string }) {
   return (
     <div className="grid tiles">
       {list.map((d) => (
-        <article key={d.path} className={`w${spans[d.id]?.n ?? 1}`}>
+        <article key={d.path} className={`tile w${spans[d.id]?.n ?? 1}`}>
           <header>
             <h3>
+              {/* Stretched over the whole tile, so the tile is the link. */}
               <a href={docHref(d.id)}>{d.id}</a>
             </h3>
           </header>
@@ -150,7 +178,12 @@ export function Shots() {
     <>
       <header className="head">
         <h1>Screenshots</h1>
-        {!manifest?.static && <Wait label="Shoot all" run={() => shoot([])} />}
+        {!manifest?.static && (
+          <span className="tools">
+            {shots.some((s) => s.diff) && <Wait label="Accept all" run={() => accept([])} />}
+            <Wait label="Shoot all" run={() => shoot([])} />
+          </span>
+        )}
       </header>
       {!shots.length && (
         <p className="pad">

@@ -55,7 +55,7 @@ pnpm install
 pnpm binary --install      # once: puts casekit in ~/.local/bin, which must be on your PATH
 cd examples/app
 casekit ls                 # what there is
-casekit shot TaskRow:due   # a PNG in __screenshots__/ next to the doc
+casekit shot TaskRow:due   # a PNG in .case/compare/, held against .case/baseline/
 casekit inspect TaskRow    # its props and types
 casekit open               # the viewer
 ```

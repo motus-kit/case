@@ -53,7 +53,7 @@ export class App {
     this.docs = new Docs(config);
     this.web = new Web(config);
     this.pool = new Pool(config, log);
-    this.shots = new Shots(config.root, config.out, (id, target) => this.docs.dirOf(id, target));
+    this.shots = new Shots(config.root, config.out);
     this.inspect = new Inspect(config, this.docs, this.shots);
     const { docs, web, pool, shots } = this;
     this.native = new Native({ root: config.root, docs, shots, log, devices });
@@ -84,8 +84,8 @@ export class App {
   }
 
   #reach(): void {
-    const android = this.docs.all().some((e) => e.platforms.includes("android"));
-    if (android) this.devices.reach?.(Number(new URL(this.url).port));
+    if (this.docs.all().some((e) => e.platforms.includes("android")))
+      this.devices.reach?.(Number(new URL(this.url).port));
   }
 
   #docError(e: DocEntry): void {
@@ -95,11 +95,8 @@ export class App {
   }
 
   #webDocs(): { id: string; file: string }[] {
-    const seen = new Set<string>();
-    return this.docs
-      .all()
-      .filter((e) => e.platforms.includes("web") && !seen.has(e.id) && seen.add(e.id))
-      .map(({ id, file }) => ({ id, file }));
+    const web = this.docs.all().filter((e) => e.platforms.includes("web"));
+    return [...new Map(web.map(({ id, file }) => [id, { id, file }])).values()];
   }
 
   #changed = (files: string[]): void => {
@@ -250,6 +247,7 @@ export class App {
       return this.#capture.run(q, req, onShot);
     },
     "shots.list": () => this.shots.list(),
+    "shots.accept": (q) => this.shots.accept(q.refs, q.targets),
     "error.explain": ({ error }) => this.#capture.explain(error),
     "logs.list": (q) => this.log.list(q),
     "client.hello": (q, { conn }) => {
