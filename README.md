@@ -82,6 +82,34 @@ casekit open               # the viewer
 
 4. Run `casekit shot Button:disabled`.
 
+### What a page says
+
+The viewer's API table comes from the component's types and doc comments: name, type, default, description, deprecated. The rest a doc adds:
+
+```tsx
+export default doc(Button, {
+  description: "Starts an action on this page. **Markdown**.",
+  status: "beta", // stable, beta, experimental, deprecated, or your own
+  accessibility: "A real `<button>`: focus, Enter and Space.",
+  links: { Figma: "https://figma.com/…" },
+  meta: { Owner: "Design system" },
+  // props, variants…
+});
+```
+
+Or a `Button.doc.md` beside any doc, `.tsx`, `.swift` or `.kt`: the same fields as front matter, and Markdown under it shown as the Guide. Keys it doesn't know show as meta. A Source link to GitHub or GitLab is added from the git remote.
+
+```
+---
+status: stable
+links:
+  Figma: https://figma.com/…
+owner: Design system
+---
+
+Use a button for an action on this page; a link to go somewhere else.
+```
+
 ## React Native
 
 `examples/expo` is a working setup. In short:
@@ -178,6 +206,7 @@ This adds or updates `skills/case/SKILL.md` in each tool's folder.
 | `casekit ls`                       | List docs and variants                         |
 | `casekit shot <id>[:variant]`      | Screenshot one, several, or `--all`            |
 | `casekit inspect <id>`             | Props, types, defaults, variants, files        |
+| `casekit read [<id>]`              | The docs as Markdown, for an agent to browse   |
 | `casekit open [<id>]`              | The viewer, in your browser                    |
 | `casekit show <id>` / `set <id> …` | Drive an open viewer: pick a doc, change props |
 | `casekit build`                    | A static copy of the viewer                    |

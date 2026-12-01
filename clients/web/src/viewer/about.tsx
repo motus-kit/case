@@ -1,22 +1,13 @@
-// What a component is and takes: its description and an API table read from its types.
+// What a component is and takes: its name and facts, description, and an API table read from its types.
+import { Inline, Markdown } from "./markdown";
 import type { Info } from "./state";
 
-/** Inline `code` in a doc comment reads as code. */
-export const Words = ({ text }: { text: string }) =>
-  text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={part + String(i)}>{part}</code> : part));
-
-/** The doc's description, or the component's doc comment: paragraphs split by a blank line. */
-export function About({ text }: { text: string }) {
-  return (
-    <div className="about">
-      {text.split(/\n\s*\n/).map((para) => (
-        <p key={para}>
-          <Words text={para} />
-        </p>
-      ))}
-    </div>
-  );
-}
+/** The doc's description, or the component's doc comment, as Markdown. */
+export const About = ({ text }: { text: string }) => (
+  <div className="about">
+    <Markdown text={text} />
+  </div>
+);
 
 /** What the component takes, read from its types: no writing needed. */
 export function Api({ types }: { types: NonNullable<Info["types"]> }) {
@@ -43,7 +34,7 @@ export function Api({ types }: { types: NonNullable<Info["types"]> }) {
               </td>
               <td className="default">{p.default && <code>{p.default}</code>}</td>
               <td>
-                {p.description && <Words text={p.description} />}
+                {p.description && <Inline text={p.description} />}
                 {p.deprecated !== undefined && (
                   <div className="note">Deprecated{p.deprecated ? `: ${p.deprecated}` : ""}</div>
                 )}
@@ -53,5 +44,54 @@ export function Api({ types }: { types: NonNullable<Info["types"]> }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+const PLATFORM: Record<string, string> = {
+  web: "Web",
+  "react-native": "React Native",
+  ios: "iOS",
+  android: "Android",
+};
+
+/** Name, status, where it runs, and what the doc adds: meta and links. */
+export function Head({ doc }: { doc: Info }) {
+  const meta = Object.entries(doc.meta ?? {});
+  const links = Object.entries(doc.links ?? {});
+  return (
+    <header className="head">
+      <div className="title">
+        <h1 className="name">{doc.id}</h1>
+        {doc.status && (
+          <span className="status" data-status={doc.status.toLowerCase()}>
+            {doc.status}
+          </span>
+        )}
+      </div>
+      <p>
+        {doc.path} · {doc.platforms.map((p) => PLATFORM[p] ?? p).join(", ")}
+      </p>
+      {(meta.length > 0 || links.length > 0) && (
+        <div className="facts">
+          {meta.length > 0 && (
+            <dl>
+              {meta.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{/^https?:\/\//.test(v) ? <a href={v}>{v}</a> : v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {links.map(([label, href]) =>
+            /^https?:\/\//.test(href) ? (
+              <a key={label} className="text" href={href} target="_blank" rel="noreferrer">
+                {label}
+              </a>
+            ) : null,
+          )}
+        </div>
+      )}
+    </header>
   );
 }

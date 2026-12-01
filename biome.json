@@ -13,7 +13,8 @@
       "!**/ios",
       "!**/android",
       "!**/*.golden",
-      "!**/SKILL.md"
+      "!**/SKILL.md",
+      "!**/*.doc.md"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },
