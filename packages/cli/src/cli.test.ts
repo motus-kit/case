@@ -76,6 +76,17 @@ test("shot output: one ref, a batch, fields, json", async () => {
     ["shot Button", [{ ...ok, status: "cached" }]],
     ["shot --all", [ok, { ...ok, status: "cached" }, bad, skip]],
     ["shot --all --verbose", [{ ...ok, status: "same" }]],
+    // A missing app skips every shot of its target: one line, then how to connect it.
+    [
+      "shot --all",
+      [
+        skip,
+        { ...skip, ref: "Card" },
+        { ...skip, ref: "Field" },
+        { ...skip, target: "android", reason: "no android doc" },
+      ],
+    ],
+    ["shot --all --verbose", [skip, { ...skip, ref: "Card" }]],
     ["shot Button --fields path,size", [ok]],
     ["shot Button --json", [ok]],
   ] as [string, ShotData[]][]) {

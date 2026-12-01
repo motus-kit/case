@@ -16,6 +16,18 @@ $ casekit shot --all --verbose
 same web Button a.png 61x37 40ms r1
 summary 1 same 12ms r1
 exit 0
+$ casekit shot --all
+skip ios 3 shots no client
+skip android Button no android doc
+summary 4 skip 12ms r1
+hint: run the app in a simulator on its CaseHost screen, then shoot again
+exit 3
+$ casekit shot --all --verbose
+skip ios Button no client
+skip ios Card no client
+summary 2 skip 12ms r1
+hint: run the app in a simulator on its CaseHost screen, then shoot again
+exit 3
 $ casekit shot Button --fields path,size
 a.png 61x37
 exit 0
