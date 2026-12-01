@@ -232,7 +232,12 @@ export function Code(p: {
             Edit
           </button>
         )}
-        <button type="button" className="text" onClick={() => void copy().catch(() => {})}>
+        <button
+          type="button"
+          className="text"
+          data-phase={copied ? "done" : undefined}
+          onClick={() => void copy().catch(() => {})}
+        >
           {copied ? <Check /> : <Copy />}
           {copied ? "Copied" : "Copy"}
         </button>
