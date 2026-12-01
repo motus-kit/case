@@ -27,11 +27,12 @@ import { images } from "./images";
 import { quiet } from "./quiet";
 import { ran } from "./ran";
 import { Still } from "./Still";
+import { type Host, tree } from "./tree";
 
 type Props = Record<string, Json>;
 type Shown = { key: number; el: ReactNode; width?: number; done(): void };
 type Failure = { e: Error; componentStack?: string };
-type Rendered = { rect: Rect; settle: number; error?: Infer<typeof RenderError> };
+type Rendered = { rect: Rect; settle: number; error?: Infer<typeof RenderError>; tree?: string };
 type Rect = { x: number; y: number; width: number; height: number };
 
 const IMAGES_MS = 4000;
@@ -116,7 +117,14 @@ export function CaseHost({ url, background = "#fff" }: { url?: string; backgroun
       });
       const f = failure.current as Failure | undefined;
       const error = f && (await explain(f.e, f.componentStack));
-      return { rect, settle: Date.now() - start, ...(error ? { error } : {}) };
+      if (error) return { rect, settle: Date.now() - start, error };
+      let text: string | undefined;
+      try {
+        text = tree(box.current as unknown as Host);
+      } catch {
+        // A host tree we can't read: the shot goes without one.
+      }
+      return { rect, settle: Date.now() - start, ...(text === undefined ? {} : { tree: text }) };
     };
 
     const render = async (id: string, variant?: string, props?: Props, width?: number) => {
