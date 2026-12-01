@@ -24,6 +24,15 @@ export function Preview(p: {
   const [done, setDone] = useState<Done>();
   const [height, setHeight] = useState(240);
   const [near, setNear] = useState(false);
+  // Room in the stage: a set width wider than that is drawn smaller, not cut off.
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const o = new ResizeObserver(([e]) => setRoom(e?.contentRect.width ?? 0));
+    if (box.current) o.observe(box.current);
+    return () => o.disconnect();
+  }, []);
+  const zoom = width && room ? Math.min(1, (room - 48) / width) : 1;
   const mode = useShown();
   const onAction = useRef(p.onAction);
   onAction.current = p.onAction;
@@ -87,14 +96,21 @@ export function Preview(p: {
   }, [ready, id, variant, width, overrides, mode]);
 
   return (
-    <div className="preview">
+    <div className="preview" ref={box}>
+      {width && (
+        <div className="ruler" style={{ width: width * zoom }}>
+          <span>
+            {width} px{zoom < 1 && ` at ${Math.round(zoom * 100)}%`}
+          </span>
+        </div>
+      )}
       <iframe
         ref={ref}
         src={near ? "./frame.html" : undefined}
         title={`${id} ${variant}`}
         data-wait={done ? undefined : ""}
         data-sized={width ? "" : undefined}
-        style={{ width: width ?? "100%", height, colorScheme: mode }}
+        style={{ width: width ?? "100%", height, colorScheme: mode, zoom }}
       />
       {near && !done && <span className="spinner" role="status" aria-label={`Loading ${id}`} />}
       {done?.error && (

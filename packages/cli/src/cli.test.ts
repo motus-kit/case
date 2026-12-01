@@ -76,6 +76,17 @@ test("shot output: one ref, a batch, fields, json", async () => {
     ["shot Button", [{ ...ok, status: "cached" }]],
     ["shot --all", [ok, { ...ok, status: "cached" }, bad, skip]],
     ["shot --all --verbose", [{ ...ok, status: "same" }]],
+    // A missing app skips every shot of its target: one line, then how to connect it.
+    [
+      "shot --all",
+      [
+        skip,
+        { ...skip, ref: "Card" },
+        { ...skip, ref: "Field" },
+        { ...skip, target: "android", reason: "no android doc" },
+      ],
+    ],
+    ["shot --all --verbose", [skip, { ...skip, ref: "Card" }]],
     ["shot Button --fields path,size", [ok]],
     ["shot Button --json", [ok]],
   ] as [string, ShotData[]][]) {
@@ -94,6 +105,16 @@ test("usage errors exit 2 with a hint, and reach no server", async () => {
     expect(f.calls).toEqual([]);
   }
   expectGolden(import.meta.dir, "usage", `${seen.join("\n")}\n`);
+});
+
+// A change to any command, argument or flag shows here first.
+test("manifest: the whole interface", async () => {
+  const f = fake();
+  expect(await main(["manifest", "--json"], f.io)).toBe(0);
+  expectGolden(import.meta.dir, "manifest", `${JSON.stringify(JSON.parse(f.lines.join("")), null, 2)}\n`);
+  const text = fake();
+  await main(["manifest"], text.io);
+  expect(text.lines).toContain("ls --props --target string --grep string");
 });
 
 test("help stays short", () => {

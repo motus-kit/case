@@ -72,6 +72,42 @@ test("a save no watcher reports still reaches an open viewer", async () => {
   expect(before).toBeDefined();
 });
 
+test("a fix to a file that broke the build is seen, and its error is one line", async () => {
+  const root = make();
+  put(
+    root,
+    "Card.doc.tsx",
+    `import { doc } from "@motus-kit/case"; import { Button } from "./Button"; export default doc(Button, {});`,
+  );
+  const lines: string[] = [];
+  const log = new Log();
+  log.tail((s) => lines.push(s));
+  const run = await serve(await loadConfig(root), log);
+  await run.app.start();
+  const error = () => run.app.web.manifest.docs.Button?.error;
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 250 && !ok(); i++) await Bun.sleep(20);
+  };
+  put(root, "Button.tsx", "const = ;");
+  await until(() => Boolean(error()));
+  const errors = lines.filter((l) => l.includes("[error]") && l.includes("Button.tsx"));
+  put(root, "Button.tsx", button("blue"));
+  await until(() => !error());
+  const fixed = !error();
+  await run.stop();
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toContain("build Button, Card ");
+  expect(fixed).toBe(true);
+});
+
+test("a variant with no doc for a target says the doc is missing", async () => {
+  const run = await serve(await loadConfig(make()), new Log());
+  await run.app.start();
+  const b = await run.app.handlers["shot.capture"]?.({ refs: ["Button:big"], targets: ["ios"] }, { req: "" });
+  await run.stop();
+  expect(b?.shots.map((s) => s.reason)).toEqual(["no ios doc"]);
+});
+
 test.skipIf(process.env.REQUIRE_BROWSER !== "1")("the pinned browser is installed", () => {
   expect(findBrowser("pinned")).toBeDefined();
 });

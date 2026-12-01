@@ -9,10 +9,13 @@ export const BUDGETS: Record<string, number> = {
   // 4250, 100 for baselines, diffs and accepting them, 20 for descriptions and slot fills,
   // 40 for compiling JSX typed in the viewer and the doc's imports it may use,
   // 40 for dropping a run's unstarted shots when its caller goes away,
-  // 30 for the summary and log layout `casekit start` prints.
-  "packages/server": 4600,
-  // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help.
-  "packages/cli": 1000,
+  // 30 for the summary and log layout `casekit start` prints,
+  // 30 for a quieter terminal: a run summary, grouped build errors, real edits only, fixes seen after a failed build.
+  "packages/server": 4630,
+  // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
+  // 10 for one line per reason a run skipped, and how to connect a native app,
+  // 25 for casekit manifest, the whole interface as data.
+  "packages/cli": 1035,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,

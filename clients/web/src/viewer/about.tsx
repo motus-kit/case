@@ -54,12 +54,22 @@ const PLATFORM: Record<string, string> = {
   android: "Android",
 };
 
-/** Name, status, where it runs, and what the doc adds: meta and links. */
+/** Name, status, where it runs, what it is for and what the doc adds. */
 export function Head({ doc }: { doc: Info }) {
   const meta = Object.entries(doc.meta ?? {});
-  const links = Object.entries(doc.links ?? {});
+  const links = Object.entries(doc.links ?? {}).filter(([, href]) => /^https?:\/\//.test(href));
   return (
-    <header className="head">
+    <header className="hero">
+      <div className="crumbs">
+        <a href="#/">Components</a>
+        <span aria-hidden="true">/</span>
+        <code>{doc.path}</code>
+        {doc.platforms.map((p) => (
+          <span key={p} className="chip">
+            {PLATFORM[p] ?? p}
+          </span>
+        ))}
+      </div>
       <div className="title">
         <h1 className="name">{doc.id}</h1>
         {doc.status && (
@@ -68,9 +78,7 @@ export function Head({ doc }: { doc: Info }) {
           </span>
         )}
       </div>
-      <p>
-        {doc.path} · {doc.platforms.map((p) => PLATFORM[p] ?? p).join(", ")}
-      </p>
+      {doc.description && <About text={doc.description} />}
       {(meta.length > 0 || links.length > 0) && (
         <div className="facts">
           {meta.length > 0 && (
@@ -83,13 +91,12 @@ export function Head({ doc }: { doc: Info }) {
               ))}
             </dl>
           )}
-          {links.map(([label, href]) =>
-            /^https?:\/\//.test(href) ? (
-              <a key={label} className="text" href={href} target="_blank" rel="noreferrer">
-                {label}
-              </a>
-            ) : null,
-          )}
+          {links.map(([label, href]) => (
+            <a key={label} className="link" href={href} target="_blank" rel="noreferrer">
+              {label}
+              <span aria-hidden="true">↗</span>
+            </a>
+          ))}
         </div>
       )}
     </header>
