@@ -29,24 +29,38 @@ export function readPng(png: Uint8Array): Rgba {
   const bpp = type === 6 ? 4 : 3;
   const stride = width * bpp;
   const px = new Uint8Array(height * stride);
+  // Unfiltered a row at a time, with no allocation per byte: this runs for every pixel of both pictures.
   for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
+    const filter = raw[y * (stride + 1)] ?? 0;
     const src = y * (stride + 1) + 1;
     const row = y * stride;
     for (let i = 0; i < stride; i++) {
-      const a = i >= bpp ? (px[row + i - bpp] ?? 0) : 0;
-      const b = y ? (px[row + i - stride] ?? 0) : 0;
-      const c = y && i >= bpp ? (px[row + i - stride - bpp] ?? 0) : 0;
-      const p = a + b - c;
-      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
-      const add = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter ?? 0] ?? 0;
-      px[row + i] = (raw[src + i] ?? 0) + add;
+      const x = raw[src + i] ?? 0;
+      const a = i >= bpp ? (px[row + i - bpp] as number) : 0;
+      const b = y ? (px[row + i - stride] as number) : 0;
+      let add = 0;
+      if (filter === 1) add = a;
+      else if (filter === 2) add = b;
+      else if (filter === 3) add = (a + b) >> 1;
+      else if (filter === 4) {
+        const c = y && i >= bpp ? (px[row + i - stride - bpp] as number) : 0;
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        add = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      px[row + i] = x + add;
     }
   }
   if (bpp === 4) return { width, height, data: px };
   const data = new Uint8Array(width * height * 4);
-  for (let i = 0; i < width * height; i++)
-    data.set([px[i * 3] ?? 0, px[i * 3 + 1] ?? 0, px[i * 3 + 2] ?? 0, 255], i * 4);
+  for (let i = 0, j = 0; i < px.length; i += 3, j += 4) {
+    data[j] = px[i] as number;
+    data[j + 1] = px[i + 1] as number;
+    data[j + 2] = px[i + 2] as number;
+    data[j + 3] = 255;
+  }
   return { width, height, data };
 }
 
@@ -62,20 +76,23 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): { ratio: number; p
     x < img.width && y < img.height ? (y * img.width + x) * 4 : -1;
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      const [i, j, o] = [at(a, x, y), at(b, x, y), (y * width + x) * 3];
+      const i = at(a, x, y);
+      const j = at(b, x, y);
+      const o = (y * width + x) * 3;
       let same = i >= 0 && j >= 0;
       for (let k = 0; same && k < 4; k++)
         same = Math.abs((a.data[i + k] ?? 0) - (b.data[j + k] ?? 0)) <= NEAR;
       if (!same) {
         changed++;
-        out.set([230, 40, 40], o);
+        out[o] = 230;
+        out[o + 1] = out[o + 2] = 40;
         continue;
       }
       // Faded toward white, weighted by alpha, so the red reads on any background.
       const alpha = (a.data[i + 3] ?? 0) / 255;
       const grey = ((a.data[i] ?? 0) + (a.data[i + 1] ?? 0) + (a.data[i + 2] ?? 0)) / 3;
       const g = Math.round(255 - (255 - (grey * 0.35 + 255 * 0.65)) * alpha);
-      out.set([g, g, g], o);
+      out[o] = out[o + 1] = out[o + 2] = g;
     }
   return { ratio: changed / (width * height || 1), png: writePng({ width, height, data: out }) };
 }
