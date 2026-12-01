@@ -32,6 +32,7 @@ const OUTPUT: Record<string, () => D> = {
   inspect: () => of("docs.inspect"),
   set: () => of("props.set"),
   shot: () => (of("shot.capture") as D).fields?.shots ?? {},
+  check: () => (of("shot.capture") as D).fields?.shots ?? {},
   // One per line.
   logs: () => (of("logs.list") as D).of ?? {},
 };

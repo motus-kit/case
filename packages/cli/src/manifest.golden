@@ -140,6 +140,18 @@
       "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } } }[]"
     },
     {
+      "name": "check",
+      "usage": "[--target web,…] [--session name] [--no-fresh]",
+      "about": "shoot every doc against its baseline; one summary, one exit code",
+      "args": 0,
+      "flags": {
+        "target": "string",
+        "session": "string",
+        "fresh": "bool"
+      },
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } } }[]"
+    },
+    {
       "name": "accept",
       "usage": "[<id>[:variant]…] [--target web,…] [--dry-run]",
       "about": "make the latest shots the baselines; no ids: every changed one",
@@ -200,6 +212,7 @@
     "2": "usage",
     "3": "no client",
     "4": "render error",
-    "5": "not fresh"
+    "5": "not fresh",
+    "6": "differs from its baseline"
   }
 }

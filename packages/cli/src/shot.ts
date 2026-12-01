@@ -3,7 +3,10 @@ import { type Args, Usage } from "./args";
 import { pick, type ShotData, shotLines, summary } from "./format";
 import type { Io } from "./main";
 
-export async function shot(a: Args, io: Io): Promise<number> {
+/** Every doc, held against its baseline: the one command to run before calling work done. */
+export const check = (a: Args, io: Io): Promise<number> => shot({ ...a, _: [], all: true }, io, true);
+
+export async function shot(a: Args, io: Io, strict = false): Promise<number> {
   let refs = a._;
   if (refs.length === 1 && refs[0] === "-")
     refs = (await Bun.stdin.text())
@@ -59,7 +62,9 @@ export async function shot(a: Args, io: Io): Promise<number> {
   if (text)
     for (const t of new Set(batch.shots.filter((s) => s.reason === "no client").map((s) => s.target)))
       io.out(`hint: ${APPS[t] ?? `connect a ${t} client`}, then shoot again`);
-  return exitCode(batch.shots);
+  const code = exitCode(batch.shots, strict);
+  if (strict && text) io.out(code ? `check failed exit ${code}` : "check ok");
+  return code;
 }
 
 // Where each target's client comes from.
@@ -78,9 +83,11 @@ function keep(s: ShotData, fields: string): object {
   return Object.fromEntries(Object.entries(s).filter(([k]) => fields.split(",").includes(k)));
 }
 
-export function exitCode(shots: ShotData[]): number {
+/** strict, as check is: a change from a baseline fails too. */
+export function exitCode(shots: ShotData[], strict = false): number {
   const codes = shots.map((s) => s.error?.code);
   if (codes.includes(Code.notFresh) || codes.includes(Code.staleSchema)) return 5;
   if (shots.some((s) => s.status === "error")) return 4;
+  if (strict && shots.some((s) => s.diff)) return 6;
   return shots.length && shots.every((s) => s.status === "skip") ? 3 : 0;
 }

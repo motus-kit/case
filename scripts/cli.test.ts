@@ -72,6 +72,10 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
     /^shot web Button .*\ndiff web Button [\d.]+% box \d+,\d+ \d+x\d+ (\S+\.side\.png)\n/,
   );
   expect(existsSync(join(root, blue.out.match(/(\S+\.side\.png)/)?.[1] ?? ""))).toBe(true);
+  expect(await casekit("check")).toMatchObject({
+    code: 6,
+    out: expect.stringContaining("\ncheck failed exit 6\n"),
+  });
   expect((await casekit("accept --dry-run")).out).toStartWith("would accept web Button .case/baseline/");
   expect((await casekit("accept")).out).toStartWith("accept web Button .case/baseline/");
   expect((await casekit("accept")).out).toBe("accept nothing changed\n");
@@ -87,7 +91,9 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
 
   const all = await casekit("shot --all");
   expect(all.code).toBe(0);
-  expect(all.out).toMatch(/^shot web Button:big .*\nsummary 1 shot 1 cached \d+ms r\d+\n$/);
+  // check shot Button:big already.
+  expect(all.out).toMatch(/^summary 2 cached \d+ms r\d+\n$/);
+  expect(await casekit("check")).toMatchObject({ code: 0, out: expect.stringMatching(/\ncheck ok\n$/) });
 
   put(root, "Button.tsx", `export const Button = (): null => { throw new Error("no luck"); };`);
   const bad = await casekit("shot Button");

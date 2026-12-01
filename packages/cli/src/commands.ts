@@ -18,6 +18,7 @@ export const EXITS: Record<number, string> = {
   3: "no client",
   4: "render error",
   5: "not fresh",
+  6: "differs from its baseline",
 };
 
 export const COMMANDS: Record<string, Command> = {
@@ -122,6 +123,17 @@ screenshots, held against .case/baseline
 eg: casekit shot Button:disabled --fields path`,
     1e6,
     async () => (await import("./shot")).shot,
+  ],
+  check: [
+    `[--target web,…] [--session name] [--no-fresh]
+shoot every doc against its baseline; one summary, one exit code
+exit 0 all match, 4 a render error, 6 a change: look, then accept or fix
+  --target web,…   only these targets
+  --session name   with that session's props
+  --no-fresh       don't wait for the latest edit
+eg: casekit check`,
+    0,
+    async () => (await import("./shot")).check,
   ],
   accept: [
     `[<id>[:variant]…] [--target web,…] [--dry-run]
