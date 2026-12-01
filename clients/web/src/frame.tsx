@@ -2,6 +2,7 @@
 import { action, type Json } from "@motus-kit/case";
 import { Host, type Outcome, type Provider, type Target } from "./host";
 import { connect } from "./socket";
+import { tree } from "./tree";
 
 export type ToFrame = { case: "render"; target: Target; mode: "light" | "dark" } | { case: "reload" };
 export type FromFrame =
@@ -49,7 +50,13 @@ function capture(host: Host, device: string): void {
         await ready.catch(() => (ready = load()));
         current = ref.id;
         const target = { ...ref, ...(props ? { props } : {}), ...(width ? { width } : {}) };
-        return { ...(await host.render(target, true)), scale: devicePixelRatio, rev: await host.rev() };
+        const r = await host.render(target, true);
+        return {
+          ...r,
+          scale: devicePixelRatio,
+          rev: await host.rev(),
+          ...(r.error ? {} : { tree: tree(r.rect) }),
+        };
       },
       reload: () => {
         ready = load();

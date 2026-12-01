@@ -17,14 +17,17 @@ import { mapStack, userFrame } from "./frames";
 import type { Log } from "./log";
 import type { Native } from "./native";
 import type { Page, Pool } from "./pool";
-import type { ShotData, Shots } from "./shots";
+import { folder, type ShotData, type Shots } from "./shots";
 import { hash } from "./util";
 import type { Web } from "./web";
 
 export type TargetName = Infer<typeof Target>;
 type Method = (typeof contract.server)["shot.capture"];
 type Deps = { root: string; docs: Docs; web: Web; pool: Pool; native: Native; shots: Shots; log: Log };
-export type Job = { ref: Ref; name: string; maxEdge: number } & Pick<Params<Method>, "width" | "capture">;
+export type Job = { ref: Ref; name: string; maxEdge: number } & Pick<
+  Params<Method>,
+  "width" | "capture" | "session"
+>;
 type Rendered = Result<ClientMethods["render"]>;
 
 export const ALL: TargetName[] = ["web", "react-native", "ios", "android"];
@@ -52,8 +55,11 @@ export class Capture {
     signal?: AbortSignal,
   ): Promise<Result<Method>> {
     const start = performance.now();
-    const refs = q.all ? this.d.docs.everyRef() : q.refs.flatMap((r) => this.d.docs.resolve(r));
+    const found = q.all ? [] : await Promise.all(q.refs.map((r) => this.d.docs.find(r)));
+    const refs = q.all ? this.d.docs.everyRef() : found.flat();
     const asked = targetsOf(q.targets);
+    // A bad session name fails the call, not each shot.
+    if (q.session && refs[0]) this.d.docs.overrides(refs[0], q.session);
     const done = (s: ShotData): ShotData => {
       this.#log(s, req);
       onShot(s);
@@ -62,13 +68,14 @@ export class Capture {
     const jobs = refs.flatMap((ref) =>
       this.#targets(ref, asked).map(async (target) => {
         const name = refName(ref);
-        const { width, capture, maxEdge = MAX_EDGE } = q;
+        const { width, capture, session, maxEdge = MAX_EDGE } = q;
         const job = { ref, name, maxEdge, ...(width ? { width } : {}), ...(capture ? { capture } : {}) };
+        const opt = session ? { session } : {};
         if (!this.#platforms(ref).includes(target))
           return [done({ ref: name, target, status: "skip", reason: `no ${target} doc` })];
         const fresh = q.fresh !== false;
-        if (target === "web") return [done(await this.#web(job, fresh, signal))];
-        const native = await this.d.native.shoot(job, target, fresh, signal);
+        if (target === "web") return [done(await this.#web({ ...job, ...opt }, fresh, signal))];
+        const native = await this.d.native.shoot({ ...job, ...opt }, target, fresh, signal);
         return Promise.all(native.map(async (s) => done(await s)));
       }),
     );
@@ -112,7 +119,7 @@ export class Capture {
 
   async #web(job: Job, fresh: boolean, signal?: AbortSignal): Promise<ShotData> {
     const { docs, web, shots } = this.d;
-    const base = { ref: job.name, target: "web" as const };
+    const base = { ref: job.name, target: "web" as const, ...(job.session ? { session: job.session } : {}) };
     const start = performance.now();
     const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes("web"));
     const entry = web.manifest.docs[job.ref.id];
@@ -123,17 +130,17 @@ export class Capture {
       const error = { code: Code.capture, message: message.replace(` at ${at}`, "") };
       return { ...base, status: "error", error: { ...error, ...(at ? { at } : {}) } };
     }
-    const overrides = docs.overrides(job.ref);
+    const overrides = docs.overrides(job.ref, job.session);
     const inputs = [job.name, entry.rev, overrides ?? null, job.width ?? 0, job.maxEdge];
     const key = hash(JSON.stringify([...inputs, this.d.pool.browser]));
-    const last = shots.get("web", job.name);
+    const last = shots.get(folder(base), job.name);
     const ms = () => Math.round(performance.now() - start);
     if (last?.key === key) return shots.save({ ...strip(last), status: "cached", ms: ms() }, last.key);
     try {
       const r = await this.#shoot(job, overrides, fresh, signal);
       if ("error" in r) return { ...base, status: "error", ms: ms(), error: r.error };
       const sha = hash(r.png).slice(0, 16);
-      const file = shots.file("web", job.name);
+      const file = shots.file(folder(base), job.name);
       const path = relative(this.d.root, file);
       const shot: ShotData = {
         ...base,
@@ -148,7 +155,7 @@ export class Capture {
         ms: ms(),
         timing: r.timing,
       };
-      return shots.save(shot, key, shot.status === "same" ? undefined : { file, data: r.png });
+      return shots.save(shot, key, shot.status === "same" ? undefined : { file, data: r.png }, r.tree);
     } catch (e) {
       const code = e instanceof RpcError ? e.code : Code.capture;
       return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };
@@ -175,7 +182,7 @@ export class Capture {
             capture: Math.round(performance.now() - t2),
             encode: 0,
           };
-          return { png, rect: r.rect, client: page.clientId, timing };
+          return { png, rect: r.rect, client: page.clientId, timing, tree: r.tree };
         }
         // The page reloaded under us or the browser went away: take the new one and go again.
         if (attempt === 2 || (r instanceof RpcError && r.code === Code.renderTimeout)) {

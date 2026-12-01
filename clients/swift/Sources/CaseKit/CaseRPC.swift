@@ -109,6 +109,7 @@ enum CaseRPC {
     var rev: String
     var settle: Int
     var error: RenderError?
+    var tree: String?
   }
 
   struct Shot: Codable {
@@ -117,6 +118,7 @@ enum CaseRPC {
     var status: ShotStatus
     var client: String?
     var device: String?
+    var session: String?
     var path: String?
     var size: [Int]?
     var sha: String?
@@ -129,11 +131,14 @@ enum CaseRPC {
     var error: ErrorInfo?
     var baseline: String?
     var diff: ShotDiff?
+    var tree: ShotTree?
   }
 
   struct ShotDiff: Codable {
     var ratio: Double
     var path: String?
+    var side: String?
+    var box: Rect?
   }
 
   struct ShotDone: CaseNote {
@@ -148,6 +153,11 @@ enum CaseRPC {
     case cached
     case skip
     case error
+  }
+
+  struct ShotTree: Codable {
+    var path: String
+    var changes: [String]?
   }
 
   struct Show: CaseNote {

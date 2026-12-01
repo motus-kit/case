@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { Code } from "@motus-kit/case";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Code, RpcError } from "@motus-kit/case";
 import { expectGolden } from "../../../scripts/golden";
 import { parseArgs, Usage } from "./args";
 import type { Client } from "./client";
@@ -66,7 +69,14 @@ test("logs refuses a time it can't read", async () => {
 
 test("exit codes", () => {
   const stale = { ...bad, error: { code: Code.notFresh, message: "x" } };
-  expect([[], [ok], [ok, skip], [skip], [ok, bad], [bad, stale]].map(exitCode)).toEqual([0, 0, 0, 3, 4, 5]);
+  expect([[], [ok], [ok, skip], [skip], [ok, bad], [bad, stale]].map((s) => exitCode(s))).toEqual([
+    0, 0, 0, 3, 4, 5,
+  ]);
+  // check fails on a change too, but a render error comes first.
+  const changed = { ...ok, diff: { ratio: 0.5 } };
+  expect([[changed], [changed, bad], [ok, skip]].map((s) => exitCode(s, true))).toEqual([6, 4, 0]);
+  // Other words, same pixels: a change still.
+  expect(exitCode([{ ...ok, tree: { path: "t", changes: ["+ x"] } }], true)).toBe(6);
 });
 
 test("shot output: one ref, a batch, fields, json", async () => {
@@ -89,6 +99,40 @@ test("shot output: one ref, a batch, fields, json", async () => {
     ["shot --all --verbose", [skip, { ...skip, ref: "Card" }]],
     ["shot Button --fields path,size", [ok]],
     ["shot Button --json", [ok]],
+    // check: every doc, and a change fails it.
+    ["check", [ok, { ...ok, ref: "Card", status: "same" }]],
+    [
+      "check",
+      [
+        { ...ok, diff: { ratio: 0.5, side: "a.side.png" } },
+        { ...ok, ref: "Card", status: "same" },
+      ],
+    ],
+    // Only the words changed: the tree lines say which.
+    [
+      "shot Button",
+      [
+        {
+          ...ok,
+          tree: { path: "a.tree.txt", changes: ['- text "Save" 8,4 45x29', '+ text "Go" 8,4 29x29'] },
+        },
+      ],
+    ],
+    // A change from its baseline: where, and one picture of was, now and the marks.
+    [
+      "shot Button",
+      [
+        {
+          ...ok,
+          diff: {
+            ratio: 0.0123,
+            path: "a.diff.png",
+            side: "a.side.png",
+            box: { x: 4, y: 2, width: 30, height: 9 },
+          },
+        },
+      ],
+    ],
   ] as [string, ShotData[]][]) {
     const f = fake(shots);
     const code = await main(args.split(" "), f.io);
@@ -97,14 +141,97 @@ test("shot output: one ref, a batch, fields, json", async () => {
   expectGolden(import.meta.dir, "shot", `${seen.join("\n")}\n`);
 });
 
+test("shot --watch: what changed each round, until the server goes", async () => {
+  const seen: string[] = [];
+  const rounds = [
+    [ok, bad],
+    [ok, bad],
+    [{ ...ok, sha: "b" }, bad],
+  ];
+  for (const args of ["shot --all --watch", "shot Button --watch --json --fields ref,sha"]) {
+    const f = fake();
+    let n = 0;
+    f.io.client.call = (() => {
+      const shots = rounds[n++];
+      return shots
+        ? Promise.resolve({ req: `r${n}`, ms: 5, shots })
+        : Promise.reject(new RpcError(Code.internal, "gone"));
+    }) as unknown as Client["call"];
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+  }
+  expectGolden(import.meta.dir, "watch", `${seen.join("\n")}\n`);
+});
+
+test("tree: what rendered as text, or why there is none", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tree-"));
+  writeFileSync(join(root, "a.tree.txt"), 'button "Save" 0,0 61x37\n  text "Save" 8,4 45x29\n');
+  const seen: string[] = [];
+  const has = { ...ok, tree: { path: "a.tree.txt" } };
+  for (const [args, shots] of [
+    ["tree Button", [has]],
+    ["tree Button --target web,ios", [has, { ...ok, target: "ios" }]],
+    ["tree Price:broken", [bad]],
+    ["tree Button --json", [has]],
+  ] as [string, ShotData[]][]) {
+    const f = fake(shots);
+    Object.assign(f.io.client, { root });
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+  }
+  expectGolden(import.meta.dir, "tree", `${seen.join("\n")}\n`);
+});
+
 test("usage errors exit 2 with a hint, and reach no server", async () => {
   const seen: string[] = [];
-  for (const args of ["shot Button --taget web", "nope", "toString", "shot", "set Button", "set Button x"]) {
+  for (const args of [
+    "shot Button --taget web",
+    "nope",
+    "toString",
+    "shot",
+    "set Button",
+    "set Button x",
+    "shot --json",
+  ]) {
     const f = fake();
     seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
     expect(f.calls).toEqual([]);
   }
   expectGolden(import.meta.dir, "usage", `${seen.join("\n")}\n`);
+});
+
+test("a server error names what to run next, in text and json", async () => {
+  const seen: string[] = [];
+  for (const [code, args] of [
+    [Code.noDoc, "inspect Nope"],
+    [Code.noClient, "shot Button --target ios"],
+    [Code.internal, "ls"],
+    [Code.invalidParams, "set Button titel=Hi"],
+    [Code.noDoc, "inspect Nope --json"],
+  ] as const) {
+    const f = fake();
+    f.io.client.call = () => Promise.reject(new RpcError(code, "it went wrong"));
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+  }
+  expectGolden(import.meta.dir, "errors", `${seen.join("\n")}\n`);
+});
+
+test("accept: what became the baseline, or what would", async () => {
+  const seen: string[] = [];
+  const done = [{ ...ok, baseline: ".case/baseline/Button/web/default.png" }];
+  for (const [args, back] of [
+    ["accept", done],
+    ["accept Button --target web --dry-run", done],
+    ["accept", []],
+    ["accept Nope", []],
+  ] as const) {
+    const f = fake();
+    f.io.client.call = ((method: string, params: unknown) => {
+      f.calls.push([method, params]);
+      return Promise.resolve(back);
+    }) as Client["call"];
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+    seen.push(`> ${JSON.stringify(f.calls[0])}`);
+  }
+  expectGolden(import.meta.dir, "accept", `${seen.join("\n")}\n`);
 });
 
 // A change to any command, argument or flag shows here first.
@@ -115,6 +242,7 @@ test("manifest: the whole interface", async () => {
   const text = fake();
   await main(["manifest"], text.io);
   expect(text.lines).toContain("ls --props --target string --grep string");
+  expect(text.lines.at(-1)).toStartWith("exit 0 ok, 1 internal, 2 usage");
 });
 
 test("help stays short", () => {

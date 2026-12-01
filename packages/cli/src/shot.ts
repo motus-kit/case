@@ -1,9 +1,12 @@
-import { Code } from "@motus-kit/case";
+import { Code, type Params, type ServerMethods } from "@motus-kit/case";
 import { type Args, Usage } from "./args";
 import { pick, type ShotData, shotLines, summary } from "./format";
 import type { Io } from "./main";
 
-export async function shot(a: Args, io: Io): Promise<number> {
+/** Every doc, held against its baseline: the one command to run before calling work done. */
+export const check = (a: Args, io: Io): Promise<number> => shot({ ...a, _: [], all: true }, io, true);
+
+export async function shot(a: Args, io: Io, strict = false): Promise<number> {
   let refs = a._;
   if (refs.length === 1 && refs[0] === "-")
     refs = (await Bun.stdin.text())
@@ -25,17 +28,11 @@ export async function shot(a: Args, io: Io): Promise<number> {
     else if (a.verbose || single || !["same", "cached"].includes(s.status))
       for (const l of shotLines(s, req)) io.out(l);
   };
+  const params = capture(a, refs);
+  if (a.watch) return watch(params, a, io);
   const batch = await io.client.call(
     "shot.capture",
-    {
-      refs,
-      ...(a.all ? { all: true } : {}),
-      ...(a.target ? { targets: String(a.target).split(",") } : {}),
-      ...(a.width ? { width: Number(a.width) } : {}),
-      ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
-      ...(a.fresh === false ? { fresh: false } : {}),
-      ...(a.capture ? { capture: side(String(a.capture)) } : {}),
-    },
+    params,
     text
       ? (p) => {
           const note = p as { shot: ShotData; req: string };
@@ -58,7 +55,9 @@ export async function shot(a: Args, io: Io): Promise<number> {
   if (text)
     for (const t of new Set(batch.shots.filter((s) => s.reason === "no client").map((s) => s.target)))
       io.out(`hint: ${APPS[t] ?? `connect a ${t} client`}, then shoot again`);
-  return exitCode(batch.shots);
+  const code = exitCode(batch.shots, strict);
+  if (strict && text) io.out(code ? `check failed exit ${code}` : "check ok");
+  return code;
 }
 
 // Where each target's client comes from.
@@ -73,13 +72,49 @@ function side(text: string): "device" | "client" {
   throw new Usage(`--capture is device or client, not "${text}"`);
 }
 
+/**
+ * Shoots again every half second until stopped. Cached shots come back at once; a shot prints when
+ * its picture, error or skip reason changes, so a save prints what it did. --json: one shot a line.
+ */
+async function watch(params: Params<ServerMethods["shot.capture"]>, a: Args, io: Io): Promise<number> {
+  const seen = new Map<string, string>();
+  io.cancelled = () => "stopped watching";
+  for (;;) {
+    const batch = await io.client.call("shot.capture", params);
+    for (const s of batch.shots) {
+      const key = `${s.target} ${s.device ?? ""} ${s.ref}`;
+      const now = JSON.stringify([s.sha, s.error?.message, s.reason, s.diff?.ratio]);
+      if (seen.get(key) === now) continue;
+      seen.set(key, now);
+      if (a.json) io.out(JSON.stringify(a.fields ? keep(s, String(a.fields)) : s));
+      else if (a.fields) io.out(pick(s, String(a.fields)));
+      else for (const l of shotLines(s, batch.req)) io.out(l);
+    }
+    await Bun.sleep(500);
+  }
+}
+
+/** What shot and tree ask the server for. */
+export const capture = (a: Args, refs: string[]): Params<ServerMethods["shot.capture"]> => ({
+  refs,
+  ...(a.all ? { all: true } : {}),
+  ...(a.target ? { targets: String(a.target).split(",") } : {}),
+  ...(a.width ? { width: Number(a.width) } : {}),
+  ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
+  ...(a.fresh === false ? { fresh: false } : {}),
+  ...(a.capture ? { capture: side(String(a.capture)) } : {}),
+  ...(a.session ? { session: String(a.session) } : {}),
+});
+
 function keep(s: ShotData, fields: string): object {
   return Object.fromEntries(Object.entries(s).filter(([k]) => fields.split(",").includes(k)));
 }
 
-export function exitCode(shots: ShotData[]): number {
+/** strict, as check is: a change from a baseline fails too. */
+export function exitCode(shots: ShotData[], strict = false): number {
   const codes = shots.map((s) => s.error?.code);
   if (codes.includes(Code.notFresh) || codes.includes(Code.staleSchema)) return 5;
   if (shots.some((s) => s.status === "error")) return 4;
+  if (strict && shots.some((s) => s.diff || s.tree?.changes)) return 6;
   return shots.length && shots.every((s) => s.status === "skip") ? 3 : 0;
 }

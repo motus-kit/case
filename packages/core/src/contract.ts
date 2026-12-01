@@ -127,6 +127,8 @@ export const Shot = t.object({
   client: t.opt(t.string),
   /** Set when more than one device shot this target. */
   device: t.opt(t.string),
+  /** The session it was shot in, with that session's props. */
+  session: t.opt(t.string),
   path: t.opt(t.string),
   size: t.opt(t.array(t.int)),
   sha: t.opt(t.string),
@@ -139,8 +141,13 @@ export const Shot = t.object({
   error: t.opt(ErrorInfo),
   /** The committed picture this one is held against. */
   baseline: t.opt(t.string),
-  /** Set when it differs from its baseline: the share of pixels, and a picture of where. */
-  diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string) })),
+  /**
+   * Set when it differs from its baseline: the share of pixels, a picture of where, the box around
+   * them in the picture's pixels, and baseline, shot and marks side by side in one picture.
+   */
+  diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string), side: t.opt(t.string), box: t.opt(Rect) })),
+  /** What rendered as text, one line per thing seen or used, and the lines changed from its baseline. */
+  tree: t.opt(t.object({ path: t.string, changes: t.opt(t.array(t.string)) })),
 });
 
 export const Batch = t.object({ req: t.string, ms: t.int, shots: t.array(Shot) });
@@ -192,7 +199,18 @@ export const contract = {
     ),
     "docs.inspect": fn({ id: t.string, platform: t.opt(Target) }, DocInterface),
     "docs.show": fn({ ref: DocRef, client: t.opt(t.string) }, t.void),
-    "props.set": fn({ ref: DocRef, props: t.opt(Props), reset: t.opt(t.bool) }, Props),
+    "props.set": fn(
+      /** dryRun checks the props and says what they would be, changing nothing. */
+      {
+        ref: DocRef,
+        props: t.opt(Props),
+        reset: t.opt(t.bool),
+        dryRun: t.opt(t.bool),
+        /** Props for this session alone, apart from the viewer's and other sessions'. */
+        session: t.opt(t.string),
+      },
+      Props,
+    ),
     "shot.capture": fn(
       {
         refs: t.array(t.string),
@@ -203,13 +221,20 @@ export const contract = {
         fresh: t.opt(t.bool),
         /** Who takes a native picture. Unset, the app where it can. */
         capture: t.opt(t.enum("device", "client")),
+        /** Shoots with this session's props, into its own files. */
+        session: t.opt(t.string),
       },
       Batch,
     ),
     "shots.list": fn({}, t.array(Shot)),
-    /** Makes captures the new baselines. No refs means every changed one. */
+    /** Makes captures the new baselines. No refs means every changed one. dryRun only lists them. */
     "shots.accept": fn(
-      { refs: t.array(t.string), targets: t.opt(t.array(t.string)), devices: t.opt(t.array(t.string)) },
+      {
+        refs: t.array(t.string),
+        targets: t.opt(t.array(t.string)),
+        devices: t.opt(t.array(t.string)),
+        dryRun: t.opt(t.bool),
+      },
       t.array(Shot),
     ),
     /** Bundle positions in a client's error, as source positions. */
@@ -251,6 +276,8 @@ export const contract = {
         rev: t.string,
         settle: t.int,
         error: t.opt(RenderError),
+        /** What rendered as text: `role "name" x,y wxh` a line, indented by nesting. */
+        tree: t.opt(t.string),
       }),
     ),
     snapshot: fn({ rect: Rect, maxEdge: t.int }, t.bin),

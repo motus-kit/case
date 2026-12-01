@@ -1,0 +1,37 @@
+$ casekit new Button --dry-run
+would write src/a/Button.doc.tsx
+hint: fill its props from casekit inspect Button, then casekit shot Button
+exit 0
+$ casekit new Button
+wrote src/a/Button.doc.tsx
+hint: fill its props from casekit inspect Button, then casekit shot Button
+exit 0
+$ casekit new src/b/Card.tsx
+wrote src/b/Card.doc.tsx
+hint: fill its props from casekit inspect Card, then casekit shot Card
+exit 0
+$ casekit new Button
+error src/a/Button.doc.tsx is there already  hint: casekit inspect Button
+exit 2
+$ casekit new Icon
+error Icon.tsx exports no Icon  hint: export Icon from it, then casekit new Icon
+exit 2
+$ casekit new Nope
+error no Nope.tsx under <root>  hint: casekit new <path/to/Component.tsx>
+exit 2
+import { doc } from "@motus-kit/case";
+import { Button } from "./Button";
+
+export default doc(Button, {
+  props: {},
+  variants: {},
+});
+
+import { doc } from "@motus-kit/case";
+import Card from "./Card";
+
+export default doc(Card, {
+  props: {},
+  variants: {},
+});
+

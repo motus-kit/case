@@ -1,0 +1,16 @@
+$ casekit accept
+exit 0
+accept web Button .case/baseline/Button/web/default.png
+> ["shots.accept",{"refs":[]}]
+$ casekit accept Button --target web --dry-run
+exit 0
+would accept web Button .case/baseline/Button/web/default.png
+> ["shots.accept",{"refs":["Button"],"targets":["web"],"dryRun":true}]
+$ casekit accept
+exit 0
+accept nothing changed
+> ["shots.accept",{"refs":[]}]
+$ casekit accept Nope
+exit 2
+error no shot of Nope to accept  hint: casekit shot Nope, then accept it
+> ["shots.accept",{"refs":["Nope"]}]

@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { project } from "../../../scripts/tmp";
-import { readPng } from "./compare";
+import { lineChanges, readPng } from "./compare";
 import { writePng } from "./image";
-import { Shots } from "./shots";
+import { folder, Shots } from "./shots";
 
 /** A flat picture, one pixel in `odd` painted black. */
 const picture = (odd = -1) => {
@@ -52,11 +52,19 @@ test("the first shot is the baseline, a changed one gets a diff until it is acce
   expect(changed.diff?.path).toBe(".case/compare/A/web/default.diff.png");
   const marks = readPng(readFileSync(join(root, changed.diff?.path ?? "")));
   expect([...marks.data.subarray(7 * 4, 7 * 4 + 3)]).toEqual([230, 40, 40]);
+  expect(changed.diff?.box).toEqual({ x: 7, y: 0, width: 1, height: 1 });
+  // Was, now and the marks, 8 pixels apart.
+  const side = readPng(readFileSync(join(root, changed.diff?.side ?? "")));
+  const px = (x: number) => [...side.data.subarray(x * 4, x * 4 + 3)];
+  expect([side.width, px(7), px(35), px(63)]).toEqual([76, [200, 200, 200], [0, 0, 0], [230, 40, 40]]);
+  expect(shots.list()[0]?.diff).toBeDefined();
+  expect(shots.accept([], undefined, undefined, true).map((s) => s.ref)).toEqual(["A"]);
   expect(shots.list()[0]?.diff).toBeDefined();
 
   expect(shots.accept([]).map((s) => s.ref)).toEqual(["A"]);
   expect(shots.list()[0]?.diff).toBeUndefined();
   expect(existsSync(join(root, ".case/compare/A/web/default.diff.png"))).toBe(false);
+  expect(existsSync(join(root, ".case/compare/A/web/default.side.png"))).toBe(false);
   expect(take(picture(7)).diff).toBeUndefined();
 
   // A cached shot is held against its baseline again, which may have moved under it.
@@ -66,6 +74,30 @@ test("the first shot is the baseline, a changed one gets a diff until it is acce
     "k",
   );
   expect(cached.diff?.ratio).toBe(1 / 200);
+  shots.flush();
+});
+
+test("a session's shot has its own file, is held against the baseline, and is never accepted", () => {
+  const root = project();
+  const shots = new Shots(root, `${root}/.case`);
+  const take = (data: Uint8Array, session?: string) => {
+    const s = { target: "web" as const, ...(session ? { session } : {}) };
+    const file = shots.file(folder(s), "A");
+    const shot = { ref: "A", ...s, status: "shot" as const, path: relative(root, file) };
+    return shots.save(shot, "k", { file, data });
+  };
+  // No baseline yet: a session doesn't make one.
+  expect(take(picture(3), "x").baseline).toBeUndefined();
+  expect(existsSync(join(root, ".case/baseline/A/web/default.png"))).toBe(false);
+  take(picture());
+  const s = take(picture(7), "x");
+  expect([s.path, s.baseline]).toEqual([
+    ".case/compare/A/web@x/default.png",
+    ".case/baseline/A/web/default.png",
+  ]);
+  expect(s.diff?.ratio).toBe(1 / 200);
+  expect(shots.accept([])).toEqual([]);
+  expect(readFileSync(join(root, ".case/baseline/A/web/default.png"))).toEqual(Buffer.from(picture()));
   shots.flush();
 });
 
@@ -94,4 +126,41 @@ test("accepting one device leaves another's diff, and a lost capture is skipped"
   rmSync(join(root, ".case/compare/A/ios-tablet/default.png"));
   expect(shots.accept([])).toEqual([]);
   shots.flush();
+});
+
+test("the tree: kept beside the shot, its changed lines said, accepted with it", () => {
+  const root = project();
+  const shots = new Shots(root, `${root}/.case`);
+  const take = (tree: string, session?: string) => {
+    const file = shots.file(folder({ target: "web", ...(session ? { session } : {}) }), "A");
+    const shot = { ref: "A", target: "web" as const, status: "shot" as const, path: relative(root, file) };
+    return shots.save({ ...shot, ...(session ? { session } : {}) }, "k", { file, data: picture() }, tree);
+  };
+  const was = 'button "Save" 0,0 61x37\n  text "Save" 8,4 45x29';
+  expect(take(was).tree).toEqual({ path: ".case/compare/A/web/default.tree.txt" });
+  expect(readFileSync(join(root, ".case/baseline/A/web/default.tree.txt"), "utf8")).toBe(`${was}\n`);
+  // Same pixels, other words: the tree says so.
+  const now = was.replace(/Save/g, "Go");
+  const changed = take(now);
+  expect(changed.tree?.changes).toEqual([
+    '- button "Save" 0,0 61x37',
+    '-   text "Save" 8,4 45x29',
+    '+ button "Go" 0,0 61x37',
+    '+   text "Go" 8,4 45x29',
+  ]);
+  // A session's tree is held against the one baseline, and never makes it.
+  expect(take(now, "s").tree?.changes).toHaveLength(4);
+  expect(shots.accept([]).map((s) => s.tree)).toEqual([{ path: ".case/compare/A/web/default.tree.txt" }]);
+  expect(readFileSync(join(root, ".case/baseline/A/web/default.tree.txt"), "utf8")).toBe(`${now}\n`);
+  expect(take(now).tree?.changes).toBeUndefined();
+  shots.flush();
+});
+
+test("lineChanges: what went and came, in order, and a count past the limit", () => {
+  expect(lineChanges("a\nb\nc", "a\nx\nc")).toEqual(["- b", "+ x"]);
+  expect(lineChanges("a", "a\nb")).toEqual(["+ b"]);
+  expect(lineChanges("a\nb", "b")).toEqual(["- a"]);
+  expect(lineChanges("", "")).toEqual([]);
+  const many = Array.from({ length: 30 }, (_, i) => `l${i}`).join("\n");
+  expect(lineChanges("", many, 3)).toEqual(["- ", "+ l0", "+ l1", "… 28 more"]);
 });

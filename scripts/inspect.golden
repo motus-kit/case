@@ -123,11 +123,11 @@ $ casekit inspect Button --json
 exit 0
 
 $ casekit inspect Nope
-error -32002 no doc "Nope"
+error -32002 no doc "Nope"  hint: casekit ls
 exit 2
 
 $ casekit inspect Button --platform ios
-error -32002 no ios doc for Button
+error -32002 no ios doc for Button  hint: casekit ls
 exit 2
 
 $ casekit ls --props

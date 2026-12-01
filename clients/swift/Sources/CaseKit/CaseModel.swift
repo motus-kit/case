@@ -110,9 +110,13 @@ final class CaseModel: ObservableObject {
     shown = Shown(key: key, view: view, width: q.width.map { CGFloat($0) })
     await settle()
     let r = rect ?? .zero
+    var tree: String?
+    #if canImport(UIKit)
+      if error == nil { tree = accessibilityTree(in: r) }
+    #endif
     return .init(
       rect: .init(x: r.minX, y: r.minY, width: r.width, height: r.height), scale: scale, rev: "",
-      settle: Int(Date().timeIntervalSince(start) * 1000), error: error)
+      settle: Int(Date().timeIntervalSince(start) * 1000), error: error, tree: tree)
   }
 
   private var rect: CGRect? { placed?.key == key ? placed?.rect : nil }
