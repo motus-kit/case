@@ -33,7 +33,8 @@ export const BUDGETS: Record<string, number> = {
   // 20 for accepting one device's shots and surviving a failed reload or a bad link,
   // 65 for the tree: what rendered, as text, with each node's box.
   "clients/web": 2285,
-  "clients/react-native": 400,
+  // 400, 75 for the tree: the host tree as text, through the DOM node APIs.
+  "clients/react-native": 475,
 };
 
 export function countLines(text: string): number {
