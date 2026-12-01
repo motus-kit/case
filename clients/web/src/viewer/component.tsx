@@ -64,10 +64,10 @@ function Playground({ doc, variant }: { doc: Info; variant: string }) {
         </>
       }
       tools={
-        <>
+        <div className="tools">
           <Widths width={width} set={setWidth} />
           {!manifest?.static && <Wait label="Screenshot" run={() => shoot([ref])} />}
-        </>
+        </div>
       }
     >
       <div className="play">
@@ -108,6 +108,8 @@ function Variant({ doc, variant }: { doc: Info; variant: string }) {
     </article>
   );
 }
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Entry = { id: string; label: string; deep?: boolean };
 
@@ -154,7 +156,9 @@ function Contents({ entries }: { entries: Entry[] }) {
           onClick={() => {
             picked.current = x.id;
             setOn(x.id);
-            document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document
+              .getElementById(x.id)
+              ?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
           }}
         >
           {x.label}

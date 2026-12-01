@@ -25,14 +25,14 @@ function useRoute(): string[] {
   return route;
 }
 
-function Page({ route, query }: { route: string[]; query: string }) {
+function Page({ route, query, find }: { route: string[]; query: string; find(q: string): void }) {
   const [name = "", id, variant] = route;
-  if (!name) return <Index query={query} />;
+  if (!name) return <Index query={query} clear={() => find("")} />;
   if (name === "c" && id) return <Component key={id} id={id} variant={variant} />;
   if (name === "shots") return <Shots />;
   return (
     <p className="pad" role="alert">
-      No such page.
+      No such page. <a href="#/">All components</a>
     </p>
   );
 }
@@ -74,6 +74,7 @@ function Nav({ route, query, find }: { route: string[]; query: string; find(q: s
     </a>
   );
   const ids = [...new Set(docs.map((d) => d.id))];
+  const shown = ids.filter((id) => id.toLowerCase().includes(query.toLowerCase()));
   return (
     <nav>
       <input
@@ -87,12 +88,11 @@ function Nav({ route, query, find }: { route: string[]; query: string; find(q: s
       {link("#/", "Overview", !route[0])}
       {!manifest?.static && link("#/shots", "Screenshots", route[0] === "shots")}
       <h2>Components</h2>
-      {ids
-        .filter((id) => id.toLowerCase().includes(query.toLowerCase()))
-        .map((id) => {
-          const bad = manifest?.docs[id]?.error ?? docs.some((d) => d.id === id && d.error);
-          return link(docHref(id), id, route[0] === "c" && route[1] === id, Boolean(bad));
-        })}
+      {shown.map((id) => {
+        const bad = manifest?.docs[id]?.error ?? docs.some((d) => d.id === id && d.error);
+        return link(docHref(id), id, route[0] === "c" && route[1] === id, Boolean(bad));
+      })}
+      {!shown.length && <p className="muted none">No matches</p>}
     </nav>
   );
 }
@@ -128,7 +128,7 @@ function App() {
             {manifest.error}
           </pre>
         )}
-        {docs && <Page route={route} query={query} />}
+        {docs && <Page route={route} query={query} find={find} />}
       </main>
       {/* Over the page, so losing the server never moves it. */}
       {!online && (

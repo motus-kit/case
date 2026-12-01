@@ -124,9 +124,12 @@
     padding-top: 32px;
     padding-bottom: 24px;
   }
+  /* 16 px stops iOS zooming into a field; buttons only need the taller target. */
   .input,
   .button {
     height: 40px;
+  }
+  .input {
     font-size: 16px;
   }
   .field {
