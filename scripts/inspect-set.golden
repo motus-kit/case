@@ -41,3 +41,24 @@ $ casekit set Button disabled=true --dry-run --json
   "disabled": true
 }
 exit 0
+
+$ casekit set Button disabled=true --session a --json
+{
+  "disabled": true
+}
+exit 0
+
+$ casekit set Button title=Bye --session a
+set Button title="Bye" in a
+exit 0
+
+$ casekit set Button disabled=true --dry-run --json
+{
+  "title": "Hi",
+  "disabled": true
+}
+exit 0
+
+$ casekit set Button title=x --session no/slash
+error -32602 session "no/slash": letters, digits, - and _, at most 32  hint: casekit help set
+exit 2

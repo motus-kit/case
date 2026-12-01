@@ -312,6 +312,7 @@ internal object CaseRPC {
     val status: ShotStatus,
     val client: String? = null,
     val device: String? = null,
+    val session: String? = null,
     val path: String? = null,
     val size: List<Int>? = null,
     val sha: String? = null,
@@ -326,7 +327,7 @@ internal object CaseRPC {
     val diff: ShotDiff? = null,
   ) : Writable {
     override val json
-      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff)
+      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "session" to session, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff)
 
     companion object {
       fun read(n: Node) =
@@ -336,6 +337,7 @@ internal object CaseRPC {
           status = ShotStatus.read(n.field("status")),
           client = n.optional("client")?.let { it.string() },
           device = n.optional("device")?.let { it.string() },
+          session = n.optional("session")?.let { it.string() },
           path = n.optional("path")?.let { it.string() },
           size = n.optional("size")?.let { it.list { it.int() } },
           sha = n.optional("sha")?.let { it.string() },

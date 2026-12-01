@@ -131,6 +131,26 @@ test("overrides merge, reset, and end when the doc changes", async () => {
   expect(d.overrides(a)).toBeUndefined();
 });
 
+test("each session has its own props, apart from the viewer's", async () => {
+  const { root, d } = await docs({ "A.doc.tsx": `${head}export default doc(() => null)` });
+  const a = { id: "A" };
+  d.set(a, { x: 1 });
+  d.set(a, { x: 2 }, "one");
+  d.set(a, { y: 3 }, "two");
+  expect([d.overrides(a), d.overrides(a, "one"), d.overrides(a, "two")]).toEqual([
+    { x: 1 },
+    { x: 2 },
+    { y: 3 },
+  ]);
+  expect(d.allOverrides()).toEqual({ "A:default": { x: 1 } });
+  d.reset(a, "one");
+  expect([d.overrides(a), d.overrides(a, "one")]).toEqual([{ x: 1 }, undefined]);
+  expect(() => d.set(a, { x: 1 }, "no/slash")).toThrow('session "no/slash"');
+  put(root, "A.doc.tsx", `${head}export default doc(null, { props: { changed: true } });`);
+  await d.refresh(`${root}/A.doc.tsx`);
+  expect(d.overrides(a, "two")).toBeUndefined();
+});
+
 test("a package.json caught mid-edit doesn't break the scan", async () => {
   const { root, d } = await docs({ "A.doc.tsx": `${head}export default doc(() => null)` });
   put(root, "package.json", "{");

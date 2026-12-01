@@ -76,6 +76,15 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
   expect((await casekit("accept")).out).toStartWith("accept web Button .case/baseline/");
   expect((await casekit("accept")).out).toBe("accept nothing changed\n");
 
+  // A session's props reach only its shots, which have their own files and leave the baseline be.
+  expect((await casekit("set Button title=Other --session a")).code).toBe(0);
+  const mine = await casekit("shot Button --session a");
+  expect(mine.out).toMatch(
+    /^shot web Button \.case\/compare\/Button\/web@a\/default\.png .*\ndiff web Button /,
+  );
+  expect((await casekit("shot Button")).out).toStartWith("cached web Button ");
+  expect((await casekit("accept")).out).toBe("accept nothing changed\n");
+
   const all = await casekit("shot --all");
   expect(all.code).toBe(0);
   expect(all.out).toMatch(/^shot web Button:big .*\nsummary 1 shot 1 cached \d+ms r\d+\n$/);

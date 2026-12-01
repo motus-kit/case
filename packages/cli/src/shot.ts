@@ -35,6 +35,7 @@ export async function shot(a: Args, io: Io): Promise<number> {
       ...(a["max-edge"] ? { maxEdge: Number(a["max-edge"]) } : {}),
       ...(a.fresh === false ? { fresh: false } : {}),
       ...(a.capture ? { capture: side(String(a.capture)) } : {}),
+      ...(a.session ? { session: String(a.session) } : {}),
     },
     text
       ? (p) => {

@@ -97,10 +97,11 @@ eg: casekit read Button`,
   ],
   show: ["<id>[:variant]\nshow a doc in the open viewer", 1, docs("show")],
   set: [
-    `<id>[:variant] key=value… | --reset [--dry-run]
+    `<id>[:variant] key=value… | --reset [--dry-run] [--session name]
 try props; they last until --reset
-  --reset  undo every set value
-  --dry-run  check the props and print what they would be; set nothing
+  --reset         undo every set value
+  --dry-run       check the props and print what they would be; set nothing
+  --session name  props for this session alone; the viewer and other sessions keep theirs
 eg: casekit set Button title="Delete all" disabled=true`,
     99,
     docs("set"),
@@ -115,6 +116,7 @@ screenshots, held against .case/baseline
   --max-edge n             scale down past this many pixels
   --capture device|client  who draws the shot
   --no-fresh               don't wait for the latest edit
+  --session name           shoot with that session's props, into its own files
   --verbose                print unchanged shots too
   --fields path,size       print only these fields
 eg: casekit shot Button:disabled --fields path`,

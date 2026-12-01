@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { project } from "../../../scripts/tmp";
 import { readPng } from "./compare";
 import { writePng } from "./image";
-import { Shots } from "./shots";
+import { folder, Shots } from "./shots";
 
 /** A flat picture, one pixel in `odd` painted black. */
 const picture = (odd = -1) => {
@@ -74,6 +74,30 @@ test("the first shot is the baseline, a changed one gets a diff until it is acce
     "k",
   );
   expect(cached.diff?.ratio).toBe(1 / 200);
+  shots.flush();
+});
+
+test("a session's shot has its own file, is held against the baseline, and is never accepted", () => {
+  const root = project();
+  const shots = new Shots(root, `${root}/.case`);
+  const take = (data: Uint8Array, session?: string) => {
+    const s = { target: "web" as const, ...(session ? { session } : {}) };
+    const file = shots.file(folder(s), "A");
+    const shot = { ref: "A", ...s, status: "shot" as const, path: relative(root, file) };
+    return shots.save(shot, "k", { file, data });
+  };
+  // No baseline yet: a session doesn't make one.
+  expect(take(picture(3), "x").baseline).toBeUndefined();
+  expect(existsSync(join(root, ".case/baseline/A/web/default.png"))).toBe(false);
+  take(picture());
+  const s = take(picture(7), "x");
+  expect([s.path, s.baseline]).toEqual([
+    ".case/compare/A/web@x/default.png",
+    ".case/baseline/A/web/default.png",
+  ]);
+  expect(s.diff?.ratio).toBe(1 / 200);
+  expect(shots.accept([])).toEqual([]);
+  expect(readFileSync(join(root, ".case/baseline/A/web/default.png"))).toEqual(Buffer.from(picture()));
   shots.flush();
 });
 

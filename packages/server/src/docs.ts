@@ -29,6 +29,8 @@ export class Docs {
   /** What each doc was read from. */
   #read = new Map<string, string>();
   #overrides = new Map<string, Record<string, Props>>();
+  /** What each session set, kept from the viewer's and from each other. */
+  #sessions = new Map<string, Map<string, Record<string, Props>>>();
   #remote: ReturnType<typeof remoteOf> | null = null;
 
   constructor(private readonly config: Config) {
@@ -59,7 +61,8 @@ export class Docs {
     const old = this.entries.get(file);
     this.entries.set(file, entry);
     // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
-    if (JSON.stringify(old?.data) !== JSON.stringify(r.data)) this.#overrides.delete(id);
+    if (JSON.stringify(old?.data) !== JSON.stringify(r.data))
+      for (const m of [this.#overrides, ...this.#sessions.values()]) m.delete(id);
     return entry;
   }
 
@@ -174,8 +177,17 @@ export class Docs {
     return ["default", ...new Set(names)];
   }
 
-  overrides(ref: Ref): Props | undefined {
-    return this.#overrides.get(ref.id)?.[variantOf(ref)];
+  #of(session = ""): Map<string, Record<string, Props>> {
+    if (!session) return this.#overrides;
+    if (!/^[\w-]{1,32}$/.test(session))
+      throw new RpcError(Code.invalidParams, `session "${session}": letters, digits, - and _, at most 32`);
+    const m = this.#sessions.get(session) ?? new Map<string, Record<string, Props>>();
+    this.#sessions.set(session, m);
+    return m;
+  }
+
+  overrides(ref: Ref, session?: string): Props | undefined {
+    return this.#of(session).get(ref.id)?.[variantOf(ref)];
   }
 
   allOverrides(): Record<string, Props> {
@@ -185,18 +197,20 @@ export class Docs {
     return out;
   }
 
-  set(ref: Ref, props: Props): Props {
-    const byVariant = this.#overrides.get(ref.id) ?? {};
+  set(ref: Ref, props: Props, session?: string): Props {
+    const store = this.#of(session);
+    const byVariant = store.get(ref.id) ?? {};
     const merged = { ...byVariant[variantOf(ref)], ...props };
-    this.#overrides.set(ref.id, { ...byVariant, [variantOf(ref)]: merged });
+    store.set(ref.id, { ...byVariant, [variantOf(ref)]: merged });
     return merged;
   }
 
-  reset(ref: Ref): void {
-    const byVariant = { ...this.#overrides.get(ref.id) };
+  reset(ref: Ref, session?: string): void {
+    const store = this.#of(session);
+    const byVariant = { ...store.get(ref.id) };
     delete byVariant[variantOf(ref)];
-    if (Object.keys(byVariant).length) this.#overrides.set(ref.id, byVariant);
-    else this.#overrides.delete(ref.id);
+    if (Object.keys(byVariant).length) store.set(ref.id, byVariant);
+    else store.delete(ref.id);
   }
 
   close(): void {
