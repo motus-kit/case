@@ -62,6 +62,10 @@ internal class Stage(val view: FrameLayout) {
       run.settle()
     }
 
+  /** What the doc shows, as text; null when it can't say. */
+  suspend fun tree(at: Placed): String? =
+    withContext(AndroidUiDispatcher.Main) { runCatching { semanticsTree(view, at, density) }.getOrNull() }
+
   /** Older ones can't say when a frame is on the screen. */
   val snapshots: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
