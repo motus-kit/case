@@ -24,7 +24,7 @@ const Picture = ({ shot, path }: { shot: ShotData; path: string }) => (
 );
 
 const VIEWS = { Now: "path", Was: "baseline", Diff: "diff" } as const;
-const percent = (r: number) => `${(r * 100).toFixed(r < 0.01 ? 2 : 1)}%`;
+const percent = (r: number) => `${(r * 100).toFixed(r < 0.01 ? 2 : r < 0.1 ? 1 : 0)}%`;
 
 /** A shot. One that differs from its baseline shows by how much, and can show either, or where. */
 export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
@@ -126,17 +126,25 @@ function span(was: Span | undefined, width: number, frame: number, fills: boolea
   return was.n === 2 && frame > was.frame + 40 ? { n: 1, frame } : was;
 }
 
-export function Index({ query }: { query: string }) {
+export function Index({ query, clear }: { query: string; clear(): void }) {
   const { docs = [] } = useStore();
   const [spans, setSpans] = useState<Record<string, Span>>({});
-  const list = docs.filter((d) => `${d.id} ${d.path}`.toLowerCase().includes(query.toLowerCase()));
+  const list = docs.filter((d) => d.id.toLowerCase().includes(query.toLowerCase()));
   if (!docs.length)
     return (
       <p className="pad">
         No docs yet. Add <code>Button.doc.tsx</code> next to a component.
       </p>
     );
-  if (!list.length) return <p className="pad">Nothing matches “{query}”.</p>;
+  if (!list.length)
+    return (
+      <p className="pad">
+        No component matches “{query}”.{" "}
+        <button type="button" className="link" onClick={clear}>
+          Clear filter
+        </button>
+      </p>
+    );
   return (
     <div className="grid tiles">
       {list.map((d) => (
@@ -147,7 +155,8 @@ export function Index({ query }: { query: string }) {
               <a href={docHref(d.id)}>{d.id}</a>
             </h3>
           </header>
-          <div className="stage">
+          {/* A look, not a control: Tab goes tile to tile. */}
+          <div className="stage" inert>
             {d.error ? (
               <p className="failed">{d.error.split("\n")[0]}</p>
             ) : d.platforms.includes("web") ? (
