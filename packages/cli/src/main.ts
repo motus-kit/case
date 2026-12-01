@@ -23,6 +23,7 @@ const server = (k: Exclude<keyof typeof import("./server"), "default">) => async
 const start: Spec = {
   detach: "bool",
   quiet: "bool",
+  open: "bool",
   port: "string",
   config: "string",
   out: "string",

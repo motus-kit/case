@@ -208,6 +208,7 @@ This adds or updates `skills/case/SKILL.md` in each tool's folder.
 | `casekit inspect <id>`             | Props, types, defaults, variants, files        |
 | `casekit read [<id>]`              | The docs as Markdown, for an agent to browse   |
 | `casekit open [<id>]`              | The viewer, in your browser                    |
+| `casekit start`                    | The server in this terminal, and the viewer    |
 | `casekit show <id>` / `set <id> …` | Drive an open viewer: pick a doc, change props |
 | `casekit build`                    | A static copy of the viewer                    |
 | `casekit status` / `logs` / `stop` | The server                                     |

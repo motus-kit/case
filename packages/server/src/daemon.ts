@@ -23,6 +23,8 @@ export type StartOptions = {
   json?: boolean;
   /** Print the log. Off when detached. */
   print?: (line: string) => void;
+  /** Called once the server listens, with its URL. */
+  ready?: (url: string) => void;
 };
 
 /** Long enough for any server to start listening. */
@@ -90,6 +92,7 @@ export async function start(o: StartOptions): Promise<boolean> {
     app.onStop = stopped;
     for (const s of ["SIGINT", "SIGTERM"] as const) process.on(s, stopped);
     app.start().catch((e: Error) => log.error("error", e.message));
+    o.ready?.(app.url);
     await done;
     await stop();
   } finally {
