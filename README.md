@@ -17,6 +17,7 @@
 ## What it does
 
 - **Shoot**: `casekit shot Button:danger` renders a component in a real browser and writes a PNG. A shot that hasn't changed isn't taken again.
+- **Compare**: the first shot of each variant becomes its baseline in `.case/baseline/`, committed with your code. A later shot that differs gets a diff image, and Accept in the viewer takes it as the new baseline.
 - **Inspect**: `casekit inspect Button` prints props, types, defaults, variants and files, read from your TypeScript.
 - **View**: `casekit open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
 - **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
@@ -48,7 +49,7 @@ macOS and Linux (glibc), arm64 and x64. The server starts when a command needs i
 
 ### From this repo
 
-To build it you need [Bun](https://bun.sh) (the version in `.bun-version`) and pnpm.
+[SETUP.md](SETUP.md) walks through it step by step, with what to check when something fails. To build it you need [Bun](https://bun.sh) (the version in `.bun-version`) and pnpm.
 
 ```sh
 pnpm install
@@ -80,6 +81,34 @@ casekit open               # the viewer
    ```
 
 4. Run `casekit shot Button:disabled`.
+
+### What a page says
+
+The viewer's API table comes from the component's types and doc comments: name, type, default, description, deprecated. The rest a doc adds:
+
+```tsx
+export default doc(Button, {
+  description: "Starts an action on this page. **Markdown**.",
+  status: "beta", // stable, beta, experimental, deprecated, or your own
+  accessibility: "A real `<button>`: focus, Enter and Space.",
+  links: { Figma: "https://figma.com/…" },
+  meta: { Owner: "Design system" },
+  // props, variants…
+});
+```
+
+Or a `Button.doc.md` beside any doc, `.tsx`, `.swift` or `.kt`: the same fields as front matter, and Markdown under it shown as the Guide. Keys it doesn't know show as meta. A Source link to GitHub or GitLab is added from the git remote.
+
+```
+---
+status: stable
+links:
+  Figma: https://figma.com/…
+owner: Design system
+---
+
+Use a button for an action on this page; a link to go somewhere else.
+```
 
 ## React Native
 
@@ -172,15 +201,19 @@ This adds or updates `skills/case/SKILL.md` in each tool's folder.
 
 | Command                            | What it does                                   |
 | ---------------------------------- | ---------------------------------------------- |
+| `casekit init`                     | Write `case.config.tsx`                        |
+| `casekit skill`                    | Teach your agent case                          |
 | `casekit ls`                       | List docs and variants                         |
 | `casekit shot <id>[:variant]`      | Screenshot one, several, or `--all`            |
 | `casekit inspect <id>`             | Props, types, defaults, variants, files        |
+| `casekit read [<id>]`              | The docs as Markdown, for an agent to browse   |
 | `casekit open [<id>]`              | The viewer, in your browser                    |
 | `casekit show <id>` / `set <id> …` | Drive an open viewer: pick a doc, change props |
 | `casekit build`                    | A static copy of the viewer                    |
 | `casekit status` / `logs` / `stop` | The server                                     |
+| `casekit doctor [--install]`       | What's missing; `--install` gets the browser   |
 
-`casekit help <command>` lists flags.
+`casekit help <command>` lists flags. Every command takes `--json`. Exit codes: 0 ok, 1 internal, 2 usage, 3 no client, 4 render error, 5 not fresh.
 
 ## Performance
 
@@ -211,7 +244,7 @@ The loop that matters is change a prop, see it.
 | Cut a shot from a whole iPhone screen       | 31 ms          |
 | Memory, idle / after 100 shots              | 141 / 410 MB   |
 
-Most of a command's time is Bun starting the CLI (about 14 ms). Idle memory is mostly Bun's bundler. On Linux CI memory after the bench is 259 MB.
+Most of a command's time is Bun starting the CLI (about 14 ms). Idle memory is mostly Bun's bundler. On Linux CI memory after the bench is 270-340 MB.
 
 **Web**
 
@@ -251,18 +284,24 @@ pnpm bench:native      # React Native, iOS, Android, no device needed
 
 ## Repo
 
-| Path              | What it is                                                                        |
-| ----------------- | --------------------------------------------------------------------------------- |
-| `packages/core`   | The doc API and the protocol, published later as `@motus-kit/case`                |
-| `packages/server` | Finds docs, builds them, drives the browser, caches shots                         |
-| `packages/cli`    | The `casekit` command and the agent skill                                         |
-| `clients/web`     | What renders a component, and the viewer                                          |
-| `examples`        | Projects using case, all built and shot by the tests ([more](examples/README.md)) |
-| `docs`            | [Plan](docs/plan.md), [progress](docs/progress.md), [benchmarks](docs/bench.md)   |
+| Path                   | What it is                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `packages/core`        | The doc API and the protocol, published later as `@motus-kit/case`                |
+| `packages/server`      | Finds docs, builds them, drives the browser, caches shots                         |
+| `packages/cli`         | The `casekit` command and the agent skill                                         |
+| `packages/gen`         | Writes the Swift and Kotlin RPC types from the protocol (`pnpm gen`)              |
+| `clients/web`          | What renders a component, and the viewer                                          |
+| `clients/react-native` | `CaseHost` and the Metro plugin for React Native                                  |
+| `clients/swift`        | The `CaseKit` Swift package and `CasePlugin` (`Package.swift` at the root)        |
+| `clients/kotlin`       | `case-android` and `case-ksp` for Compose                                         |
+| `examples`             | Projects using case, all built and shot by the tests ([more](examples/README.md)) |
+| `docs`                 | [Plan](docs/plan.md), [progress](docs/progress.md), [benchmarks](docs/bench.md)   |
 
 Why it exists: [VISION.md](VISION.md).
 
 ## Work on case
+
+Setup and first runs: [SETUP.md](SETUP.md).
 
 ```sh
 pnpm check         # lint, types and tests; prints failures only

@@ -10,34 +10,42 @@ exit 0
 
 $ casekit inspect Card
 Card  web
-  src/Card.tsx:4   src/Card.doc.tsx
+  src/Card.tsx:13   src/Card.doc.tsx
   title: string      = "Invite team"
-  body: string       = "Two seats left on this plan."
-  footer?: ReactNode slot
+  body: string       = "Two seats left on this plan."  A sentence or two. Longer text wraps.
+  footer?: ReactNode slot                              Buttons along the bottom, the main one last.
   variants: long { body: "Anyone you invite can see every project in this workspace. Anyone you invite c… }
 exit 0
 
 $ casekit inspect Field
 Field  web
-  src/Field.tsx:3   src/Field.doc.tsx
-  label: string        = "Work email"
+  src/Field.tsx:14   src/Field.doc.tsx
+  label: string        = "Work email"       What to enter, in a few words.
   value?: string
-  placeholder?: string = "you@company.com"
-  error?: string
-  variants: error { value: "you@", error: "Enter a full address." }
+  placeholder?: string = "you@company.com"  An example of the answer, not the label again.
+  hint?: string                             Help that stays under the input. Hidden while there's an error.
+  error?: string                            What's wrong, said as how to fix it.
+  disabled?: boolean
+  variants: error { value: "you@", error: "Enter a full address." } · hint { hint: "We send the invoice here." } · disabled { value: "ada@company.com", disabled: true }
 exit 0
 
 $ casekit inspect Dialog
 Dialog  web
-  src/Dialog.tsx:4   src/Dialog.doc.tsx
-  title: string = "Discard draft?"
-  body?: string = "You will lose what you wrote."
+  src/Dialog.tsx:15   src/Dialog.doc.tsx
+  title: string       = "Discard draft?"                 The question, ending in "?" when it asks one.
+  body?: string       = "You will lose what you wrote."  What happens next, in a sentence.
+  actions?: ReactNode slot                               Buttons, the main one last. One "Discard" button when left out.
+  variants: no body {  }
 exit 0
 
 $ casekit inspect Tabs
 Tabs  web
-  src/Tabs.tsx:3   src/Tabs.doc.tsx
-  items: string[] = ["Overview","Activity","Settings"]
+  src/Tabs.tsx:14   src/Tabs.doc.tsx
+  items: string[]                  = ["Overview","Activity","Settings"]  Tab names, short and in the order people use them.
+  active?: string                                                        The tab open at first. The first one when left out.
+  counts?: Record<string, number>  = {}                                  A count beside a tab, by its name: unread items, open issues.
+  onChange?: (tab: string) => void action
+  variants: second { active: "Activity" } · counts { counts: {"Activity":3,"Settings":12} }
 exit 0
 
 $ casekit inspect Button --json
@@ -123,12 +131,13 @@ error -32002 no ios doc for Button
 exit 2
 
 $ casekit ls --props
-Avatar web variants default large
-  src: string   = "/face.svg"
-  size?: number = 48
-Badge web variants default good
-  children: string        = "Draft"
-  tone?: "good" | "plain" = "plain"
+Avatar web variants default large initials small
+  name: string  = "Ada Lovelace"  The person's name: read aloud, and the initials when there's no picture.
+  src?: string  = "/face.svg"     A square picture. Without one, the initials show.
+  size?: number = 48              Width and height, in pixels.
+Badge web variants default good warn bad
+  children: string                         = "Draft"  One or two words.
+  tone?: "bad" | "good" | "plain" | "warn" = "plain"  `good` when done, `warn` when it needs a look soon, `bad` when it failed.
 Button web variants default disabled quiet danger
   title: string                        = "Save"    What pressing it does, as a verb: "Save", not "OK".
   disabled?: boolean                   = false     Shown but not pressable, while the action can't run.
@@ -136,33 +145,46 @@ Button web variants default disabled quiet danger
   onPress?: () => void                 action
 Card web variants default long slots footer
   title: string      = "Invite team"
-  body: string       = "Two seats left on this plan."
-  footer?: ReactNode slot
-Counter web variants default high
+  body: string       = "Two seats left on this plan."  A sentence or two. Longer text wraps.
+  footer?: ReactNode slot                              Buttons along the bottom, the main one last.
+Counter web variants default high full
   start?: number                 = 0
+  max?: number                   = Number.POSITIVE_INFINITY  Add stops here.
   onChange?: (n: number) => void action
-Dialog web variants default
-  title: string = "Discard draft?"
-  body?: string = "You will lose what you wrote."
-Field web variants default error
-  label: string        = "Work email"
+Dialog web variants default no body slots actions
+  title: string       = "Discard draft?"                 The question, ending in "?" when it asks one.
+  body?: string       = "You will lose what you wrote."  What happens next, in a sentence.
+  actions?: ReactNode slot                               Buttons, the main one last. One "Discard" button when left out.
+Field web variants default error hint disabled
+  label: string        = "Work email"       What to enter, in a few words.
   value?: string
-  placeholder?: string = "you@company.com"
-  error?: string
+  placeholder?: string = "you@company.com"  An example of the answer, not the label again.
+  hint?: string                             Help that stays under the input. Hidden while there's an error.
+  error?: string                            What's wrong, said as how to fix it.
+  disabled?: boolean
+ListItem web variants default one line slots leading trailing
+  title: string        = "Ada Lovelace"
+  detail?: string      = "ada@company.com"  A second line, quieter.
+  leading?: ReactNode  slot                 Before the text: an avatar or an icon.
+  trailing?: ReactNode slot                 After the text: a badge, a switch or a button.
 Price web variants default broken
   amount: number   = 12.5
-  currency: string = "EUR"
-Progress web variants default done
-  label: string   = "Uploading photos"
-  percent: number = 64
+  currency: string = "EUR"  An ISO 4217 code, like `EUR`.
+Progress web variants default start done
+  label: string   = "Uploading photos"  What is happening, as it happens: "Uploading photos".
+  percent: number = 64                  From 0 to 100.
 Spinner web variants default large slow
   label: string  = "Loading"
   size?: number  = 24
   speed?: number = 0.8
-Switch web variants default off
-  label: string                    = "Email me"
+Switch web variants default off disabled
+  label: string                    = "Email me"  What turns on, read by screen readers and shown beside the switch.
   on?: boolean                     = false
+  disabled?: boolean                             Shown but can't change, with the reason somewhere near.
   onChange?: (on: boolean) => void action
-Tabs web variants default
-  items: string[] = ["Overview","Activity","Settings"]
+Tabs web variants default second counts
+  items: string[]                  = ["Overview","Activity","Settings"]  Tab names, short and in the order people use them.
+  active?: string                                                        The tab open at first. The first one when left out.
+  counts?: Record<string, number>  = {}                                  A count beside a tab, by its name: unread items, open issues.
+  onChange?: (tab: string) => void action
 exit 0

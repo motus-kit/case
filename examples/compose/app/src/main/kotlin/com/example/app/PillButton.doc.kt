@@ -7,8 +7,11 @@ import com.motuskit.casekit.caseAction
 @CaseDoc
 object PillButtonDoc {
   data class Props(
+    /** What tapping does, as a verb. */
     val title: String = "Save",
+    /** Off while the action can't run. */
     val enabled: Boolean = true,
+    /** `secondary` beside a main button, `danger` for what can't be undone. */
     val style: PillButtonStyle = PillButtonStyle.Primary,
   )
 

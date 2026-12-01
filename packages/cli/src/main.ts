@@ -62,6 +62,7 @@ const COMMANDS: Record<string, Command> = {
   config: { flags: {}, args: 0, load: server("config") },
   ls: { flags: { props: "bool", target: "string", grep: "string" }, args: 0, load: docs("ls") },
   inspect: { flags: { platform: "string" }, args: 1, load: async () => (await import("./inspect")).inspect },
+  read: { flags: {}, args: 1, load: async () => (await import("./read")).read },
   show: { flags: {}, args: 1, load: docs("show") },
   set: { flags: { reset: "bool" }, args: 99, load: docs("set") },
   shot: { flags: shot, args: 1e6, load: async () => (await import("./shot")).shot },

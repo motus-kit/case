@@ -14,7 +14,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 
 ## Loop
 
-1. `casekit ls --grep Button` finds the doc, `casekit inspect Button` says what it takes. No doc: write one next to the component (below).
+1. `casekit ls --grep Button` finds the doc, `casekit read Button` says what it is for and what it takes. No doc: write one next to the component (below).
 2. Edit the component.
 3. `casekit shot Button` renders your latest edit. The line ends with the PNG path: open it and look.
 4. On `error`, fix what the message and `at file:line` say, then shoot again.
@@ -25,9 +25,12 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | Command                                                                   | Use                                                        |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `casekit ls [--props] [--grep text]`                                      | docs, variants, slots, props; grep reads prop names        |
+| `casekit read`, `casekit read Button`                                      | the docs as Markdown: status, guide, accessibility, API    |
 | `casekit inspect Button`                                                  | props, types, defaults, variants, files, last shots        |
 | `casekit shot Button`, `casekit shot Button:danger`, `casekit shot --all` | screenshots                                                |
 | `casekit shot Button --width 390`                                         | at a narrow width                                          |
+| `casekit shot 'Form*'`, `casekit shot -`                                 | a glob, or ids one per line on stdin                       |
+| `casekit shot --all --target web,ios`                                     | only those targets                                         |
 | `casekit shot Button --fields path`                                       | only the PNG path                                          |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button --no-launch`                                         | print the viewer URL for a person                          |
@@ -40,8 +43,8 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels gets `diff: {ratio, path}` and a red-marked `<variant>.diff.png`; `shots.accept` (or Accept in the viewer) makes it the new baseline.
-Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client, 4 render error, 5 not fresh (shoot again).
+PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels gets `diff: {ratio, path}` and a red-marked `<variant>.diff.png`; Accept in the viewer (`casekit open`) makes it the new baseline. If the change is meant, say so, or copy the PNG over `.case/baseline/<id>/<target>/<variant>.png`.
+Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
 
 React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
 
@@ -69,7 +72,8 @@ export default doc(Button, {
 - Each variant overrides `props`. Cover the states that look different.
 - `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them to start from; the first is the default. The viewer shows a node prop as the JSX the doc writes (an arrow's body; a block body shows as `…`) and edits it in a code editor. On web, typed JSX renders with what the doc imports, so import what the JSX may use. React Native can pick a fill but not run typed JSX.
 - `canvas: { width: 420 }` sets the width of the render.
-- The viewer's API table and description come from doc comments on the component and its props. `description: "…"` in the doc overrides the component's.
+- The viewer's API table and description come from doc comments on the component and its props. `description: "…"` (Markdown) in the doc overrides the component's. `status`, `accessibility` (Markdown), `links` and `meta` (label to text) add to the page; a Source link to GitHub or GitLab comes from the git remote.
+- `Button.doc.md` beside any doc (`.tsx`, `.swift`, `.kt`) holds the same fields as front matter (`status: beta`, `links:` and `meta:` with indented `label: value` lines; other keys show as meta) and a Markdown guide below it.
 - Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).
 - Use fixed data: no clocks, random values or network.
 <!-- case:end -->
