@@ -5,12 +5,14 @@ import { VERSION } from "@motus-kit/case";
 import type { Answer, Ask, Found } from "./schema.worker";
 import { stamp, workerPath } from "./util";
 
+/** Bumped when what the worker reads changes, so an older cache is read again. */
+const SHAPE = `${VERSION}+2`;
 type Cache = { version: string; inputs: Record<string, string>; docs: Record<string, Found> };
 
 export class Schema {
   #worker: Worker | undefined;
   #tail: Promise<unknown> = Promise.resolve();
-  #cache: Cache = { version: VERSION, inputs: {}, docs: {} };
+  #cache: Cache = { version: SHAPE, inputs: {}, docs: {} };
   #loaded = false;
   #file: string;
 
@@ -61,7 +63,7 @@ export class Schema {
     this.#loaded = true;
     try {
       const c = JSON.parse(readFileSync(this.#file, "utf8")) as Cache;
-      if (c.version === VERSION && c.inputs && c.docs) this.#cache = c;
+      if (c.version === SHAPE && c.inputs && c.docs) this.#cache = c;
     } catch {
       // None yet.
     }

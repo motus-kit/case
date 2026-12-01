@@ -6,7 +6,7 @@ import { Monitor, Moon, Sun } from "./icons";
 import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Index, Shots } from "./pages";
-import { docHref, startStore, useStore } from "./state";
+import { dismiss, docHref, startStore, useStore } from "./state";
 import "./viewer.css";
 import "./controls.css";
 
@@ -119,8 +119,11 @@ function App() {
       <Nav route={route} query={query} find={find} />
       <main>
         {error && (
-          <p className="failed" role="alert">
-            {error}
+          <p className="failed notice" role="alert">
+            <span>{error}</span>
+            <button type="button" className="text" onClick={dismiss}>
+              Dismiss
+            </button>
           </p>
         )}
         {manifest?.error && (

@@ -8,6 +8,7 @@ import { workerPath } from "./util";
 type DocData = {
   id?: string;
   platforms?: Platform[];
+  description?: string;
   width?: number;
   props: Record<string, Json>;
   variants: Record<string, Record<string, Json>>;

@@ -13,6 +13,8 @@ type PropsOf<C> = C extends (props: infer P, ...rest: never[]) => unknown
 type Slots<P> = { [K in keyof P]?: () => unknown };
 
 export type DocSpec<P> = {
+  /** What it is and when to use it. Unset, the component's own doc comment. */
+  description?: string;
   props?: Partial<P>;
   variants?: Record<string, Partial<P>>;
   slots?: Slots<P>;

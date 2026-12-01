@@ -47,6 +47,7 @@ export class Inspect {
       id,
       platforms: [...new Set(entries.flatMap((x) => x.platforms))],
       sources: [...at, ...entries.map((x) => displayPath(root, x.file))],
+      ...about(e.data?.description ?? ok?.description),
       props: propsOf(e, found),
       ...(ok?.inherited.length ? { inherited: ok.inherited } : {}),
       variants: e.data?.variants ?? {},
@@ -70,10 +71,12 @@ export class Inspect {
     const infos = new Map(this.docs.list(q).map((d) => [d.path, d]));
     return entries.flatMap((e) => {
       const info = infos.get(displayPath(this.config.root, e.file));
-      const types = propsOf(e, known(e) ?? found[e.file] ?? {});
+      const got = known(e) ?? found[e.file] ?? {};
+      const types = propsOf(e, got);
       const text = [e.id, ...types.flatMap((p) => [p.name, p.description ?? ""]), ...(e.data?.slots ?? [])];
       if (!info || !text.join("\n").toLowerCase().includes(grep)) return [];
-      return [{ ...info, ...(q.types ? { types } : {}) }];
+      const typed = q.types ? { types, ...about(info.description ?? got.ok?.description) } : {};
+      return [{ ...info, ...typed }];
     });
   }
 
@@ -127,6 +130,8 @@ export class Inspect {
     return this.schema.close();
   }
 }
+
+const about = (description?: string) => (description ? { description } : {});
 
 /** Native docs carry their types. */
 const known = (e: DocEntry): Found | undefined =>

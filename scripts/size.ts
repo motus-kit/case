@@ -10,8 +10,9 @@ export const BUDGETS: Record<string, number> = {
   "packages/server": 4350,
   "packages/cli": 900,
   "packages/gen": 500,
-  // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review.
-  "clients/web": 1340,
+  // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
+  // 360 for the API table, descriptions, code editing and busy states.
+  "clients/web": 1700,
   "clients/react-native": 400,
 };
 

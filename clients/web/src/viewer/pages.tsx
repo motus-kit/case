@@ -1,19 +1,68 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { Refresh } from "./icons";
+import { Check, Refresh } from "./icons";
 import { Preview } from "./preview";
-import { accept, docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
+import { accept, capturing, docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
 
-/** A button that is busy until its work is done. With an icon, the label is its name and the icon spins. */
-export function Wait({ label, run, icon }: { label: string; run(): Promise<void>; icon?: ReactNode }) {
-  const [busy, setBusy] = useState(false);
-  const go = () => {
-    setBusy(true);
-    void run().finally(() => setBusy(false));
+type Phase = "idle" | "busy" | "done" | "failed";
+
+/**
+ * A button that is busy until its work is done, then says how it went for a moment. With an icon,
+ * the label is its name and the icon spins. It keeps its width, so the row never shifts.
+ */
+export function Wait(p: {
+  label: string;
+  doing?: string;
+  did?: string;
+  run(): Promise<void>;
+  icon?: ReactNode;
+}) {
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [width, setWidth] = useState<number>();
+  const go = (e: { currentTarget: HTMLButtonElement }) => {
+    setWidth(e.currentTarget.offsetWidth);
+    setPhase("busy");
+    p.run().then(
+      () => setPhase("done"),
+      () => setPhase("failed"),
+    );
   };
-  const named = icon ? { "aria-label": label, title: label, "aria-busy": busy } : {};
+  useEffect(() => {
+    if (phase !== "done" && phase !== "failed") return;
+    const t = setTimeout(() => setPhase("idle"), phase === "done" ? 1400 : 2400);
+    return () => clearTimeout(t);
+  }, [phase]);
+  const busy = phase === "busy";
+  const text = { idle: p.label, busy: p.doing ?? `${p.label}…`, done: p.did ?? "Done", failed: "Failed" }[
+    phase
+  ];
+  if (p.icon)
+    return (
+      <button
+        type="button"
+        className="again"
+        data-phase={phase}
+        disabled={busy}
+        onClick={go}
+        aria-label={p.label}
+        title={phase === "idle" ? p.label : text}
+        aria-busy={busy}
+      >
+        {phase === "done" ? <Check /> : p.icon}
+      </button>
+    );
   return (
-    <button type="button" className={icon ? "again" : "button"} disabled={busy} onClick={go} {...named}>
-      {icon ?? (busy ? "Working…" : label)}
+    <button
+      type="button"
+      className="button"
+      data-phase={phase}
+      disabled={busy}
+      aria-busy={busy}
+      onClick={go}
+      style={phase === "idle" ? undefined : { minWidth: width }}
+    >
+      {busy && <span className="spinner" aria-hidden />}
+      {phase === "done" && <Check />}
+      <span aria-live="polite">{text}</span>
     </button>
   );
 }
@@ -23,7 +72,7 @@ const Picture = ({ shot, path }: { shot: ShotData; path: string }) => (
   <img srcSet={`${shotSrc(shot, path)} 2x`} alt={`${shot.target} ${shot.ref}`} loading="lazy" />
 );
 
-const VIEWS = { Now: "path", Was: "baseline", Diff: "diff" } as const;
+const VIEWS = { Now: "path", Was: "baseline", Split: "both", Diff: "diff" } as const;
 const percent = (r: number) => `${(r * 100).toFixed(r < 0.01 ? 2 : r < 0.1 ? 1 : 0)}%`;
 
 /** A shot. One that differs from its baseline shows by how much, and can show either, or where. */
@@ -31,7 +80,9 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
   const [id = "", variant] = shot.ref.split(":");
   const [view, setView] = useState<keyof typeof VIEWS>("Now");
   const { diff } = shot;
+  const busy = capturing(useStore().busy, shot);
   const path = !diff || view === "Now" ? shot.path : view === "Was" ? shot.baseline : diff.path;
+  const split = diff && view === "Split" && shot.baseline && shot.path;
   return (
     <figure>
       <figcaption>
@@ -40,6 +91,7 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
         {again && (
           <Wait
             label={`Recapture ${shot.ref}`}
+            did="Captured"
             run={() => shoot([shot.ref], [shot.target])}
             icon={<Refresh />}
           />
@@ -57,10 +109,31 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
                 </button>
               ))}
           </fieldset>
-          {again && <Wait label="Accept" run={() => accept([shot.ref], [shot.target])} />}
+          {again && (
+            <Wait
+              label="Accept"
+              doing="Accepting…"
+              did="Accepted"
+              run={() => accept([shot.ref], [shot.target])}
+            />
+          )}
         </div>
       )}
-      <div className="stage">{path && <Picture shot={shot} path={path} />}</div>
+      <div className="stage" aria-busy={busy}>
+        {split ? (
+          <div className="split">
+            {(["Was", "Now"] as const).map((v) => (
+              <div key={v}>
+                <Picture shot={shot} path={(v === "Was" ? shot.baseline : shot.path) ?? ""} />
+                <span className="muted">{v}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          path && <Picture shot={shot} path={path} />
+        )}
+        {busy && <span className="spinner" role="status" aria-label="Capturing" />}
+      </div>
       {shot.error && <p className="failed">{shot.error.message.split("\n")[0]}</p>}
     </figure>
   );
@@ -91,11 +164,18 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
         <h3>{g.label}</h3>
         <span className="muted">{g.shots.length}</span>
         {live && g.shots.some((s) => s.diff) && (
-          <Wait label="Accept all" run={() => accept(changed(g.shots), [g.target])} />
+          <Wait
+            label="Accept all"
+            doing="Accepting…"
+            did="Accepted"
+            run={() => accept(changed(g.shots), [g.target])}
+          />
         )}
         {live && (
           <Wait
             label="Recapture"
+            doing="Capturing…"
+            did="Captured"
             run={() =>
               shoot(
                 g.shots.map((s) => s.ref),
@@ -189,8 +269,10 @@ export function Shots() {
         <h1>Screenshots</h1>
         {!manifest?.static && (
           <span className="tools">
-            {shots.some((s) => s.diff) && <Wait label="Accept all" run={() => accept([])} />}
-            <Wait label="Shoot all" run={() => shoot([])} />
+            {shots.some((s) => s.diff) && (
+              <Wait label="Accept all" doing="Accepting…" did="Accepted" run={() => accept([])} />
+            )}
+            <Wait label="Capture all" doing="Capturing…" did="Captured" run={() => shoot([])} />
           </span>
         )}
       </header>
