@@ -1,5 +1,5 @@
 // Evaluates one bundled doc per message. Killed by the main thread when a doc hangs.
-import { action, doc } from "@motus-kit/case";
+import { action, doc, fillsOf } from "@motus-kit/case";
 import { run, stubModule } from "./bundle";
 import { toProps } from "./serialize";
 
@@ -12,15 +12,17 @@ self.onmessage = (e: MessageEvent<{ code: string }>) => {
     const d = mod.default as ReturnType<typeof doc> | undefined;
     if (!d || typeof d !== "object" || !("component" in d))
       throw new Error("no default export from doc(); write `export default doc(Component, {…})`");
-    const { id, platforms, canvas, props, variants, slots } = d;
+    const { id, platforms, description, canvas, props, variants, slots } = d;
     self.postMessage({
       ok: {
         id,
         platforms,
+        description: typeof description === "string" ? description : undefined,
         width: canvas?.width,
         props: toProps(props ?? {}),
         variants: toProps(variants ?? {}),
         slots: Object.keys(slots ?? {}),
+        fills: Object.fromEntries(Object.entries(slots ?? {}).map(([k, s]) => [k, Object.keys(fillsOf(s))])),
       },
     });
   } catch (err) {

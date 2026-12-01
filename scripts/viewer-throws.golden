@@ -18,10 +18,11 @@ section
   button Phone, 390 px
   button Tablet, 768 px
   button Desktop, 1024 px
-  button Screenshot
+  span Screenshot
   iframe [Throws default] 
   summary Error: no luck
   pre Error: no luck
   p This doc sets no props.
   code <Throws />
+  button Edit
   button Copy

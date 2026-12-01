@@ -10,9 +10,14 @@ type PropsOf<C> = C extends (props: infer P, ...rest: never[]) => unknown
       ) => unknown
     ? P
     : Record<string, unknown>;
-type Slots<P> = { [K in keyof P]?: () => unknown };
+/** Renders what goes in a node prop. */
+export type Fill = () => unknown;
+/** One fill, or several by name for the viewer to pick from; the first is used unless one is picked. */
+type Slots<P> = { [K in keyof P]?: Fill | Record<string, Fill> };
 
 export type DocSpec<P> = {
+  /** What it is and when to use it. Unset, the component's own doc comment. */
+  description?: string;
   props?: Partial<P>;
   variants?: Record<string, Partial<P>>;
   slots?: Slots<P>;
@@ -50,3 +55,38 @@ export type UserConfig = {
 };
 
 export const defineConfig = (config: UserConfig): UserConfig => config;
+
+/** A slot's fills by name. One bare fill is named "default". */
+export function fillsOf(slot: unknown): Record<string, Fill> {
+  if (typeof slot === "function") return { default: slot as Fill };
+  return slot && typeof slot === "object" ? (slot as Record<string, Fill>) : {};
+}
+
+/** What each slot shows before anything is picked: its first fill. */
+export function slotProps(slots: unknown): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries((slots ?? {}) as Record<string, unknown>).map(([k, s]) => [
+      k,
+      Object.values(fillsOf(s))[0]?.(),
+    ]),
+  );
+}
+
+/** Runs JSX the server compiled (`$js`, calling `h` and `F`) with the names a doc imports. */
+export type Run = (js: string) => unknown;
+
+/**
+ * An override as the component gets it: `{ $action }` a callback, `{ $slot }` one of the slot's fills,
+ * `{ $jsx }` JSX typed in the viewer, which only a host that can `run` it renders.
+ */
+export function revive(v: unknown, slot?: unknown, run?: Run): unknown {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+  const o = v as Record<string, unknown>;
+  if (typeof o.$action === "string") return action(o.$action);
+  if (typeof o.$slot === "string") return fillsOf(slot)[o.$slot]?.();
+  if (typeof o.$js === "string") {
+    if (!run) throw new Error("JSX typed in the viewer renders on web only; pick one of the doc's fills");
+    return run(o.$js);
+  }
+  return v;
+}

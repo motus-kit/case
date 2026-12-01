@@ -3,6 +3,8 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
+import { Inspect } from "./inspect";
+import { Shots } from "./shots";
 import { page, Web } from "./web";
 
 export async function staticBuild(cwd: string, out: string): Promise<{ docs: number; files: number }> {
@@ -12,7 +14,9 @@ export async function staticBuild(cwd: string, out: string): Promise<{ docs: num
   const web = new Web(config, true);
   await docs.scan();
   docs.close();
-  const list = docs.list({ target: "web", props: true });
+  // With types, so the page has its descriptions and API table.
+  const inspect = new Inspect(config, docs, new Shots(config.root, config.out));
+  const list = await inspect.list({ target: "web", props: true, types: true }).finally(() => inspect.close());
   const entries = docs.all().filter((e) => e.platforms.includes("web") && !e.error);
   await web.build(entries);
   if (web.manifest.error) throw new Error(web.manifest.error);

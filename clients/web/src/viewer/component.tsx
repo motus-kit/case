@@ -1,11 +1,12 @@
 // One component, as a design system page: playground, variants, screenshots, and a contents list.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { About, Api } from "./about";
 import { Code } from "./code";
 import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
-import { Figure, Wait } from "./pages";
+import { groupShots, ShotGroups, Wait } from "./pages";
 import { type Called, Preview } from "./preview";
-import { docHref, type Info, shoot, useStore } from "./state";
+import { docHref, type Info, shoot, trySetProps, useStore } from "./state";
 
 const WIDTHS = [
   { label: "Auto width", Icon: Fit },
@@ -64,10 +65,12 @@ function Playground({ doc, variant }: { doc: Info; variant: string }) {
         </>
       }
       tools={
-        <>
+        <div className="tools">
           <Widths width={width} set={setWidth} />
-          {!manifest?.static && <Wait label="Screenshot" run={() => shoot([ref])} />}
-        </>
+          {!manifest?.static && (
+            <Wait label="Screenshot" doing="Capturing…" did="Captured" run={() => shoot([ref])} />
+          )}
+        </div>
       }
     >
       <div className="play">
@@ -81,7 +84,13 @@ function Playground({ doc, variant }: { doc: Info; variant: string }) {
         </div>
         <Fields doc={doc} variant={variant} calls={calls} />
       </div>
-      <Code id={doc.id} props={propsOf(doc, variant)} slots={doc.slots} steady />
+      <Code
+        id={doc.id}
+        props={propsOf(doc, variant)}
+        fills={doc.fills}
+        steady
+        edit={(props) => trySetProps({ id: doc.id, variant }, props)}
+      />
     </Section>
   );
 }
@@ -104,34 +113,45 @@ function Variant({ doc, variant }: { doc: Info; variant: string }) {
       <div className="card stage">
         <Preview id={doc.id} variant={variant} />
       </div>
-      {code && <Code id={doc.id} props={propsOf(doc, variant)} slots={doc.slots} />}
+      {code && <Code id={doc.id} props={propsOf(doc, variant)} fills={doc.fills} />}
     </article>
   );
 }
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Entry = { id: string; label: string; deep?: boolean };
 
 /** The page's parts. Links would change the route, so these scroll instead. */
 function Contents({ entries }: { entries: Entry[] }) {
   const [on, setOn] = useState(entries[0]?.id);
+  const picked = useRef<string>(undefined);
   const ids = entries.map((x) => x.id).join(" ");
   useEffect(() => {
-    const seen = new Map<string, boolean>();
     const order = ids.split(" ");
-    // The part nearest the top of the window, under the bar, is the one being read.
-    const o = new IntersectionObserver(
-      (es) => {
-        for (const e of es) seen.set(e.target.id, e.isIntersecting);
-        const first = order.find((id) => seen.get(id));
-        if (first) setOn(first);
-      },
-      { rootMargin: "-60px 0px -55% 0px" },
-    );
-    for (const id of order) {
-      const el = document.getElementById(id);
-      if (el) o.observe(el);
-    }
-    return () => o.disconnect();
+    // The last part whose top has passed under the bar. At the bottom, parts too short to
+    // get there are read too, so the last one on screen wins.
+    const pick = () => {
+      if (picked.current) return setOn(picked.current);
+      const tops = order.map((id) => [id, document.getElementById(id)?.getBoundingClientRect().top] as const);
+      const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+      const line = end ? innerHeight - 40 : 80;
+      const passed = tops.filter(([, top]) => top !== undefined && top <= line);
+      setOn(passed.at(-1)?.[0] ?? order[0]);
+    };
+    // A click holds its part until the reader scrolls themselves.
+    const free = () => {
+      picked.current = undefined;
+    };
+    pick();
+    addEventListener("scroll", pick, { capture: true, passive: true });
+    addEventListener("resize", pick);
+    for (const e of ["wheel", "touchstart", "keydown"]) addEventListener(e, free, { passive: true });
+    return () => {
+      removeEventListener("scroll", pick, { capture: true });
+      removeEventListener("resize", pick);
+      for (const e of ["wheel", "touchstart", "keydown"]) removeEventListener(e, free);
+    };
   }, [ids]);
   return (
     <aside className="toc" aria-label="On this page">
@@ -142,9 +162,13 @@ function Contents({ entries }: { entries: Entry[] }) {
           type="button"
           className={x.deep ? "deep" : undefined}
           aria-current={x.id === on || undefined}
-          onClick={() =>
-            document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
+          onClick={() => {
+            picked.current = x.id;
+            setOn(x.id);
+            document
+              .getElementById(x.id)
+              ?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+          }}
         >
           {x.label}
         </button>
@@ -165,6 +189,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
     );
   const error = doc.error ?? manifest?.docs[id]?.error ?? manifest?.error;
   const others = doc.variants.filter((v) => v !== variant);
+  const types = doc.types ?? [];
   const mine = shots.filter((s) => s.ref.split(":")[0] === id);
   const entries: Entry[] = error
     ? []
@@ -172,8 +197,13 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
         { id: "playground", label: "Playground" },
         ...(others.length ? [{ id: "variants", label: "Variants" }] : []),
         ...others.map((v) => ({ id: `variant-${v}`, label: v, deep: true })),
+        ...(types.length ? [{ id: "api", label: "API" }] : []),
       ];
-  if (mine.length) entries.push({ id: "screenshots", label: "Screenshots" });
+  if (mine.length)
+    entries.push(
+      { id: "screenshots", label: "Screenshots" },
+      ...groupShots(mine).map((g) => ({ id: `shots-${g.key}`, label: g.label, deep: true })),
+    );
   return (
     <div className="doc">
       <div className="doc-body">
@@ -183,6 +213,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
             {doc.path} · {doc.platforms.join(", ")}
           </p>
         </header>
+        {doc.description && <About text={doc.description} />}
         {error ? (
           <pre className="failed" role="alert">
             {error}
@@ -199,15 +230,29 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
                 </div>
               </Section>
             )}
+            {types.length > 0 && (
+              <Section id="api" title="API">
+                <Api types={types} />
+              </Section>
+            )}
           </>
         )}
         {mine.length > 0 && (
-          <Section id="screenshots" title="Screenshots">
-            <div className="grid cards">
-              {mine.map((s) => (
-                <Figure key={s.target + s.ref} shot={s} />
-              ))}
-            </div>
+          <Section
+            id="screenshots"
+            title="Screenshots"
+            tools={
+              !manifest?.static && (
+                <Wait
+                  label="Recapture all"
+                  doing="Capturing…"
+                  did="Captured"
+                  run={() => shoot(doc.variants.map((v) => (v === "default" ? id : `${id}:${v}`)))}
+                />
+              )
+            }
+          >
+            <ShotGroups shots={mine} live={!manifest?.static} />
           </Section>
         )}
       </div>

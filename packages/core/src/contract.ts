@@ -40,6 +40,7 @@ export const DocInterface = t.object({
   id: t.string,
   platforms: t.array(Target),
   sources: t.array(t.string),
+  description: t.opt(t.string),
   props: t.array(PropInfo),
   inherited: t.opt(t.array(t.string)),
   variants: t.record(Props),
@@ -54,8 +55,11 @@ export const DocInfo = t.object({
   id: t.string,
   path: t.string,
   platforms: t.array(Target),
+  description: t.opt(t.string),
   variants: t.array(t.string),
   slots: t.opt(t.array(t.string)),
+  /** Each slot's fills in order, with the JSX they return where it could be read from the doc. */
+  fills: t.opt(t.record(t.array(t.object({ name: t.string, code: t.opt(t.string) })))),
   width: t.opt(t.number),
   props: t.opt(Props),
   types: t.opt(t.array(PropInfo)),
@@ -126,6 +130,10 @@ export const Shot = t.object({
   timing: t.opt(Timing),
   reason: t.opt(t.string),
   error: t.opt(ErrorInfo),
+  /** The committed picture this one is held against. */
+  baseline: t.opt(t.string),
+  /** Set when it differs from its baseline: the share of pixels, and a picture of where. */
+  diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string) })),
 });
 
 export const Batch = t.object({ req: t.string, ms: t.int, shots: t.array(Shot) });
@@ -192,6 +200,8 @@ export const contract = {
       Batch,
     ),
     "shots.list": fn({}, t.array(Shot)),
+    /** Makes captures the new baselines. No refs means every changed one. */
+    "shots.accept": fn({ refs: t.array(t.string), targets: t.opt(t.array(t.string)) }, t.array(Shot)),
     /** Bundle positions in a client's error, as source positions. */
     "error.explain": fn({ error: RenderError }, ErrorInfo),
     "logs.list": fn(

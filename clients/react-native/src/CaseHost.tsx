@@ -1,4 +1,14 @@
-import { action, Code, type Doc, type Infer, type Json, type RenderError, RpcError } from "@motus-kit/case";
+import {
+  action,
+  Code,
+  type Doc,
+  type Infer,
+  type Json,
+  type RenderError,
+  RpcError,
+  revive,
+  slotProps,
+} from "@motus-kit/case";
 import {
   Component,
   type ComponentRef,
@@ -41,18 +51,13 @@ class Boundary extends Component<{ onError(f: Failure): void; children?: ReactNo
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 
-const revive = (v: Json): unknown => {
-  const name = v && typeof v === "object" && !Array.isArray(v) ? v.$action : undefined;
-  return typeof name === "string" ? action(name) : v;
-};
-
 function propsOf(doc: Doc, variant?: string, overrides?: Props): Record<string, unknown> {
-  const slots = Object.entries((doc.slots ?? {}) as Record<string, () => unknown>);
+  const slots = (doc.slots ?? {}) as Record<string, unknown>;
   return {
     ...doc.props,
-    ...Object.fromEntries(slots.map(([k, f]) => [k, f()])),
+    ...slotProps(slots),
     ...(variant && variant !== "default" ? doc.variants?.[variant] : {}),
-    ...Object.fromEntries(Object.entries(overrides ?? {}).map(([k, v]) => [k, revive(v)])),
+    ...Object.fromEntries(Object.entries(overrides ?? {}).map(([k, v]) => [k, revive(v, slots[k])])),
   };
 }
 

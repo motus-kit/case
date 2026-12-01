@@ -95,7 +95,7 @@ test("shot, then cached, then same", async () => {
   const a = connect("rn-1", "D1", "v1");
   const [first] = await shoot();
   expect(first).toMatchObject({ status: "shot", size: [20, 10], client: "rn-1" });
-  expect(first?.path).toBe(".case/shots/react-native/Button/default.png");
+  expect(first?.path).toBe(".case/compare/Button/react-native/default.png");
   expect((await shoot())[0]?.status).toBe("cached");
   native.ran(a.client, { [join(root, "Lazy.tsx")]: sha("x") });
   expect((await shoot())[0]?.status).toBe("cached");
@@ -137,8 +137,8 @@ test("two devices shoot at once, into their own folders", async () => {
   connect("rn-2", "BBBBBBBB-2", "v1");
   const shots = await shoot();
   expect(shots.map((s) => s.path)).toEqual([
-    ".case/shots/react-native-AAAAAAAA/Button/default.png",
-    ".case/shots/react-native-BBBBBBBB/Button/default.png",
+    ".case/compare/Button/react-native-AAAAAAAA/default.png",
+    ".case/compare/Button/react-native-BBBBBBBB/default.png",
   ]);
   expect(shots.map((s) => s.device)).toEqual(["AAAAAAAA-1", "BBBBBBBB-2"]);
   expect(shots[0]?.sha).not.toBe(shots[1]?.sha);

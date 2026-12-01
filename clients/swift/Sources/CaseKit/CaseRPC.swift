@@ -127,6 +127,13 @@ enum CaseRPC {
     var timing: Timing?
     var reason: String?
     var error: ErrorInfo?
+    var baseline: String?
+    var diff: ShotDiff?
+  }
+
+  struct ShotDiff: Codable {
+    var ratio: Double
+    var path: String?
   }
 
   struct ShotDone: CaseNote {

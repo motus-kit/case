@@ -1,12 +1,18 @@
-// The last shot per target and ref, on disk: next to its doc, under __screenshots__.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Shots on disk. Every capture lands in .case/compare; the first of each becomes its baseline in
+// .case/baseline, which is committed. A later capture that differs gets a diff, until accepted.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
+import { diff, THRESHOLD } from "./compare";
 import { hash } from "./util";
 
 export type ShotData = Infer<typeof Shot>;
 type Entry = ShotData & { key: string };
 const list = contract.server["shots.list"].result;
+
+/** Keeps the baselines and this file, ignores the rest: profile, logs, socket, cache, compare. */
+const IGNORE =
+  "# Made by case. Baselines are committed, the rest is made again.\n/*\n!/.gitignore\n!/baseline/\n";
 
 /** Where a target's shots go. Two devices of one target must not share files. */
 export const folder = (s: { target: string; device?: string }): string =>
@@ -17,13 +23,15 @@ export class Shots {
   #file: string;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** `dirOf` finds the folder of a ref's doc, so its shots sit next to it. */
   constructor(
     private readonly root: string,
     private readonly out: string,
-    private readonly dirOf: (id: string, target: string) => string | undefined = () => undefined,
   ) {
-    this.#file = join(out, "shots/index.json");
+    this.#file = join(out, "cache/shots.json");
+    mkdirSync(out, { recursive: true });
+    const ignore = join(out, ".gitignore");
+    const had = existsSync(ignore) ? readFileSync(ignore, "utf8") : "# Made by case";
+    if (had !== IGNORE && had.startsWith("# Made by case")) writeFileSync(ignore, IGNORE);
     try {
       const data = JSON.parse(readFileSync(this.#file, "utf8")) as Entry[];
       for (const e of data) this.#entries.set(`${folder(e)} ${e.ref}`, e);
@@ -44,13 +52,11 @@ export class Shots {
     return list.check(shots, "") ? [] : shots;
   }
 
-  file(folder: string, ref: string, target = folder): string {
+  /** Where a capture goes: `.case/compare/<id>/<target>/<variant>.png`. */
+  file(folder: string, ref: string): string {
     const [id = "", variant = "default"] = ref.split(":");
     const safe = (s: string) => s.replace(/[^\w.-]+|^\.+/g, "_");
-    const near = this.dirOf(id, target);
-    const plain = near
-      ? join(near, "__screenshots__", safe(id), folder, safe(variant))
-      : join(this.out, "shots", folder, safe(id), safe(variant));
+    const plain = join(this.out, "compare", safe(id), folder, safe(variant));
     // "a b" and "a_b" make the same name, and macOS ignores case: the later one gets a suffix.
     const path = relative(this.root, `${plain}.png`).toLowerCase();
     const taken = [...this.#entries].some(
@@ -59,13 +65,64 @@ export class Shots {
     return taken ? `${plain}-${hash(ref).slice(0, 8)}.png` : `${plain}.png`;
   }
 
-  save(shot: ShotData, key: string, png?: { file: string; data: Uint8Array }): void {
+  /** Writes a new capture and holds it against its baseline. What it gives back says how they compare. */
+  save(shot: ShotData, key: string, png?: { file: string; data: Uint8Array }): ShotData {
+    let out: ShotData = shot;
     if (png) {
       mkdirSync(dirname(png.file), { recursive: true });
       writeFileSync(png.file, png.data);
+      out = this.#compare(shot, png);
+    } else if (shot.path && existsSync(join(this.root, shot.path))) {
+      // Unchanged, but its baseline may have moved: a pull, a checkout, an accept elsewhere.
+      const file = join(this.root, shot.path);
+      out = this.#compare(shot, { file, data: readFileSync(file) });
     }
-    this.#entries.set(`${folder(shot)} ${shot.ref}`, { ...shot, key });
+    this.#entries.set(`${folder(shot)} ${shot.ref}`, { ...out, key });
     this.#timer ??= setTimeout(() => this.flush(), 50);
+    return out;
+  }
+
+  /** Makes the captures the new baselines. No refs means every changed one. */
+  accept(refs: string[], targets?: string[]): ShotData[] {
+    const done: ShotData[] = [];
+    for (const [k, e] of this.#entries) {
+      const pick = refs.length ? refs.includes(e.ref) : Boolean(e.diff);
+      if (!pick || (targets && !targets.includes(e.target)) || !e.path || !e.baseline) continue;
+      const base = join(this.root, e.baseline);
+      mkdirSync(dirname(base), { recursive: true });
+      copyFileSync(join(this.root, e.path), base);
+      if (e.diff?.path) rmSync(join(this.root, e.diff.path), { force: true });
+      const { diff: _, ...rest } = e;
+      this.#entries.set(k, rest);
+      const { key: _k, ...shot } = rest;
+      done.push(shot);
+    }
+    this.#timer ??= setTimeout(() => this.flush(), 50);
+    return done;
+  }
+
+  #compare(shot: ShotData, png: { file: string; data: Uint8Array }): ShotData {
+    const compare = relative(join(this.out, "compare"), png.file);
+    const base = join(this.out, "baseline", compare);
+    const baseline = relative(this.root, base);
+    const marks = png.file.replace(/\.png$/, ".diff.png");
+    rmSync(marks, { force: true });
+    if (!existsSync(base)) {
+      mkdirSync(dirname(base), { recursive: true });
+      copyFileSync(png.file, base);
+      return { ...shot, baseline };
+    }
+    const old = readFileSync(base);
+    if (Buffer.compare(old, png.data) === 0) return { ...shot, baseline };
+    try {
+      const d = diff(old, png.data);
+      if (d.ratio <= THRESHOLD) return { ...shot, baseline };
+      writeFileSync(marks, d.png);
+      return { ...shot, baseline, diff: { ratio: d.ratio, path: relative(this.root, marks) } };
+    } catch {
+      // A PNG we can't read still differs; there is just no picture of where.
+      return { ...shot, baseline, diff: { ratio: 1 } };
+    }
   }
 
   flush(): void {

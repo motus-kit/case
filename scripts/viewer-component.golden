@@ -18,7 +18,7 @@ section
   button Phone, 390 px
   button Tablet, 768 px
   button Desktop, 1024 px
-  button Screenshot
+  span Screenshot
   iframe [Button default] Save 1
   h3 Props
   span title
@@ -30,6 +30,7 @@ section
   span onPress
   code not called yet
   code <Button title="Save" count={1} off={false} onPress={onPress} />
+  button Edit
   button Copy
 section
   h2 Variants
@@ -43,9 +44,25 @@ section
     button Code
     a Edit
     iframe [Button long] xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+section
+  h2 API
+  th Prop
+  th Type
+  th Default
+  th Description
+  code title
+  small required
+  code string
+  code count
+  code number
+  code off
+  code boolean
+  code onPress
+  code () => void
 aside
   p On this page
   button Playground
   button Variants
   button off
   button long
+  button API

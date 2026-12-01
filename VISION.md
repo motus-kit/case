@@ -41,7 +41,7 @@ case.config.tsx ─┐
                    render ▼  │ rect
                web · react-native · SwiftUI · Compose clients
                               │
-                capture (CDP · simctl · adb) ─► __screenshots__/
+                capture (CDP · simctl · adb) ─► .case/compare/ vs baseline/
 ```
 
 Details: [docs/plan.md](docs/plan.md).

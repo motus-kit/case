@@ -81,7 +81,7 @@ async function get(app: App, path: string): Promise<Response> {
   const built = app.web.file(path.slice(1));
   if (built) return new Response(built, { headers: { "cache-control": "max-age=31536000, immutable" } });
   const clean = normalize(path);
-  // A shot's URL is its path from the root: `/shots/src/__screenshots__/…` or `/shots/.case/shots/…`.
+  // A shot's URL is its path from the root: `/shots/.case/compare/…`, `/shots/.case/baseline/…`.
   const shot = clean.startsWith("/shots/") && clean.endsWith(".png") ? clean.slice(7) : undefined;
   const file = Bun.file(shot ? join(app.config.root, shot) : join(app.config.root, "public", clean));
   return (await file.exists())

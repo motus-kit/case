@@ -12,15 +12,53 @@
 .button:hover {
   border-color: var(--muted);
 }
+/* A choice of the values a union allows, with the field's own chevron rather than the system's. */
+select.input {
+  appearance: none;
+  padding-right: 30px;
+  background: var(--bg)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  color: inherit;
+  cursor: pointer;
+}
 .input[aria-invalid] {
   border-color: var(--error);
 }
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 0 12px;
   font-weight: 500;
+  white-space: nowrap;
 }
 .button:disabled {
   color: var(--muted);
+}
+.button[aria-busy="true"] {
+  cursor: progress;
+}
+.button svg {
+  width: 14px;
+  height: 14px;
+}
+.button[data-phase="failed"],
+.again[data-phase="failed"] {
+  color: var(--error);
+}
+/* Something is on its way. Sized by its font, so it sits in a button or a stage alike. */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: spin 0.8s linear infinite;
 }
 .switch {
   appearance: none;
@@ -45,7 +83,7 @@
   background: var(--fg);
 }
 .switch:checked::after {
-  left: 17px;
+  transform: translateX(14px);
 }
 
 /* One ruled row per prop. */
@@ -79,6 +117,114 @@
 .field .input {
   width: 100%;
   max-width: 420px;
+}
+/* A node prop: its JSX on one line, in a field that opens the editor. */
+.input.node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.node-code {
+  overflow: hidden;
+  color: inherit;
+  font: 12px var(--mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.input:focus-visible {
+  outline: 2px solid var(--name);
+  outline-offset: 1px;
+}
+/* The node editor: a dialog over the page, with the code as its body. */
+.sheet {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.18);
+}
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: rise 0.16s ease-out;
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.32);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-title {
+  margin: 0;
+  font-size: 14px;
+}
+.sheet-type {
+  overflow: hidden;
+  font: 12px var(--mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sheet select.sheet-pick {
+  width: auto;
+  margin-left: auto;
+  flex: none;
+  height: 30px;
+}
+.editor {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 16px;
+  border: 0;
+  background: var(--soft);
+  color: inherit;
+  font: 13px / 1.6 var(--mono);
+  tab-size: 2;
+  resize: vertical;
+}
+.sheet > .editor {
+  flex: 1;
+  overflow: auto;
+}
+.editor:focus-visible {
+  outline: 2px solid var(--name);
+  outline-offset: -2px;
+}
+.editor[aria-invalid] {
+  outline: 2px solid var(--error);
+  outline-offset: -2px;
+}
+.editor[readonly] {
+  color: var(--muted);
+}
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.sheet-note {
+  margin-right: auto;
+}
+.sheet-note.bad {
+  color: var(--error);
+  white-space: pre-wrap;
+}
+.sheet-foot .button {
+  height: 30px;
+  gap: 6px;
+  font-size: 12px;
 }
 .field code {
   color: var(--muted);
@@ -124,14 +270,103 @@
     padding-top: 32px;
     padding-bottom: 24px;
   }
+  /* 16 px stops iOS zooming into a field; buttons only need the taller target. */
   .input,
   .button {
     height: 40px;
+  }
+  .input {
     font-size: 16px;
   }
   .field {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     padding-bottom: 14px;
+  }
+}
+
+/* Motion that answers a press. Small and quick: it confirms, it doesn't perform. */
+.button,
+.again,
+.seg button,
+.text,
+.switch,
+.switch::after {
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.button:active:not(:disabled),
+.again:active,
+.seg.icons button:active {
+  transform: scale(0.95);
+  transition-duration: 0.06s;
+}
+.text:active {
+  transform: translateY(1px);
+}
+.switch:active::after {
+  width: 17px;
+}
+.switch:checked:active::after {
+  transform: translateX(11px);
+}
+.spinner {
+  animation:
+    spin 0.8s linear infinite,
+    appear 0.2s ease-out;
+}
+/* Done: the check draws itself. */
+[data-phase="done"] svg path {
+  stroke-dasharray: 24;
+  animation: draw 0.35s 0.05s ease-out backwards;
+}
+[data-phase="failed"] {
+  animation: shake 0.3s ease-in-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@keyframes shake {
+  25%,
+  75% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+  .button:active:not(:disabled),
+  .again:active,
+  .seg.icons button:active,
+  .text:active {
+    transform: none;
+  }
+  [data-phase] svg path,
+  [data-phase] {
+    animation: none;
+  }
+  .spinner {
+    animation: spin 0.8s linear infinite;
   }
 }

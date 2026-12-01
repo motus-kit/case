@@ -36,6 +36,7 @@ test("evaluates props, variants, slots; stubs components, packages and assets", 
       platforms: ["web"],
       variants: ["default", "long"],
       slots: ["icon"],
+      fills: { icon: [{ name: "default", code: "<b/>" }] },
       width: 390,
       props: {
         title: "Save",
