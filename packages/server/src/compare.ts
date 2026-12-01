@@ -86,10 +86,8 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
     x < img.width && y < img.height ? (y * img.width + x) * 4 : -1;
   // A pixel over white, as a viewer would see it.
   const paint = (img: Rgba, i: number, o: number) => {
-    for (let k = 0; k < 3; k++) {
-      const alpha = i < 0 ? 0 : (img.data[i + 3] ?? 0) / 255;
-      side[o + k] = Math.round(255 - (255 - (img.data[i + k] ?? 0)) * alpha);
-    }
+    const alpha = i < 0 ? 0 : (img.data[i + 3] as number) / 255;
+    for (let k = 0; k < 3; k++) side[o + k] = 255.5 - (255 - ((img.data[i + k] as number) | 0)) * alpha;
   };
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
@@ -106,8 +104,14 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
         changed++;
         out[o] = 230;
         out[o + 1] = out[o + 2] = 40;
-        side.set(out.subarray(o, o + 3), s + (width + GAP) * 6);
-        [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+        const m = s + (width + GAP) * 6;
+        side[m] = 230;
+        side[m + 1] = side[m + 2] = 40;
+        // Plain writes: an array, fill or set per pixel doubles a compare's time.
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        y1 = y;
         continue;
       }
       // Faded toward white, weighted by alpha, so the red reads on any background.
@@ -115,7 +119,8 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
       const grey = ((a.data[i] ?? 0) + (a.data[i + 1] ?? 0) + (a.data[i + 2] ?? 0)) / 3;
       const g = Math.round(255 - (255 - (grey * 0.35 + 255 * 0.65)) * alpha);
       out[o] = out[o + 1] = out[o + 2] = g;
-      side.fill(g, s + (width + GAP) * 6, s + (width + GAP) * 6 + 3);
+      const m = s + (width + GAP) * 6;
+      side[m] = side[m + 1] = side[m + 2] = g;
     }
   return {
     ratio: changed / (width * height || 1),

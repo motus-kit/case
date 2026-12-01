@@ -14,8 +14,9 @@ export const BUDGETS: Record<string, number> = {
   // 25 for a diff an agent reads: the box around the change, was | now | marks in one picture, accept --dry-run,
   // 20 for --session: props and shot files of its own, held against the one baseline,
   // 15 for finding a doc saved or deleted before the watcher says so,
-  // 45 for the tree beside each shot: kept, its changed lines said, accepted with it.
-  "packages/server": 4735,
+  // 45 for the tree beside each shot: kept, its changed lines said, accepted with it,
+  // 5 for pruning deleted docs once per listing and plain per-pixel writes in diff: speed.
+  "packages/server": 4740,
   // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
   // 10 for one line per reason a run skipped, and how to connect a native app,
   // 25 for casekit manifest, the whole interface as data, 45 for its exit codes and output types,
