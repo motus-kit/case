@@ -25,6 +25,8 @@ export type StartOptions = {
   json?: boolean;
   /** Print a summary, then the log. Off when detached. */
   print?: (line: string) => void;
+  /** Paint each hot reload line orange. */
+  color?: boolean;
   /** Called once the server listens, with its URL. */
   ready?: (url: string) => void;
 };
@@ -122,7 +124,9 @@ export async function start(o: StartOptions): Promise<boolean> {
       const rule = `+${"-".repeat(9)}+${"-".repeat(w + 2)}+`;
       for (const l of [rule, ...rows.map(([k, v]) => `| ${k.padEnd(7)} | ${v.padEnd(w)} |`), rule, "---"])
         o.print(l);
-      log.tail(o.print, ["case", "listen", "docs"]);
+      const print = o.print;
+      const orange = (s: string) => (/ \[reload\] /.test(s) ? `\x1b[38;5;208m${s}\x1b[39m` : s);
+      log.tail(o.color ? (s) => print(orange(s)) : print, ["case", "listen", "docs"]);
     }
     o.ready?.(app.url);
     await done;
