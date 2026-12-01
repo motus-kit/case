@@ -12,8 +12,9 @@ export const BUDGETS: Record<string, number> = {
   // 30 for the summary and log layout `casekit start` prints,
   // 30 for a quieter terminal: a run summary, grouped build errors, real edits only, fixes seen after a failed build.
   "packages/server": 4630,
-  // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help.
-  "packages/cli": 1000,
+  // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
+  // 10 for one line per reason a run skipped, and how to connect a native app.
+  "packages/cli": 1010,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,

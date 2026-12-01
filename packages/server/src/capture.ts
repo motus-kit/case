@@ -65,9 +65,7 @@ export class Capture {
         const { width, capture, maxEdge = MAX_EDGE } = q;
         const job = { ref, name, maxEdge, ...(width ? { width } : {}), ...(capture ? { capture } : {}) };
         if (!this.#platforms(ref).includes(target))
-          return [
-            done({ ref: name, target, status: "skip", reason: `no ${target} ${ref.variant ?? "doc"}` }),
-          ];
+          return [done({ ref: name, target, status: "skip", reason: `no ${target} doc` })];
         const fresh = q.fresh !== false;
         if (target === "web") return [done(await this.#web(job, fresh, signal))];
         const native = await this.d.native.shoot(job, target, fresh, signal);
