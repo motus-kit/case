@@ -13,6 +13,9 @@ export function span(ms: number): string {
   return `${Math.floor(ms / 3_600_000)}h${Math.floor((ms % 3_600_000) / 60_000)}m`;
 }
 
+/** Two significant figures: 0.05%, 1.2%, 37%. */
+export const percent = (r: number): string => `${Number((r * 100).toPrecision(2).slice(0, 6))}%`;
+
 /** Whole, with the first line only: the rest is in the log. */
 const oneLine = (s: string) => {
   const [line = ""] = s.split("\n");
@@ -21,8 +24,18 @@ const oneLine = (s: string) => {
 
 export function shotLines(s: ShotData, req: string): string[] {
   if (s.status === "skip") return [`skip ${s.target} ${s.ref} ${s.reason}`];
-  if (s.status !== "error")
-    return [`${s.status} ${s.target} ${s.ref} ${s.path} ${s.size?.join("x")} ${s.ms}ms ${req}`];
+  if (s.status !== "error") {
+    const line = `${s.status} ${s.target} ${s.ref} ${s.path} ${s.size?.join("x")} ${s.ms}ms ${req}`;
+    const d = s.diff;
+    if (!d) return [line];
+    const box = d.box ? ` box ${d.box.x},${d.box.y} ${d.box.width}x${d.box.height}` : "";
+    const look = d.side ?? d.path;
+    return [
+      line,
+      `diff ${s.target} ${s.ref} ${percent(d.ratio)}${box}${look ? ` ${look}` : ""}`,
+      `hint: ${look ? "look at it (was | now | changed), then " : ""}casekit accept ${s.ref} if it's right`,
+    ];
+  }
   const at = s.error?.at;
   const file = at?.replace(/:\d+(:\d+)?$/, "");
   return [

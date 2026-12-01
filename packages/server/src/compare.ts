@@ -64,21 +64,41 @@ export function readPng(png: Uint8Array): Rgba {
   return { width, height, data };
 }
 
-/** The share of pixels that differ, and the baseline faded with those pixels in red. */
-export function diff(baseline: Uint8Array, shot: Uint8Array): { ratio: number; png: Uint8Array } {
+export type Box = { x: number; y: number; width: number; height: number };
+type Diff = { ratio: number; png: Uint8Array; side: Uint8Array; box?: Box };
+const GAP = 8;
+
+/**
+ * The share of pixels that differ, the box around them, the baseline faded with them in red, and
+ * one picture of all three side by side: baseline, shot, marks. One image for an agent to read.
+ */
+export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
   const a = readPng(baseline);
   const b = readPng(shot);
   const width = Math.max(a.width, b.width);
   const height = Math.max(a.height, b.height);
   const out = new Uint8Array(width * height * 3);
+  const wide = width * 3 + GAP * 2;
+  const side = new Uint8Array(wide * height * 3).fill(160);
   let changed = 0;
+  let [x0, y0, x1, y1] = [width, height, -1, -1];
   const at = (img: Rgba, x: number, y: number) =>
     x < img.width && y < img.height ? (y * img.width + x) * 4 : -1;
+  // A pixel over white, as a viewer would see it.
+  const paint = (img: Rgba, i: number, o: number) => {
+    for (let k = 0; k < 3; k++) {
+      const alpha = i < 0 ? 0 : (img.data[i + 3] ?? 0) / 255;
+      side[o + k] = Math.round(255 - (255 - (img.data[i + k] ?? 0)) * alpha);
+    }
+  };
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const i = at(a, x, y);
       const j = at(b, x, y);
       const o = (y * width + x) * 3;
+      const s = (y * wide + x) * 3;
+      paint(a, i, s);
+      paint(b, j, s + (width + GAP) * 3);
       let same = i >= 0 && j >= 0;
       for (let k = 0; same && k < 4; k++)
         same = Math.abs((a.data[i + k] ?? 0) - (b.data[j + k] ?? 0)) <= NEAR;
@@ -86,6 +106,8 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): { ratio: number; p
         changed++;
         out[o] = 230;
         out[o + 1] = out[o + 2] = 40;
+        side.set(out.subarray(o, o + 3), s + (width + GAP) * 6);
+        [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
         continue;
       }
       // Faded toward white, weighted by alpha, so the red reads on any background.
@@ -93,6 +115,12 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): { ratio: number; p
       const grey = ((a.data[i] ?? 0) + (a.data[i + 1] ?? 0) + (a.data[i + 2] ?? 0)) / 3;
       const g = Math.round(255 - (255 - (grey * 0.35 + 255 * 0.65)) * alpha);
       out[o] = out[o + 1] = out[o + 2] = g;
+      side.fill(g, s + (width + GAP) * 6, s + (width + GAP) * 6 + 3);
     }
-  return { ratio: changed / (width * height || 1), png: writePng({ width, height, data: out }) };
+  return {
+    ratio: changed / (width * height || 1),
+    png: writePng({ width, height, data: out }),
+    side: writePng({ width: wide, height, data: side }),
+    ...(changed ? { box: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 } } : {}),
+  };
 }

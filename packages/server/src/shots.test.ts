@@ -52,11 +52,19 @@ test("the first shot is the baseline, a changed one gets a diff until it is acce
   expect(changed.diff?.path).toBe(".case/compare/A/web/default.diff.png");
   const marks = readPng(readFileSync(join(root, changed.diff?.path ?? "")));
   expect([...marks.data.subarray(7 * 4, 7 * 4 + 3)]).toEqual([230, 40, 40]);
+  expect(changed.diff?.box).toEqual({ x: 7, y: 0, width: 1, height: 1 });
+  // Was, now and the marks, 8 pixels apart.
+  const side = readPng(readFileSync(join(root, changed.diff?.side ?? "")));
+  const px = (x: number) => [...side.data.subarray(x * 4, x * 4 + 3)];
+  expect([side.width, px(7), px(35), px(63)]).toEqual([76, [200, 200, 200], [0, 0, 0], [230, 40, 40]]);
+  expect(shots.list()[0]?.diff).toBeDefined();
+  expect(shots.accept([], undefined, undefined, true).map((s) => s.ref)).toEqual(["A"]);
   expect(shots.list()[0]?.diff).toBeDefined();
 
   expect(shots.accept([]).map((s) => s.ref)).toEqual(["A"]);
   expect(shots.list()[0]?.diff).toBeUndefined();
   expect(existsSync(join(root, ".case/compare/A/web/default.diff.png"))).toBe(false);
+  expect(existsSync(join(root, ".case/compare/A/web/default.side.png"))).toBe(false);
   expect(take(picture(7)).diff).toBeUndefined();
 
   // A cached shot is held against its baseline again, which may have moved under it.

@@ -89,6 +89,21 @@ test("shot output: one ref, a batch, fields, json", async () => {
     ["shot --all --verbose", [skip, { ...skip, ref: "Card" }]],
     ["shot Button --fields path,size", [ok]],
     ["shot Button --json", [ok]],
+    // A change from its baseline: where, and one picture of was, now and the marks.
+    [
+      "shot Button",
+      [
+        {
+          ...ok,
+          diff: {
+            ratio: 0.0123,
+            path: "a.diff.png",
+            side: "a.side.png",
+            box: { x: 4, y: 2, width: 30, height: 9 },
+          },
+        },
+      ],
+    ],
   ] as [string, ShotData[]][]) {
     const f = fake(shots);
     const code = await main(args.split(" "), f.io);
@@ -129,6 +144,26 @@ test("a server error names what to run next, in text and json", async () => {
     seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
   }
   expectGolden(import.meta.dir, "errors", `${seen.join("\n")}\n`);
+});
+
+test("accept: what became the baseline, or what would", async () => {
+  const seen: string[] = [];
+  const done = [{ ...ok, baseline: ".case/baseline/Button/web/default.png" }];
+  for (const [args, back] of [
+    ["accept", done],
+    ["accept Button --target web --dry-run", done],
+    ["accept", []],
+    ["accept Nope", []],
+  ] as const) {
+    const f = fake();
+    f.io.client.call = ((method: string, params: unknown) => {
+      f.calls.push([method, params]);
+      return Promise.resolve(back);
+    }) as Client["call"];
+    seen.push(`$ casekit ${args}`, `exit ${await main(args.split(" "), f.io)}`, ...f.lines);
+    seen.push(`> ${JSON.stringify(f.calls[0])}`);
+  }
+  expectGolden(import.meta.dir, "accept", `${seen.join("\n")}\n`);
 });
 
 // A change to any command, argument or flag shows here first.

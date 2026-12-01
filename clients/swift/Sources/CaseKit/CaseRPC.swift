@@ -134,6 +134,8 @@ enum CaseRPC {
   struct ShotDiff: Codable {
     var ratio: Double
     var path: String?
+    var side: String?
+    var box: Rect?
   }
 
   struct ShotDone: CaseNote {
