@@ -355,15 +355,19 @@ internal object CaseRPC {
   data class ShotDiff(
     val ratio: Double,
     val path: String? = null,
+    val side: String? = null,
+    val box: Rect? = null,
   ) : Writable {
     override val json
-      get() = fields("ratio" to ratio, "path" to path)
+      get() = fields("ratio" to ratio, "path" to path, "side" to side, "box" to box)
 
     companion object {
       fun read(n: Node) =
         ShotDiff(
           ratio = n.field("ratio").number(),
           path = n.optional("path")?.let { it.string() },
+          side = n.optional("side")?.let { it.string() },
+          box = n.optional("box")?.let { Rect.read(it) },
         )
     }
   }

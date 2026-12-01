@@ -65,8 +65,16 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
   expect(path && existsSync(join(root, path))).toBe(true);
   expect((await casekit("shot Button")).out).toStartWith("cached web Button ");
 
+  // The first shot was the baseline; a change says where, and stays until accepted.
   put(root, "Button.tsx", button("blue"));
-  expect((await casekit("shot Button")).out).toStartWith("shot web Button ");
+  const blue = await casekit("shot Button");
+  expect(blue.out).toMatch(
+    /^shot web Button .*\ndiff web Button [\d.]+% box \d+,\d+ \d+x\d+ (\S+\.side\.png)\n/,
+  );
+  expect(existsSync(join(root, blue.out.match(/(\S+\.side\.png)/)?.[1] ?? ""))).toBe(true);
+  expect((await casekit("accept --dry-run")).out).toStartWith("would accept web Button .case/baseline/");
+  expect((await casekit("accept")).out).toStartWith("accept web Button .case/baseline/");
+  expect((await casekit("accept")).out).toBe("accept nothing changed\n");
 
   const all = await casekit("shot --all");
   expect(all.code).toBe(0);

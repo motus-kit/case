@@ -249,7 +249,7 @@ export class App {
       return this.#capture.run(q, req, onShot, ctx.signal);
     },
     "shots.list": () => this.shots.list(),
-    "shots.accept": (q) => this.shots.accept(q.refs, q.targets, q.devices),
+    "shots.accept": (q) => this.shots.accept(q.refs, q.targets, q.devices, q.dryRun),
     "error.explain": ({ error }) => this.#capture.explain(error),
     "logs.list": (q) => this.log.list(q),
     "client.hello": (q, { conn }) => {

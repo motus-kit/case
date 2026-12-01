@@ -135,7 +135,17 @@
         "verbose": "bool",
         "fields": "string"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } } }[]"
+    },
+    {
+      "name": "accept",
+      "usage": "[<id>[:variant]…] [--target web,…] [--dry-run]",
+      "about": "make the latest shots the baselines; no ids: every changed one",
+      "args": 1000000,
+      "flags": {
+        "target": "string",
+        "dry-run": "bool"
+      }
     },
     {
       "name": "open",

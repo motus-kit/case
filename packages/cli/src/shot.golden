@@ -34,3 +34,8 @@ exit 0
 $ casekit shot Button --json
 [{"target":"web","rev":"1","ref":"Button","status":"shot","path":"a.png","size":[61,37],"ms":40}]
 exit 0
+$ casekit shot Button
+shot web Button a.png 61x37 40ms r1
+diff web Button 1.2% box 4,2 30x9 a.side.png
+hint: look at it (was | now | changed), then casekit accept Button if it's right
+exit 0

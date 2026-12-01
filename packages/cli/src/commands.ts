@@ -121,6 +121,15 @@ eg: casekit shot Button:disabled --fields path`,
     1e6,
     async () => (await import("./shot")).shot,
   ],
+  accept: [
+    `[<id>[:variant]…] [--target web,…] [--dry-run]
+make the latest shots the baselines; no ids: every changed one
+  --target web,…  only these targets
+  --dry-run       list what it would accept, change nothing
+eg: casekit accept Button`,
+    1e6,
+    async () => (await import("./accept")).accept,
+  ],
   open: [
     `[<id>]
 viewer in your browser

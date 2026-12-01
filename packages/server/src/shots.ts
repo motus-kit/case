@@ -86,7 +86,7 @@ export class Shots {
    * Makes the captures the new baselines. No refs means every changed one; devices narrows it to
    * those devices, with "" for a shot that has none. A capture no longer on disk is left as it was.
    */
-  accept(refs: string[], targets?: string[], devices?: string[]): ShotData[] {
+  accept(refs: string[], targets?: string[], devices?: string[], dryRun = false): ShotData[] {
     const done: ShotData[] = [];
     for (const [k, e] of this.#entries) {
       const pick = refs.length ? refs.includes(e.ref) : Boolean(e.diff);
@@ -94,10 +94,15 @@ export class Shots {
       if (devices && !devices.includes(e.device ?? "")) continue;
       const now = join(this.root, e.path);
       if (!existsSync(now)) continue;
+      if (dryRun) {
+        const { key: _k, ...shot } = e;
+        done.push(shot);
+        continue;
+      }
       const base = join(this.root, e.baseline);
       mkdirSync(dirname(base), { recursive: true });
       copyFileSync(now, base);
-      if (e.diff?.path) rmSync(join(this.root, e.diff.path), { force: true });
+      for (const p of [e.diff?.path, e.diff?.side]) if (p) rmSync(join(this.root, p), { force: true });
       const { diff: _, ...rest } = e;
       this.#entries.set(k, rest);
       const { key: _k, ...shot } = rest;
@@ -112,7 +117,8 @@ export class Shots {
     const base = join(this.out, "baseline", compare);
     const baseline = relative(this.root, base);
     const marks = png.file.replace(/\.png$/, ".diff.png");
-    rmSync(marks, { force: true });
+    const side = png.file.replace(/\.png$/, ".side.png");
+    for (const f of [marks, side]) rmSync(f, { force: true });
     if (!existsSync(base)) {
       mkdirSync(dirname(base), { recursive: true });
       copyFileSync(png.file, base);
@@ -124,7 +130,9 @@ export class Shots {
       const d = diff(old, png.data);
       if (d.ratio <= THRESHOLD) return { ...shot, baseline };
       writeFileSync(marks, d.png);
-      return { ...shot, baseline, diff: { ratio: d.ratio, path: relative(this.root, marks) } };
+      writeFileSync(side, d.side);
+      const paths = { path: relative(this.root, marks), side: relative(this.root, side) };
+      return { ...shot, baseline, diff: { ratio: d.ratio, ...paths, ...(d.box ? { box: d.box } : {}) } };
     } catch {
       // A PNG we can't read still differs; there is just no picture of where.
       return { ...shot, baseline, diff: { ratio: 1 } };

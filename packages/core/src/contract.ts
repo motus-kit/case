@@ -139,8 +139,11 @@ export const Shot = t.object({
   error: t.opt(ErrorInfo),
   /** The committed picture this one is held against. */
   baseline: t.opt(t.string),
-  /** Set when it differs from its baseline: the share of pixels, and a picture of where. */
-  diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string) })),
+  /**
+   * Set when it differs from its baseline: the share of pixels, a picture of where, the box around
+   * them in the picture's pixels, and baseline, shot and marks side by side in one picture.
+   */
+  diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string), side: t.opt(t.string), box: t.opt(Rect) })),
 });
 
 export const Batch = t.object({ req: t.string, ms: t.int, shots: t.array(Shot) });
@@ -211,9 +214,14 @@ export const contract = {
       Batch,
     ),
     "shots.list": fn({}, t.array(Shot)),
-    /** Makes captures the new baselines. No refs means every changed one. */
+    /** Makes captures the new baselines. No refs means every changed one. dryRun only lists them. */
     "shots.accept": fn(
-      { refs: t.array(t.string), targets: t.opt(t.array(t.string)), devices: t.opt(t.array(t.string)) },
+      {
+        refs: t.array(t.string),
+        targets: t.opt(t.array(t.string)),
+        devices: t.opt(t.array(t.string)),
+        dryRun: t.opt(t.bool),
+      },
       t.array(Shot),
     ),
     /** Bundle positions in a client's error, as source positions. */
