@@ -192,7 +192,11 @@ export const contract = {
     ),
     "docs.inspect": fn({ id: t.string, platform: t.opt(Target) }, DocInterface),
     "docs.show": fn({ ref: DocRef, client: t.opt(t.string) }, t.void),
-    "props.set": fn({ ref: DocRef, props: t.opt(Props), reset: t.opt(t.bool) }, Props),
+    "props.set": fn(
+      /** dryRun checks the props and says what they would be, changing nothing. */
+      { ref: DocRef, props: t.opt(Props), reset: t.opt(t.bool), dryRun: t.opt(t.bool) },
+      Props,
+    ),
     "shot.capture": fn(
       {
         refs: t.array(t.string),
