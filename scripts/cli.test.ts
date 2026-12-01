@@ -1,7 +1,7 @@
 // What a person or agent does first, through the real `casekit`: start, find a doc, read it, shoot it, stop.
 // The shots need the pinned browser (casekit doctor --install); without it they are skipped, or fail under --e2e.
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, symlinkSync } from "node:fs";
+import { existsSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { findBrowser } from "../packages/server/src/install";
 import { project, put } from "./tmp";
@@ -100,4 +100,18 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
   expect(bad.code).toBe(4);
   expect(bad.out).toContain("Error: no luck at Button.tsx:1");
   put(root, "Button.tsx", button("red"));
+});
+
+test.skipIf(!browser)("new: a doc the server finds, and shoots", async () => {
+  put(root, "Tag.tsx", "export const Tag = () => <i>tag</i>;");
+  try {
+    const made = await casekit("new Tag");
+    expect(made).toMatchObject({ code: 0, out: expect.stringMatching(/^wrote Tag\.doc\.tsx\n/) });
+    const shot = await casekit("shot Tag");
+    expect(shot).toMatchObject({ code: 0, out: expect.stringMatching(/^shot web Tag /) });
+  } finally {
+    // Tests run in any order: leave the others one doc.
+    for (const f of ["Tag.tsx", "Tag.doc.tsx"]) rmSync(join(root, f), { force: true });
+    for (let i = 0; i < 100 && !(await casekit("status")).out.includes(" docs 1 "); i++) await Bun.sleep(20);
+  }
 });

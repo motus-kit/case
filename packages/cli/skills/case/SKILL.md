@@ -26,6 +26,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `casekit ls [--props] [--grep text]`                                      | docs, variants, slots, props; grep reads prop names        |
 | `casekit read`, `casekit read Button`                                      | the docs as Markdown: status, guide, accessibility, API    |
+| `casekit new Button`                                                      | a `Button.doc.tsx` beside `Button.tsx`, to fill from inspect |
 | `casekit inspect Button`                                                  | props, types, defaults, variants, files, last shots        |
 | `casekit shot Button`, `casekit shot Button:danger`, `casekit shot --all` | screenshots                                                |
 | `casekit shot Button --width 390`                                         | at a narrow width                                          |

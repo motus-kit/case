@@ -11,6 +11,15 @@
       }
     },
     {
+      "name": "new",
+      "usage": "<Component> | <path/to/Component.tsx> [--dry-run]",
+      "about": "write a first <Component>.doc.tsx next to it",
+      "args": 1,
+      "flags": {
+        "dry-run": "bool"
+      }
+    },
+    {
       "name": "skill",
       "usage": "[claude github opencode] [--dry-run]",
       "about": "teach your agent case (writes <tool>/skills/case/SKILL.md)",

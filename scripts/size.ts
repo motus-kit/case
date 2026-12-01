@@ -12,15 +12,16 @@ export const BUDGETS: Record<string, number> = {
   // 30 for the summary and log layout `casekit start` prints,
   // 30 for a quieter terminal: a run summary, grouped build errors, real edits only, fixes seen after a failed build,
   // 25 for a diff an agent reads: the box around the change, was | now | marks in one picture, accept --dry-run,
-  // 20 for --session: props and shot files of its own, held against the one baseline.
-  "packages/server": 4675,
+  // 20 for --session: props and shot files of its own, held against the one baseline,
+  // 15 for finding a doc saved or deleted before the watcher says so.
+  "packages/server": 4690,
   // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
   // 10 for one line per reason a run skipped, and how to connect a native app,
   // 25 for casekit manifest, the whole interface as data, 45 for its exit codes and output types,
   // 20 for every error naming what to run next, and errors as JSON under --json, 5 for --dry-run,
   // 40 for casekit accept, and a diff line with where it changed, 5 for --session,
-  // 20 for casekit check: every doc, one summary, exit 6 for a change.
-  "packages/cli": 1170,
+  // 20 for casekit check: every doc, one summary, exit 6 for a change, 50 for casekit new.
+  "packages/cli": 1220,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,
