@@ -11,8 +11,8 @@ export const BUDGETS: Record<string, number> = {
   // 40 for dropping a run's unstarted shots when its caller goes away,
   // 30 for the summary and log layout `casekit start` prints.
   "packages/server": 4600,
-  // 920, 20 for saying a run was cancelled.
-  "packages/cli": 940,
+  // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help.
+  "packages/cli": 1000,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,
