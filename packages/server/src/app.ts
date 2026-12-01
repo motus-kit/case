@@ -164,8 +164,8 @@ export class App {
     if (!changed) return;
     const { rev, error, docs: built } = this.web.manifest;
     if (error) this.log.error("error", `build ${error}`);
-    for (const [id, d] of Object.entries(built))
-      if (d.error) this.log.error("error", `build ${id} ${d.error}`);
+    const broken = Map.groupBy(Object.keys(built), (id) => built[id]?.error);
+    for (const [e, ids] of broken) if (e) this.log.error("error", `build ${ids.join(", ")} ${e}`);
     this.log.info("build", `rev ${rev} ${ms(t)}`);
     for (const c of this.conns) c.saved = this.#saved || Date.now();
     for (const c of this.conns) if (c.info?.target === "web") c.peer?.notify("reload", { rev });
@@ -191,7 +191,7 @@ export class App {
     this.conns.delete(conn);
     conn.peer?.close();
     if (conn.peer) this.native.gone(conn.peer);
-    if (conn.info) this.log.info("disconnect", conn.info.id);
+    if (conn.info) this.log.client(conn.info, "disconnect", conn.info.id);
   }
 
   readonly handlers: Handlers<ServerMethods, Ctx> = {
@@ -260,7 +260,7 @@ export class App {
       const id = `${q.role === "viewer" ? "viewer" : name}-${++this.#clients}`;
       const { target, rev, role, device } = q;
       conn.info = { id, target, rev, role, ...(device ? { device } : {}) };
-      this.log.info("connect", `${id} ${target}${device ? ` ${device}` : ""} protocol ${q.protocol}`);
+      this.log.client(q, "connect", [id, target, device, "protocol", q.protocol].filter(Boolean).join(" "));
       const now = this.web.manifest.rev;
       const overrides = this.docs.allOverrides();
       if (target !== "web") this.native.hello(conn.peer, conn.info, q.files, conn.port, q.docs);
@@ -276,7 +276,7 @@ export class App {
       if (!conn?.info || !conn.peer) return;
       conn.info.rev = this.native.ran(conn.peer, files) ?? rev;
       const took = conn.saved ? ` ${Date.now() - conn.saved}ms after save` : "";
-      this.log.info("reload", `${conn.info.id} rev ${conn.info.rev}${took}`);
+      this.log.client(conn.info, "reload", `${conn.info.id} rev ${conn.info.rev}${took}`);
     },
   };
 

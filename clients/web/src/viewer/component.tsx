@@ -1,6 +1,6 @@
 // One component, as a design system page: playground, variants, screenshots, and a contents list.
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { About, Api, Head } from "./about";
+import { Api, Head } from "./about";
 import { Code } from "./code";
 import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
@@ -212,7 +212,6 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
     <div className="doc">
       <div className="doc-body">
         <Head doc={doc} />
-        {doc.description && <About text={doc.description} />}
         {error ? (
           <pre className="failed" role="alert">
             {error}

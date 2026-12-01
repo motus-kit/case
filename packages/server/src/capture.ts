@@ -65,9 +65,7 @@ export class Capture {
         const { width, capture, maxEdge = MAX_EDGE } = q;
         const job = { ref, name, maxEdge, ...(width ? { width } : {}), ...(capture ? { capture } : {}) };
         if (!this.#platforms(ref).includes(target))
-          return [
-            done({ ref: name, target, status: "skip", reason: `no ${target} ${ref.variant ?? "doc"}` }),
-          ];
+          return [done({ ref: name, target, status: "skip", reason: `no ${target} doc` })];
         const fresh = q.fresh !== false;
         if (target === "web") return [done(await this.#web(job, fresh, signal))];
         const native = await this.d.native.shoot(job, target, fresh, signal);
@@ -77,7 +75,11 @@ export class Capture {
     const shots = (await Promise.all(jobs)).flat();
     const dropped = shots.filter((s) => s.error?.code === Code.cancelled).length;
     if (dropped) this.d.log.info("cancel", `the caller went away; ${dropped} not taken`, req);
-    return { req, ms: Math.round(performance.now() - start), shots };
+    const ms = Math.round(performance.now() - start);
+    // The terminal hides unchanged shots, so a run says what it did.
+    const by = [...Map.groupBy(shots, (s) => s.status)].map(([k, v]) => `${v.length} ${k}`);
+    if (shots.length > 1) this.d.log.info("summary", `${by.join(" ")} ${ms}ms`, req);
+    return { req, ms, shots };
   }
 
   /** Unasked, the first a doc has. */

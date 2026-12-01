@@ -24,7 +24,7 @@ export const formatTerm = (l: Line): string =>
 
 export class Log {
   readonly lines: Line[] = [];
-  #term: ((s: string) => void) | undefined;
+  #term: ((l: Line) => void) | undefined;
   #buffer: string[] = [];
   #file: string | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -76,16 +76,22 @@ export class Log {
       .slice(-(f.limit ?? 50));
   }
 
-  /** Prints the lines kept so far, but those of `skip`, then each new one, as formatTerm lays them out. */
+  /** A client's line: our own browser's pages come and go with every build, so theirs are debug. */
+  client(i: { target: string; role: string }, verb: string, text: string): void {
+    this.write(i.role === "capture" && i.target === "web" ? "debug" : "info", verb, text);
+  }
+
+  /** Prints the lines kept so far, then each new one, but those of `skip`, as formatTerm lays them out. */
   tail(print: (s: string) => void, skip: string[] = []): void {
-    for (const l of this.lines) if (!skip.includes(l.verb)) print(formatTerm(l));
-    this.#term = print;
+    const show = (l: Line) => !skip.includes(l.verb) && print(formatTerm(l));
+    for (const l of this.lines) show(l);
+    this.#term = show;
   }
 
   #emit(line: Line): void {
     const text = this.opts.json ? JSON.stringify(line) : formatLine(line);
     this.opts.print?.(text);
-    this.#term?.(formatTerm(line));
+    this.#term?.(line);
     if (!this.#file) return;
     this.#buffer.push(text);
     this.#timer ??= setTimeout(() => void this.flush(), 100);

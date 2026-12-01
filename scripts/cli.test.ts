@@ -1,0 +1,80 @@
+// What a person or agent does first, through the real `casekit`: start, find a doc, read it, shoot it, stop.
+// The shots need the pinned browser (casekit doctor --install); without it they are skipped, or fail under --e2e.
+import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
+import { existsSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { findBrowser } from "../packages/server/src/install";
+import { project, put } from "./tmp";
+
+setDefaultTimeout(60_000);
+const MAIN = join(import.meta.dir, "../packages/cli/src/main.ts");
+const browser = Boolean(findBrowser("pinned")) || process.env.REQUIRE_BROWSER === "1";
+const button = (color: string) =>
+  `/** Starts what it names. */
+  export const Button = (p: { title: string }) => <b style={{ color: "${color}" }}>{p.title}</b>;`;
+
+const root = project({
+  "case.config.tsx": "export default { prewarm: false, pages: 1 };",
+  "Button.tsx": button("red"),
+  "Button.doc.tsx": `import { doc } from "@motus-kit/case"; import { Button } from "./Button";
+    export default doc(Button, { props: { title: "Save" }, variants: { big: { title: "BIG" } } });`,
+});
+symlinkSync(join(import.meta.dir, "../examples/web/node_modules"), join(root, "node_modules"));
+
+async function casekit(cmd: string): Promise<{ code: number; out: string }> {
+  const p = Bun.spawn(["bun", MAIN, ...cmd.split(" ")], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
+  return { code: await p.exited, out: out + err };
+}
+
+beforeAll(async () => {
+  const start = await casekit("start --detach --no-open");
+  expect(start).toMatchObject({
+    code: 0,
+    out: expect.stringMatching(/^ready http:\/\/127\.0\.0\.1:\d+ docs 1 /),
+  });
+});
+// Tests run in random order, so stop is checked last, here.
+afterAll(async () => {
+  expect(await casekit("stop")).toMatchObject({ code: 0, out: expect.stringMatching(/^stopped pid \d+/) });
+});
+
+test("status: the server that start left running", async () => {
+  expect(await casekit("status")).toMatchObject({ code: 0, out: expect.stringContaining("docs 1") });
+});
+
+test("ls, read and inspect find the doc and what it takes", async () => {
+  expect(await casekit("ls")).toEqual({ code: 0, out: "Button web variants default big\n" });
+  const read = await casekit("read Button");
+  expect(read.code).toBe(0);
+  for (const s of ["# Button", "Starts what it names.", '| `title` | `string` | `"Save"` |', "**big**"])
+    expect(read.out).toContain(s);
+  const inspect = await casekit("inspect Button");
+  expect(inspect.code).toBe(0);
+  expect(inspect.out).toContain('title: string = "Save"');
+});
+
+test("a doc that isn't there is a usage error", async () => {
+  expect(await casekit("read Nope")).toMatchObject({ code: 2, out: expect.stringContaining('"Nope"') });
+});
+
+test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the user's line", async () => {
+  const first = await casekit("shot Button");
+  expect(first.code).toBe(0);
+  const path = first.out.match(/^shot web Button (\S+\.png) \d+x\d+ /)?.[1];
+  expect(path && existsSync(join(root, path))).toBe(true);
+  expect((await casekit("shot Button")).out).toStartWith("cached web Button ");
+
+  put(root, "Button.tsx", button("blue"));
+  expect((await casekit("shot Button")).out).toStartWith("shot web Button ");
+
+  const all = await casekit("shot --all");
+  expect(all.code).toBe(0);
+  expect(all.out).toMatch(/^shot web Button:big .*\nsummary 1 shot 1 cached \d+ms r\d+\n$/);
+
+  put(root, "Button.tsx", `export const Button = (): null => { throw new Error("no luck"); };`);
+  const bad = await casekit("shot Button");
+  expect(bad.code).toBe(4);
+  expect(bad.out).toContain("Error: no luck at Button.tsx:1");
+  put(root, "Button.tsx", button("red"));
+});

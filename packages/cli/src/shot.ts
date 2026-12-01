@@ -18,9 +18,11 @@ export async function shot(a: Args, io: Io): Promise<number> {
   io.cancelled = () =>
     `cancelled after ${taken} shot${taken === 1 ? "" : "s"}; the server drops the rest and keeps what it took` +
     (req ? `; casekit logs --req ${req}` : "");
+  const skips: ShotData[] = [];
   const show = (s: ShotData) => {
     taken++;
-    if (a.verbose || single || !["same", "cached"].includes(s.status))
+    if (s.status === "skip" && !a.verbose && !single) skips.push(s);
+    else if (a.verbose || single || !["same", "cached"].includes(s.status))
       for (const l of shotLines(s, req)) io.out(l);
   };
   const batch = await io.client.call(
@@ -45,9 +47,26 @@ export async function shot(a: Args, io: Io): Promise<number> {
   if (a.json)
     io.out(JSON.stringify(a.fields ? batch.shots.map((s) => keep(s, String(a.fields))) : batch.shots));
   else if (a.fields) for (const s of batch.shots) io.out(pick(s, String(a.fields)));
-  else if (!single) io.out(summary(batch.shots, batch.ms, batch.req));
+  else if (!single) {
+    // One line per reason a run skipped: a missing app skips every shot of its target.
+    for (const [s, ...more] of Map.groupBy(skips, (s) => `${s.target} ${s.reason}`).values()) {
+      const n = more.length + 1;
+      if (s) io.out(n > 1 ? `skip ${s.target} ${n} shots ${s.reason}` : shotLines(s, req).join("\n"));
+    }
+    io.out(summary(batch.shots, batch.ms, batch.req));
+  }
+  if (text)
+    for (const t of new Set(batch.shots.filter((s) => s.reason === "no client").map((s) => s.target)))
+      io.out(`hint: ${APPS[t] ?? `connect a ${t} client`}, then shoot again`);
   return exitCode(batch.shots);
 }
+
+// Where each target's client comes from.
+const APPS: Record<string, string> = {
+  "react-native": "run the app in a simulator with its case route open",
+  ios: "run the app in a simulator on its CaseHost screen",
+  android: "run the app on its CaseHost screen, on an emulator or device (adb devices)",
+};
 
 function side(text: string): "device" | "client" {
   if (text === "device" || text === "client") return text;

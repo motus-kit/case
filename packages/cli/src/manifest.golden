@@ -1,0 +1,174 @@
+{
+  "commands": [
+    {
+      "name": "init",
+      "usage": "[--provider]",
+      "about": "write case.config.tsx, keep baselines out of .gitignore",
+      "args": 0,
+      "flags": {
+        "provider": "bool"
+      }
+    },
+    {
+      "name": "skill",
+      "usage": "[claude github opencode]",
+      "about": "teach your agent case (writes <tool>/skills/case/SKILL.md)",
+      "args": 9,
+      "flags": {}
+    },
+    {
+      "name": "start",
+      "usage": "[--no-open] [--detach]",
+      "about": "run the server here and open the viewer",
+      "args": 0,
+      "flags": {
+        "open": "bool",
+        "detach": "bool",
+        "quiet": "bool",
+        "color": "bool",
+        "port": "string",
+        "config": "string",
+        "out": "string",
+        "pages": "number",
+        "idle-server": "string",
+        "idle-browser": "string",
+        "browser": "string",
+        "prewarm": "bool",
+        "log": "string",
+        "log-level": "string"
+      }
+    },
+    {
+      "name": "stop",
+      "usage": "",
+      "about": "stop the server",
+      "args": 0,
+      "flags": {}
+    },
+    {
+      "name": "status",
+      "usage": "",
+      "about": "server, browser and clients",
+      "args": 0,
+      "flags": {}
+    },
+    {
+      "name": "config",
+      "usage": "",
+      "about": "the config in effect",
+      "args": 0,
+      "flags": {}
+    },
+    {
+      "name": "doctor",
+      "usage": "[--install]",
+      "about": "check the browser and setup",
+      "args": 0,
+      "flags": {
+        "install": "bool"
+      }
+    },
+    {
+      "name": "ls",
+      "usage": "[--props] [--grep text]",
+      "about": "docs and their variants",
+      "args": 0,
+      "flags": {
+        "props": "bool",
+        "target": "string",
+        "grep": "string"
+      }
+    },
+    {
+      "name": "inspect",
+      "usage": "<id>",
+      "about": "props, types, defaults, variants, files",
+      "args": 1,
+      "flags": {
+        "platform": "string"
+      }
+    },
+    {
+      "name": "read",
+      "usage": "[<id>]",
+      "about": "the docs as Markdown: guide, accessibility, API",
+      "args": 1,
+      "flags": {}
+    },
+    {
+      "name": "show",
+      "usage": "<id>[:variant]",
+      "about": "show a doc in the open viewer",
+      "args": 1,
+      "flags": {}
+    },
+    {
+      "name": "set",
+      "usage": "<id>[:variant] key=value… | --reset",
+      "about": "try props; they last until --reset",
+      "args": 99,
+      "flags": {
+        "reset": "bool"
+      }
+    },
+    {
+      "name": "shot",
+      "usage": "<id>[:variant]… | --all | -",
+      "about": "screenshots, held against .case/baseline",
+      "args": 1000000,
+      "flags": {
+        "all": "bool",
+        "target": "string",
+        "width": "number",
+        "max-edge": "number",
+        "capture": "string",
+        "fresh": "bool",
+        "verbose": "bool",
+        "fields": "string"
+      }
+    },
+    {
+      "name": "open",
+      "usage": "[<id>]",
+      "about": "viewer in your browser",
+      "args": 1,
+      "flags": {
+        "launch": "bool"
+      }
+    },
+    {
+      "name": "build",
+      "usage": "[--out dist]",
+      "about": "static viewer",
+      "args": 0,
+      "flags": {
+        "out": "string"
+      }
+    },
+    {
+      "name": "logs",
+      "usage": "[-f] [--level warn] [--req r1]",
+      "about": "the server log",
+      "args": 0,
+      "flags": {
+        "follow": "bool",
+        "since": "string",
+        "level": "string",
+        "grep": "string",
+        "req": "string",
+        "limit": "number"
+      }
+    },
+    {
+      "name": "manifest",
+      "usage": "[--json]",
+      "about": "every command and its flags, for scripts",
+      "args": 0,
+      "flags": {}
+    }
+  ],
+  "global": {
+    "json": "bool",
+    "color": "bool"
+  }
+}

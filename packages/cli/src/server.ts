@@ -35,6 +35,7 @@ export async function start(a: Args, io: Io): Promise<number> {
     ...(a["log-level"] ? { level: a["log-level"] as "info" } : {}),
     ...(a.log === "json" ? { json: true } : {}),
     ...(a.quiet ? {} : { print: io.out }),
+    ...(a.color === false ? {} : { color: true }),
     // Someone at a terminal wants to see it. The server other commands start (--quiet) doesn't.
     ...(a.quiet || a.open === false ? {} : { ready: (at: string) => browse(`${at}/`) }),
     flags: {

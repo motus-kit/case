@@ -32,6 +32,7 @@ run the server here and open the viewer
   --no-open                       leave the viewer closed
   --detach                        run in the background
   --quiet                         print nothing, open nothing
+  --no-color                      no orange for hot reloads
   --port n|auto                   listen here
   --config path                   config file
   --out dir                       where shots go
@@ -128,5 +129,10 @@ the server log
 eg: casekit logs --req r42`,
     0,
     server("logs"),
+  ],
+  manifest: [
+    "[--json]\nevery command and its flags, for scripts\neg: casekit manifest --json",
+    0,
+    async () => (await import("./manifest")).manifest,
   ],
 };
