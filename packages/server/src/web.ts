@@ -54,7 +54,7 @@ function singletons(config: Config, main: string): BunPlugin {
         const source = await Bun.file(a.path).text();
         const loader = a.path.slice(a.path.lastIndexOf(".") + 1) as "tsx";
         return {
-          contents: `${source}\nexport const __caseScope = { ${scopeOf(source).join(", ")} };\n`,
+          contents: `${source}\nexport const __caseScope = { ${scopeOf(source, loader).join(", ")} };\n`,
           loader,
         };
       });
@@ -67,10 +67,14 @@ function singletons(config: Config, main: string): BunPlugin {
   };
 }
 
-/** The names a module's imports bind, leaving out types. */
-export function scopeOf(source: string): string[] {
+/**
+ * The names a module's imports bind as values. Transpiling drops what's only a type, even in a plain
+ * `import { Props }`, which would otherwise break the build.
+ */
+export function scopeOf(source: string, loader: "ts" | "tsx" | "js" | "jsx" = "tsx"): string[] {
   const names: string[] = [];
-  for (const [, clause = ""] of source.matchAll(/^\s*import\s+(?!type\b)([\w$*\s{},]+?)\s+from\s+["']/gm)) {
+  const js = new Bun.Transpiler({ loader, trimUnusedImports: true }).transformSync(source);
+  for (const [, clause = ""] of js.matchAll(/^\s*import\s+(?!type\b)([\w$*\s{},]+?)\s+from\s+["']/gm)) {
     const braced = /\{([^}]*)\}/.exec(clause)?.[1] ?? "";
     for (const part of clause.replace(/\{[^}]*\}/, "").split(",")) {
       const name = /^(?:\*\s*as\s+)?([\w$]+)$/.exec(part.trim())?.[1];

@@ -39,18 +39,20 @@ export function boot(provider?: Provider, failed?: Error): void {
 function capture(host: Host, device: string): void {
   let current = "";
   let ready: Promise<unknown> = Promise.resolve();
+  const load = () => host.reload().then(reloaded);
   let reloaded: (rev: string) => void = () => {};
   connect(
     "capture",
     {
       render: async ({ ref, props, width }) => {
-        await ready;
+        // A reload that failed, say mid-restart, is tried again rather than failing every render after.
+        await ready.catch(() => (ready = load()));
         current = ref.id;
         const target = { ...ref, ...(props ? { props } : {}), ...(width ? { width } : {}) };
         return { ...(await host.render(target, true)), scale: devicePixelRatio, rev: await host.rev() };
       },
       reload: () => {
-        ready = host.reload().then(reloaded);
+        ready = load();
       },
     },
     {

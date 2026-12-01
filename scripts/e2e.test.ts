@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { closeSync, existsSync, openSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { Code } from "../packages/core/src/errors";
 import { Browser } from "../packages/server/src/browser";
 import { loadConfig } from "../packages/server/src/config";
 import { type Found, findBrowser } from "../packages/server/src/install";
@@ -145,6 +146,17 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
       "Error: no luck",
       "Throws.doc.tsx",
     ]);
+  });
+
+  test("a caller that goes away drops what hadn't started, and the next run still works", async () => {
+    const gone = new AbortController();
+    gone.abort();
+    const b = await run.app.handlers["shot.capture"]?.(
+      { refs: ["Button:big"], fresh: false },
+      { ...ctx, signal: gone.signal },
+    );
+    expect(b?.shots[0]?.error).toMatchObject({ code: Code.cancelled });
+    expect((await shot("Button:big")).status).toBe("shot");
   });
 
   test("maps a viewer's error to the user's line", async () => {

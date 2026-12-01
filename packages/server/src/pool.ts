@@ -31,6 +31,11 @@ export class Pool {
     private readonly log: Log,
   ) {}
 
+  /** The browser a capture runs in, known before it launches, so a cached shot can match. */
+  get browser(): string {
+    return findBrowser(this.config.browser)?.name ?? this.config.browser;
+  }
+
   async #launch(): Promise<void> {
     if (this.#browser) return;
     let found = findBrowser(this.config.browser);

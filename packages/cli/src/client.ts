@@ -125,18 +125,27 @@ export class Client {
   }
 }
 
+/** Mid-run, the socket's own words ("closed unexpectedly…") don't say what to do. */
+const GONE =
+  "the server stopped before it finished, by casekit stop or a crash; what it took is kept. " +
+  "casekit logs says why; run it again for the rest";
+
 async function notes(res: Response, on: (params: unknown) => void): Promise<Reply> {
   const decoder = new TextDecoder();
   let rest = "";
-  for await (const chunk of res.body ?? []) {
-    rest += decoder.decode(chunk, { stream: true });
-    const lines = rest.split("\n");
-    rest = lines.pop() ?? "";
-    for (const l of lines) {
-      const m = JSON.parse(l) as Reply;
-      if (!m.method) return m;
-      on(m.params);
+  try {
+    for await (const chunk of res.body ?? []) {
+      rest += decoder.decode(chunk, { stream: true });
+      const lines = rest.split("\n");
+      rest = lines.pop() ?? "";
+      for (const l of lines) {
+        const m = JSON.parse(l) as Reply;
+        if (!m.method) return m;
+        on(m.params);
+      }
     }
+  } catch (e) {
+    if (e instanceof SyntaxError) throw e;
   }
-  throw new Error("the server closed the connection; see casekit logs");
+  throw new Error(GONE);
 }

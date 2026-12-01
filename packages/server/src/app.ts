@@ -5,6 +5,7 @@ import { Code, contract, type Handlers, Peer, RpcError, type ServerMethods, VERS
 import { displayPath } from "./bundle";
 import { ALL, Capture } from "./capture";
 import { type Config, showConfig } from "./config";
+import type { Conn, Ctx } from "./ctx";
 import { type Devices, localDevices } from "./devices";
 import { isDoc } from "./discover";
 import { type DocEntry, Docs, propDiff, refName } from "./docs";
@@ -18,9 +19,6 @@ import { type ShotData, Shots } from "./shots";
 import { single } from "./util";
 import { watchFiles } from "./watch";
 import { FAILED, Web } from "./web";
-
-export type Conn = { peer?: Client; info?: ClientInfo; saved?: number; port?: number };
-export type Ctx = { conn?: Conn; req: string; onShot?: (s: ShotData, req: string) => void; quiet?: boolean };
 
 const ms = (since: number) => `${Math.round(performance.now() - since)}ms`;
 
@@ -159,7 +157,9 @@ export class App {
     const stale = dirty.flatMap((f) => this.docs.dependents(f));
     if (stale.length) await this.docs.refreshAll(stale);
     const t = performance.now();
-    const changed = docs.length > 0 && (await this.web.build(this.#webDocs()));
+    // With no web docs, build only to clear what the last build listed.
+    const due = docs.length > 0 || Object.keys(this.web.manifest.docs).length > 0;
+    const changed = due && (await this.web.build(this.#webDocs()));
     this.#synced = Date.now();
     if (!changed) return;
     const { rev, error, docs: built } = this.web.manifest;
@@ -246,10 +246,10 @@ export class App {
         ctx.onShot?.(shot, req);
         this.broadcast("viewer", (p) => p.notify("shot.done", { shot, req }));
       };
-      return this.#capture.run(q, req, onShot);
+      return this.#capture.run(q, req, onShot, ctx.signal);
     },
     "shots.list": () => this.shots.list(),
-    "shots.accept": (q) => this.shots.accept(q.refs, q.targets),
+    "shots.accept": (q) => this.shots.accept(q.refs, q.targets, q.devices),
     "error.explain": ({ error }) => this.#capture.explain(error),
     "logs.list": (q) => this.log.list(q),
     "client.hello": (q, { conn }) => {

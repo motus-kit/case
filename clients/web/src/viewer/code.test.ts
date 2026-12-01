@@ -60,6 +60,9 @@ test("node props show the JSX that fills them, and edited JSX comes back as $jsx
   const was = { footer: { $slot: "One" } };
   const code = "<B />";
   expect(parseJsx("<Card footer={<B />} />", was, { footer: code })).toEqual({ props: was });
+  // A text fill left as shown keeps its slot, not a fragment copy.
+  const text = { children: { $slot: "Hi" } };
+  expect(parseJsx("<Card>Hi there</Card>", text, { children: "Hi there" })).toEqual({ props: text });
   expect(
     parseJsx('<Card\n  footer={\n    <>\n      <B title="Don\'t, }" />\n    </>\n  }\n/>', was, {
       footer: code,

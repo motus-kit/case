@@ -14,7 +14,12 @@ export async function shot(a: Args, io: Io): Promise<number> {
   const single = !a.all && refs.length === 1 && !/[*?[{]/.test(refs[0] ?? "");
   const text = !a.json && !a.fields;
   let req = "";
+  let taken = 0;
+  io.cancelled = () =>
+    `cancelled after ${taken} shot${taken === 1 ? "" : "s"}; the server drops the rest and keeps what it took` +
+    (req ? `; casekit logs --req ${req}` : "");
   const show = (s: ShotData) => {
+    taken++;
     if (a.verbose || single || !["same", "cached"].includes(s.status))
       for (const l of shotLines(s, req)) io.out(l);
   };

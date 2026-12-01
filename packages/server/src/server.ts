@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import { Code, contract, dispatch, type RpcError } from "@motus-kit/case";
 import type { Server, ServerWebSocket } from "bun";
-import { App, type Conn, type Ctx } from "./app";
+import { App } from "./app";
 import { autoPort, type Config } from "./config";
+import type { Conn, Ctx } from "./ctx";
 import type { Log } from "./log";
 import { hash } from "./util";
 import { page } from "./web";
@@ -40,7 +41,9 @@ async function rpc(app: App, req: Request, touch: () => void): Promise<Response>
   } catch {
     return json({ jsonrpc: "2.0", id: null, error: { code: Code.parse, message: "not JSON" } });
   }
-  const ctx: Ctx = { req: app.nextReq() };
+  const gone = new AbortController();
+  req.signal.addEventListener("abort", () => gone.abort(), { once: true });
+  const ctx: Ctx = { req: app.nextReq(), signal: gone.signal };
   const t = performance.now();
   const run = async () => {
     const reply = await dispatch(contract.server, app.handlers, msg, ctx);
@@ -55,11 +58,13 @@ async function rpc(app: App, req: Request, touch: () => void): Promise<Response>
   // One line per shot as it finishes, then the reply.
   const stream = new ReadableStream({
     async start(c) {
-      const line = (v: unknown) => c.enqueue(`${JSON.stringify(v)}\n`);
+      // Once the caller has gone, there's no one to write to.
+      const line = (v: unknown) => gone.signal.aborted || c.enqueue(`${JSON.stringify(v)}\n`);
       ctx.onShot = (shot, req) => line({ jsonrpc: "2.0", method: "shot.done", params: { shot, req } });
       line(await run());
-      c.close();
+      if (!gone.signal.aborted) c.close();
     },
+    cancel: () => gone.abort(),
   });
   return new Response(stream, { headers: { "content-type": "application/x-ndjson" } });
 }
