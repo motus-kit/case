@@ -1,39 +1,88 @@
-// Controls for the props of one variant.
+// Controls for the props of one variant, each picked by the prop's type.
 import type { Json } from "@motus-kit/case";
 import { useState } from "react";
 import type { Called } from "./preview";
 import { type Info, type Props, setProps } from "./state";
 
-/** What the typed text means, or undefined while it isn't a value yet. */
-function parse(text: string, like: Json): Json | undefined {
-  if (typeof like === "string") return text;
+type Type = NonNullable<Info["types"]>[number];
+/** How a prop is edited: a list of choices, a switch, or typed text read as a number, string or JSON. */
+export type Kind = Json[] | "boolean" | "number" | "string" | "json";
+
+const literal = (text: string): Json | undefined => {
   try {
     const v = JSON.parse(text) as Json;
-    return typeof like === "number" && typeof v !== "number" ? undefined : v;
+    return v === null || typeof v !== "object" ? v : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** The control a prop's type asks for. Without a type, the value's own kind. */
+export function kindOf(type: string | undefined, value: Json | undefined): Kind {
+  const parts = (type ?? "").split(" | ").filter((p) => p !== "undefined");
+  const values = parts.map(literal);
+  if (parts.length === 2 && values.every((v) => typeof v === "boolean")) return "boolean";
+  if (parts.length > 1 && values.every((v) => v !== undefined)) return values as Json[];
+  const [only] = parts;
+  if (parts.length === 1 && (only === "boolean" || only === "number" || only === "string")) return only;
+  if (typeof value === "boolean" || typeof value === "number" || typeof value === "string")
+    return typeof value as Kind;
+  return "json";
+}
+
+/** What the typed text means, or undefined while it isn't a value yet. */
+function parse(text: string, kind: Kind): Json | undefined {
+  if (kind === "string") return text;
+  try {
+    const v = JSON.parse(text) as Json;
+    return kind === "number" && typeof v !== "number" ? undefined : v;
   } catch {
     return undefined;
   }
 }
 
-function Input(p: { label: string; value: Json; set(v: Json): void }) {
+function Input(p: { label: string; kind: Kind; value: Json | undefined; set(v: Json): void }) {
   // While focused the field shows what was typed, not the server's echo of it.
   const [draft, setDraft] = useState<string>();
-  const { value } = p;
-  if (typeof value === "boolean")
+  const { kind, value } = p;
+  if (Array.isArray(kind)) {
+    const at = kind.findIndex((k) => k === value);
+    return (
+      <select
+        className="input"
+        aria-label={p.label}
+        value={at}
+        onChange={(e) => p.set(kind[Number(e.target.value)] ?? null)}
+      >
+        {at < 0 && (
+          <option value={-1} disabled>
+            {value === undefined ? "Not set" : JSON.stringify(value)}
+          </option>
+        )}
+        {kind.map((k, i) => (
+          <option key={String(k)} value={i}>
+            {typeof k === "string" ? k : String(k)}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (kind === "boolean")
     return (
       <input
         type="checkbox"
         className="switch"
         aria-label={p.label}
-        checked={value}
+        checked={value === true}
         onChange={(e) => p.set(e.target.checked)}
       />
     );
-  const shown = draft ?? (typeof value === "string" ? value : JSON.stringify(value));
-  const bad = draft !== undefined && parse(draft, value) === undefined;
+  const shown =
+    draft ?? (value === undefined ? "" : typeof value === "string" ? value : JSON.stringify(value));
+  const bad = draft !== undefined && parse(draft, kind) === undefined;
   const type = (text: string) => {
     setDraft(text);
-    const v = parse(text, value);
+    const v = parse(text, kind);
     if (v !== undefined) p.set(v);
   };
   return (
@@ -41,8 +90,9 @@ function Input(p: { label: string; value: Json; set(v: Json): void }) {
       className="input"
       aria-label={p.label}
       aria-invalid={bad || undefined}
-      type={typeof value === "number" ? "number" : "text"}
+      type={kind === "number" ? "number" : "text"}
       step="any"
+      placeholder={value === undefined ? "Not set" : undefined}
       value={shown}
       onChange={(e) => type(e.target.value)}
       onBlur={() => !bad && setDraft(undefined)}
@@ -59,11 +109,23 @@ export const propsOf = (doc: Info, variant: string): Props => ({
   ...doc.overrides?.[variant],
 });
 
+/** The doc's props in the order the component declares them, then plain props it leaves unset. */
+function rows(doc: Info, props: Props): { name: string; value: Json | undefined; type?: Type }[] {
+  const types = doc.types ?? [];
+  const byName = new Map(types.map((t) => [t.name, t]));
+  const typed = types.filter((t) => t.name in props || t.kind === "value");
+  const rest = Object.keys(props).filter((n) => !byName.has(n));
+  return [
+    ...typed.map((t) => ({ name: t.name, type: t, value: props[t.name] ?? literal(t.default ?? "") })),
+    ...rest.map((name) => ({ name, value: props[name] })),
+  ];
+}
+
 export function Fields({ doc, variant, calls }: { doc: Info; variant: string; calls: Called[] }) {
   const over = doc.overrides?.[variant] ?? {};
-  const props = Object.entries(propsOf(doc, variant));
+  const all = rows(doc, propsOf(doc, variant));
   const ref = { id: doc.id, variant };
-  if (!props.length) return <p className="pad muted">This doc sets no props.</p>;
+  if (!all.length) return <p className="pad muted">This doc sets no props.</p>;
   return (
     <div className="fields">
       <header>
@@ -74,17 +136,22 @@ export function Fields({ doc, variant, calls }: { doc: Info; variant: string; ca
           </button>
         )}
       </header>
-      {props.map(([name, v]) => {
-        const special = isObject(v) && Object.keys(v).some((k) => k.startsWith("$"));
+      {all.map(({ name, value: v, type }) => {
+        const special = v !== undefined && isObject(v) && Object.keys(v).some((k) => k.startsWith("$"));
         const mine = calls.filter((c) => c.name === name);
         return (
           <div className="field" key={name}>
-            <span>
+            <span title={type?.type}>
               {name}
               {name in over && <em>edited</em>}
             </span>
             {!special ? (
-              <Input label={name} value={v} set={(x) => setProps(ref, { [name]: x })} />
+              <Input
+                label={name}
+                kind={kindOf(type?.type, v)}
+                value={v}
+                set={(x) => setProps(ref, { [name]: x })}
+              />
             ) : "$action" in v ? (
               <code>{mine[0] ? `called ${mine.length}× ${mine[0].args}` : "not called yet"}</code>
             ) : (
