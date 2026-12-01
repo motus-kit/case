@@ -33,6 +33,7 @@ casekit ls                  # docs and their variants
 casekit shot Button         # renders it; the line ends with the PNG path
 casekit inspect Button      # props, types, defaults, variants, files
 casekit open                # the viewer in your browser
+casekit start               # or: the server in this terminal, its log, and the viewer; Ctrl-C stops it
 ```
 
 The server starts with the first command and stops when idle. `casekit status` shows it, and `casekit stop` stops it.
