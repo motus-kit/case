@@ -135,6 +135,7 @@ export class Native {
       target: app.info.target,
       client: app.info.id,
       ...(many && app.info.device ? { device: app.info.device } : {}),
+      ...(job.session ? { session: job.session } : {}),
     };
     try {
       const { device } = app.info;
@@ -144,7 +145,7 @@ export class Native {
       const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes(target));
       if (!doc) throw new RpcError(Code.noDoc, `no ${target} doc`);
       if (doc.error) throw new RpcError(Code.capture, doc.error);
-      const overrides = docs.overrides(job.ref);
+      const overrides = docs.overrides(job.ref, job.session);
       const props = app.docs
         ? { ...doc.data?.props, ...doc.data?.variants[job.ref.variant ?? ""], ...overrides }
         : overrides;

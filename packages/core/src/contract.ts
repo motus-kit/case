@@ -127,6 +127,8 @@ export const Shot = t.object({
   client: t.opt(t.string),
   /** Set when more than one device shot this target. */
   device: t.opt(t.string),
+  /** The session it was shot in, with that session's props. */
+  session: t.opt(t.string),
   path: t.opt(t.string),
   size: t.opt(t.array(t.int)),
   sha: t.opt(t.string),
@@ -197,7 +199,14 @@ export const contract = {
     "docs.show": fn({ ref: DocRef, client: t.opt(t.string) }, t.void),
     "props.set": fn(
       /** dryRun checks the props and says what they would be, changing nothing. */
-      { ref: DocRef, props: t.opt(Props), reset: t.opt(t.bool), dryRun: t.opt(t.bool) },
+      {
+        ref: DocRef,
+        props: t.opt(Props),
+        reset: t.opt(t.bool),
+        dryRun: t.opt(t.bool),
+        /** Props for this session alone, apart from the viewer's and other sessions'. */
+        session: t.opt(t.string),
+      },
       Props,
     ),
     "shot.capture": fn(
@@ -210,6 +219,8 @@ export const contract = {
         fresh: t.opt(t.bool),
         /** Who takes a native picture. Unset, the app where it can. */
         capture: t.opt(t.enum("device", "client")),
+        /** Shoots with this session's props, into its own files. */
+        session: t.opt(t.string),
       },
       Batch,
     ),

@@ -111,12 +111,13 @@
     },
     {
       "name": "set",
-      "usage": "<id>[:variant] key=value… | --reset [--dry-run]",
+      "usage": "<id>[:variant] key=value… | --reset [--dry-run] [--session name]",
       "about": "try props; they last until --reset",
       "args": 99,
       "flags": {
         "reset": "bool",
-        "dry-run": "bool"
+        "dry-run": "bool",
+        "session": "string"
       },
       "output": "Record<string, unknown>"
     },
@@ -132,10 +133,11 @@
         "max-edge": "number",
         "capture": "string",
         "fresh": "bool",
+        "session": "string",
         "verbose": "bool",
         "fields": "string"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } } }[]"
     },
     {
       "name": "accept",

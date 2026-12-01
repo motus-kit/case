@@ -117,6 +117,7 @@ enum CaseRPC {
     var status: ShotStatus
     var client: String?
     var device: String?
+    var session: String?
     var path: String?
     var size: [Int]?
     var sha: String?

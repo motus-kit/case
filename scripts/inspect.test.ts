@@ -62,6 +62,11 @@ test("set names the prop and the type it wants", async () => {
     // title=Hi is still set after this.
     ["Button", "--reset", "--dry-run"],
     ["Button", "disabled=true", "--dry-run", "--json"],
+    // A session's props are its own: the viewer's title=Hi is not in them.
+    ["Button", "disabled=true", "--session", "a", "--json"],
+    ["Button", "title=Bye", "--session", "a"],
+    ["Button", "disabled=true", "--dry-run", "--json"],
+    ["Button", "title=x", "--session", "no/slash"],
   ])
     text.push(await say("set", ...args));
   expectGolden(import.meta.dir, "inspect-set", text.join("\n"));

@@ -14,9 +14,9 @@ const list = contract.server["shots.list"].result;
 const IGNORE =
   "# Made by case. Baselines are committed, the rest is made again.\n/*\n!/.gitignore\n!/baseline/\n";
 
-/** Where a target's shots go. Two devices of one target must not share files. */
-export const folder = (s: { target: string; device?: string }): string =>
-  s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target;
+/** Where a target's shots go. Two devices, or two sessions, of one target must not share files. */
+export const folder = (s: { target: string; device?: string; session?: string }): string =>
+  `${s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target}${s.session ? `@${s.session}` : ""}`;
 
 export class Shots {
   #entries = new Map<string, Entry>();
@@ -91,7 +91,8 @@ export class Shots {
     for (const [k, e] of this.#entries) {
       const pick = refs.length ? refs.includes(e.ref) : Boolean(e.diff);
       if (!pick || (targets && !targets.includes(e.target)) || !e.path || !e.baseline) continue;
-      if (devices && !devices.includes(e.device ?? "")) continue;
+      // A session tries things; only what the viewer sees becomes a baseline.
+      if (e.session || (devices && !devices.includes(e.device ?? ""))) continue;
       const now = join(this.root, e.path);
       if (!existsSync(now)) continue;
       if (dryRun) {
@@ -113,13 +114,15 @@ export class Shots {
   }
 
   #compare(shot: ShotData, png: { file: string; data: Uint8Array }): ShotData {
-    const compare = relative(join(this.out, "compare"), png.file);
+    // A session's shot is held against the one baseline, and never makes it.
+    const compare = relative(join(this.out, "compare"), png.file).replace(/@[\w-]+(?=\/[^/]+$)/, "");
     const base = join(this.out, "baseline", compare);
     const baseline = relative(this.root, base);
     const marks = png.file.replace(/\.png$/, ".diff.png");
     const side = png.file.replace(/\.png$/, ".side.png");
     for (const f of [marks, side]) rmSync(f, { force: true });
     if (!existsSync(base)) {
+      if (shot.session) return shot;
       mkdirSync(dirname(base), { recursive: true });
       copyFileSync(png.file, base);
       return { ...shot, baseline };
