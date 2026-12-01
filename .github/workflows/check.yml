@@ -41,3 +41,5 @@ jobs:
       # One OS is enough to catch a regression, and the limits are loose.
       - if: runner.os == 'Linux'
         run: pnpm bench --ci
+      - if: runner.os == 'Linux'
+        run: pnpm bench:native --ci
