@@ -18,8 +18,13 @@ const clock = (iso: string) => {
 export const formatLine = (l: Line): string =>
   `${clock(l.time)} ${l.verb} ${l.text}${l.count ? ` ×${l.count}` : ""}${l.req ? ` ${l.req}` : ""}`;
 
+/** A terminal's layout: time, level, [subject], text, in columns. */
+export const formatTerm = (l: Line): string =>
+  `${clock(l.time)}  ${l.level.padEnd(5)}  ${`[${l.verb}]`.padEnd(12)} ${l.text}${l.count ? ` ×${l.count}` : ""}${l.req ? ` ${l.req}` : ""}`;
+
 export class Log {
   readonly lines: Line[] = [];
+  #term: ((s: string) => void) | undefined;
   #buffer: string[] = [];
   #file: string | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -71,9 +76,16 @@ export class Log {
       .slice(-(f.limit ?? 50));
   }
 
+  /** Prints the lines kept so far, but those of `skip`, then each new one, as formatTerm lays them out. */
+  tail(print: (s: string) => void, skip: string[] = []): void {
+    for (const l of this.lines) if (!skip.includes(l.verb)) print(formatTerm(l));
+    this.#term = print;
+  }
+
   #emit(line: Line): void {
     const text = this.opts.json ? JSON.stringify(line) : formatLine(line);
     this.opts.print?.(text);
+    this.#term?.(formatTerm(line));
     if (!this.#file) return;
     this.#buffer.push(text);
     this.#timer ??= setTimeout(() => void this.flush(), 100);

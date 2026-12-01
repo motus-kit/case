@@ -9,8 +9,10 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { join, relative } from "node:path";
 import { VERSION } from "@motus-kit/case";
+import { ALL } from "./capture";
 import { type Flags, loadConfig } from "./config";
 import { type Level, Log } from "./log";
 import { serve, socketPath } from "./server";
@@ -21,7 +23,7 @@ export type StartOptions = {
   flags?: Flags;
   level?: Level;
   json?: boolean;
-  /** Print the log. Off when detached. */
+  /** Print a summary, then the log. Off when detached. */
   print?: (line: string) => void;
   /** Called once the server listens, with its URL. */
   ready?: (url: string) => void;
@@ -70,7 +72,8 @@ export async function start(o: StartOptions): Promise<boolean> {
     file: join(dir, "server.log"),
     ...(o.level ? { level: o.level } : {}),
     ...(o.json ? { json: true } : {}),
-    ...(o.print ? { print: o.print } : {}),
+    // JSON streams from the first line. Text waits for the summary, then tails.
+    ...(o.print && o.json ? { print: o.print } : {}),
   });
   let stopped = () => {};
   const done = new Promise<void>((r) => {
@@ -91,7 +94,36 @@ export async function start(o: StartOptions): Promise<boolean> {
     log.info("listen", `${app.url} sock ${socket}`);
     app.onStop = stopped;
     for (const s of ["SIGINT", "SIGTERM"] as const) process.on(s, stopped);
-    app.start().catch((e: Error) => log.error("error", e.message));
+    await app.start().catch((e: Error) => log.error("error", e.message));
+    if (o.print && !o.json) {
+      const home = (p: string) => p.replace(homedir(), "~");
+      const counts = ALL.map(
+        (t) => [t, app.docs.all().filter((e) => e.platforms.includes(t)).length] as const,
+      );
+      const rows: [string, string][] = [
+        ["case", VERSION],
+        ["viewer", `${app.url}/`],
+        ["project", home(config.root)],
+        ["config", config.path ? relative(config.root, config.path) : "none"],
+        [
+          "docs",
+          `${app.docs.entries.size} (${
+            counts
+              .filter(([, n]) => n)
+              .map(([t, n]) => `${t} ${n}`)
+              .join(", ") || "none"
+          })`,
+        ],
+        ["log", relative(config.root, join(dir, "server.log"))],
+        ["pid", String(process.pid)],
+        ["stop", "Ctrl-C"],
+      ];
+      const w = Math.max(...rows.map(([, v]) => v.length));
+      const rule = `+${"-".repeat(9)}+${"-".repeat(w + 2)}+`;
+      for (const l of [rule, ...rows.map(([k, v]) => `| ${k.padEnd(7)} | ${v.padEnd(w)} |`), rule, "---"])
+        o.print(l);
+      log.tail(o.print, ["case", "listen", "docs"]);
+    }
     o.ready?.(app.url);
     await done;
     await stop();
