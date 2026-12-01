@@ -73,7 +73,7 @@
   background: var(--fg);
 }
 .switch:checked::after {
-  left: 17px;
+  transform: translateX(14px);
 }
 
 /* One ruled row per prop. */
@@ -164,5 +164,82 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     padding-bottom: 14px;
+  }
+}
+
+/* Motion that answers a press. Small and quick: it confirms, it doesn't perform. */
+.button,
+.again,
+.seg button,
+.text,
+.switch,
+.switch::after {
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.button:active:not(:disabled),
+.again:active,
+.seg.icons button:active {
+  transform: scale(0.95);
+  transition-duration: 0.06s;
+}
+.text:active {
+  transform: translateY(1px);
+}
+.switch:active::after {
+  width: 17px;
+}
+.switch:checked:active::after {
+  transform: translateX(11px);
+}
+.spinner {
+  animation:
+    spin 0.8s linear infinite,
+    appear 0.2s ease-out;
+}
+/* Done: the check draws itself. */
+[data-phase="done"] svg path {
+  stroke-dasharray: 24;
+  animation: draw 0.35s 0.05s ease-out backwards;
+}
+[data-phase="failed"] {
+  animation: shake 0.3s ease-in-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@keyframes shake {
+  25%,
+  75% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled),
+  .again:active,
+  .seg.icons button:active,
+  .text:active {
+    transform: none;
+  }
+  [data-phase] svg path,
+  [data-phase] {
+    animation: none;
+  }
+  .spinner {
+    animation: spin 0.8s linear infinite;
   }
 }
