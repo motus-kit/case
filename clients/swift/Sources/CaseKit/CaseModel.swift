@@ -53,7 +53,7 @@ final class CaseModel: ObservableObject {
       return try await self.render($0)
     }
     #if canImport(UIKit)
-      peer.on(CaseRPC.Snapshot.self) { try snapshot($0) }
+      peer.on(CaseRPC.Snapshot.self) { try await snapshot($0) }
     #endif
     defer {
       peer.close()
