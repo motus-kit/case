@@ -1,4 +1,5 @@
 // What a component is and takes: its name and facts, description, and an API table read from its types.
+import type { ReactNode } from "react";
 import { Inline, Markdown } from "./markdown";
 import type { Info } from "./state";
 
@@ -55,7 +56,7 @@ const PLATFORM: Record<string, string> = {
 };
 
 /** Name, status, where it runs, what it is for and what the doc adds. */
-export function Head({ doc }: { doc: Info }) {
+export function Head({ doc, children }: { doc: Info; children?: ReactNode }) {
   const meta = Object.entries(doc.meta ?? {});
   const links = Object.entries(doc.links ?? {}).filter(([, href]) => /^https?:\/\//.test(href));
   return (
@@ -79,6 +80,7 @@ export function Head({ doc }: { doc: Info }) {
         )}
       </div>
       {doc.description && <About text={doc.description} />}
+      {children}
       {(meta.length > 0 || links.length > 0) && (
         <div className="facts">
           {meta.length > 0 && (

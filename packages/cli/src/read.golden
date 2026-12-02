@@ -37,6 +37,6 @@ Focusable.
 
 ## Shots
 
-- web: .case/compare/Button/web/default.png
+- web: .case/shots/Button/web/default.png
 
 Files: Button.tsx, Button.doc.tsx

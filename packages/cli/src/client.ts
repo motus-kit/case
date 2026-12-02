@@ -11,7 +11,7 @@ type Reply = {
   params?: unknown;
 };
 
-const MARKS = ["case.config.tsx", "case.config.ts", ".case/server.json"];
+const MARKS = ["case.config.tsx", "case.config.ts", ".case/run/server.json"];
 
 /** The nearest folder with a config or a running server; else where we are. */
 export async function findRoot(cwd: string): Promise<string> {
@@ -23,7 +23,7 @@ export async function findRoot(cwd: string): Promise<string> {
 
 export async function readState(root: string): Promise<State | undefined> {
   try {
-    return (await Bun.file(`${root}/.case/server.json`).json()) as State;
+    return (await Bun.file(`${root}/.case/run/server.json`).json()) as State;
   } catch {
     return undefined;
   }

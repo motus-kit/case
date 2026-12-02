@@ -39,7 +39,7 @@ test("page: the doc as Markdown", () => {
       { name: "tone", type: '"a" | "b"', optional: true, kind: "value", default: '"a"', deprecated: "" },
     ],
     variants: { quiet: { tone: "b" } },
-    shots: [{ ref: "Button", target: "web", path: ".case/compare/Button/web/default.png" }],
+    shots: [{ ref: "Button", target: "web", path: ".case/shots/Button/web/default.png" }],
   });
   expectGolden(import.meta.dir, "read", `${text}\n`);
 });

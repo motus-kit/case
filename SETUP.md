@@ -38,7 +38,7 @@ casekit start               # or: the server in this terminal, its log, and the 
 
 The server starts with the first command and stops when idle. `casekit status` shows it, and `casekit stop` stops it.
 
-Shots go to `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/`, which you commit. A later shot that differs gets a `.diff.png` beside it; Accept in the viewer makes it the new baseline.
+Shots go to `.case/shots/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/`, which you commit. A later shot that differs gets a `.diff.png` beside it; Accept in the viewer makes it the new baseline.
 
 ## 4. Everyday runs
 

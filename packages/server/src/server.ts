@@ -7,6 +7,7 @@ import type { Server, ServerWebSocket } from "bun";
 import { App } from "./app";
 import { autoPort, type Config } from "./config";
 import type { Conn, Ctx } from "./ctx";
+import { CASE } from "./layout";
 import type { Log } from "./log";
 import { hash } from "./util";
 import { page } from "./web";
@@ -27,7 +28,7 @@ function allowed(h: Headers): boolean {
 
 /** macOS caps socket paths at 104 bytes. */
 export function socketPath(root: string): string {
-  const path = join(root, ".case/rpc.sock");
+  const path = join(root, CASE.socket);
   return path.length < 100 ? path : join(tmpdir(), `case-${hash(root).slice(0, 12)}.sock`);
 }
 
@@ -86,7 +87,7 @@ async function get(app: App, path: string): Promise<Response> {
   const built = app.web.file(path.slice(1));
   if (built) return new Response(built, { headers: { "cache-control": "max-age=31536000, immutable" } });
   const clean = normalize(path);
-  // A shot's URL is its path from the root: `/shots/.case/compare/…`, `/shots/.case/baseline/…`.
+  // A shot's URL is its path from the root: `/shots/.case/shots/…`, `/shots/.case/baseline/…`.
   const shot = clean.startsWith("/shots/") && clean.endsWith(".png") ? clean.slice(7) : undefined;
   const file = Bun.file(shot ? join(app.config.root, shot) : join(app.config.root, "public", clean));
   return (await file.exists())
@@ -146,7 +147,7 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     }),
   );
   const socket = socketPath(config.root);
-  mkdirSync(join(config.root, ".case"), { recursive: true });
+  mkdirSync(join(config.root, CASE.run), { recursive: true });
   if (existsSync(socket)) rmSync(socket);
   // Bun's types leave idleTimeout out for unix sockets, but it applies: a long batch must not be cut off.
   const options = { unix: socket, idleTimeout: 0, websocket, fetch: route };
