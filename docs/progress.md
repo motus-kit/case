@@ -41,7 +41,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](p
 - Phase 4, Inspect (TSX): the schema worker (`schema.ts`, `schema.worker.ts`, `checker.ts`, `props.ts`; tsgo, else `typescript`; cached in `.case/cache/schema.json`), `casekit inspect`, `ls --props/--grep`, `props.set` validation. Both compilers give the same golden. Exit checks: goldens of `examples/web` (`scripts/inspect.test.ts`), 25 ms warm, 108 ms first call (`pnpm bench`, macOS arm64).
 
 - Compare is removed from the viewer (user will do it another way). The phase 3 line above that names compare is history.
-- `examples/app` (a runnable app with docs), `examples/README.md`, `scripts/examples.test.ts` (every example is static-built and shot; a new folder is picked up). `README.md`; `pnpm readme` retakes its pictures (it stops a server running for `examples/web`).
+- `examples/app` (a runnable app with docs), `examples/README.md`, `scripts/examples.test.ts` (every example is static-built and shot; a new folder is picked up). `README.md`; `pnpm readme` retakes its header (it stops a server running for `examples/web`).
 
 - The command is `casekit` (user's decision; the product, `case.config.tsx`, `.case/` and the skill folder keep "case"). `pnpm binary [--install [dir]]` compiles it to one file (`scripts/binary.ts`, `--install` defaults to `~/.local/bin`); `scripts/binary.test.ts` runs it with no Bun or Node on PATH.
 - CI: Linux on every push, macOS on pull requests and `main` only (user's decision). Status target is 25 ms (user's decision).
