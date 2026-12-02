@@ -61,6 +61,9 @@ private val ROLES =
     Role.DropdownList to "combobox",
   )
 
+/** As JavaScript writes a number: no ".0" on a whole one. */
+internal fun number(f: Float): String = if (f == Math.round(f).toFloat()) "${Math.round(f)}" else "$f"
+
 private fun words(s: String?) = s?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }?.joinToString(" ")
 
 /** The doc's merged semantics, as lines; null when the stage holds no composition. */
@@ -78,10 +81,13 @@ internal fun semanticsTree(stage: View, origin: Placed, density: Float): String?
     val edit = c.getOrNull(SemanticsProperties.EditableText)?.text
     val toggle = c.getOrNull(SemanticsProperties.ToggleableState)
     val known = c.getOrNull(SemanticsProperties.Role)?.let { ROLES[it] }
+    val range = c.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
+    val slider = range != null && SemanticsActions.SetProgress in c
     val role =
       when {
         edit != null -> "textbox"
         known != null -> known
+        slider -> "slider"
         SemanticsProperties.Heading in c -> "heading"
         SemanticsActions.OnClick in c -> "button"
         label != null || text != null -> "text"
@@ -89,9 +95,13 @@ internal fun semanticsTree(stage: View, origin: Placed, density: Float): String?
       } ?: return null
     val flags = buildList {
       if (SemanticsProperties.Disabled in c) add("disabled")
-      if (toggle == ToggleableState.On || c.getOrNull(SemanticsProperties.Selected) == true)
-        add("checked")
+      if (toggle == ToggleableState.On) add("checked")
+      if (c.getOrNull(SemanticsProperties.Selected) == true) add("selected")
+      // Collapse is offered by what is open.
+      if (SemanticsActions.Collapse in c) add("expanded")
       if (!edit.isNullOrEmpty()) add("value ${quote(edit)}")
+      else if (slider && range != null)
+        add("value ${quote(c.getOrNull(SemanticsProperties.StateDescription) ?: number(range.current))}")
     }
     val b = n.boundsInWindow
     val box = listOf(b.left + dx, b.top + dy, b.width, b.height).map { it.toDouble() / density }

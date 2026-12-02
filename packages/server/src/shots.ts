@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join, relative } from "node:path";
 import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
 import { diff, lineChanges, THRESHOLD } from "./compare";
+import { lint } from "./lint";
 import { hash } from "./util";
 
 export type ShotData = Infer<typeof Shot>;
@@ -78,7 +79,7 @@ export class Shots {
       out = this.#compare(shot, { file, data: readFileSync(file) });
     }
     if (tree !== undefined && shot.path)
-      out = { ...out, tree: this.#tree(shot, join(this.root, shot.path), tree) };
+      out = { ...out, tree: this.#tree(shot, join(this.root, shot.path), lint(tree, shot.target)) };
     this.#entries.set(`${folder(shot)} ${shot.ref}`, { ...out, key });
     this.#timer ??= setTimeout(() => this.flush(), 50);
     return out;

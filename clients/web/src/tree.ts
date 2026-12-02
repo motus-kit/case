@@ -51,8 +51,9 @@ export function tree(origin: { x: number; y: number }): string {
       const flags = [
         n.matches(":disabled") || n.getAttribute("aria-disabled") === "true" ? "disabled" : "",
         n.matches(":checked") || n.getAttribute("aria-checked") === "true" ? "checked" : "",
+        n.getAttribute("aria-selected") === "true" ? "selected" : "",
         n.getAttribute("aria-expanded") === "true" ? "expanded" : "",
-        input === "textbox" && (n as HTMLInputElement).value
+        (input === "textbox" || input === "slider") && (n as HTMLInputElement).value
           ? `value ${JSON.stringify((n as HTMLInputElement).value)}`
           : "",
       ].filter(Boolean);

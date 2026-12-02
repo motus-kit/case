@@ -16,8 +16,10 @@ export const BUDGETS: Record<string, number> = {
   // 15 for finding a doc saved or deleted before the watcher says so,
   // 45 for the tree beside each shot: kept, its changed lines said, accepted with it,
   // 5 for pruning deleted docs once per listing and plain per-pixel writes in diff: speed,
-  // 40 for .case/ in one place: shots/, cache/, run/, a README, and clearing what an older case left.
-  "packages/server": 4780,
+  // 40 for .case/ in one place: shots/, cache/, run/, a README, and clearing what an older case left,
+  // 10 for shrinking an app's picture that is over maxEdge (React Native's view-shot can't be told),
+  // 30 for flagging a tree's controls too small to tap or with no name, the same on every target.
+  "packages/server": 4820,
   // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
   // 10 for one line per reason a run skipped, and how to connect a native app,
   // 25 for casekit manifest, the whole interface as data, 45 for its exit codes and output types,

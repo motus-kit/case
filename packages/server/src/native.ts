@@ -195,7 +195,7 @@ export class Native {
           render: Math.max(0, ms() - t.wait - settle - t.capture - encoded),
         },
       };
-      return shots.save(shot, got.key, shot.status === "same" ? undefined : { file, data: png });
+      return shots.save(shot, got.key, shot.status === "same" ? undefined : { file, data: png }, got.r.tree);
     } catch (e) {
       const code = e instanceof RpcError ? e.code : Code.capture;
       return { ...base, status: "error", ms: ms(), error: { code, message: (e as Error).message } };
