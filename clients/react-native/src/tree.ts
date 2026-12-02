@@ -70,8 +70,9 @@ export function tree(root: Host): string | undefined {
       ].filter(Boolean);
       out.push(`${pad}${[role, name && JSON.stringify(name), ...flags, at(n)].filter(Boolean).join(" ")}`);
     }
-    // A Text says its words in one line; an image's insides are its picture.
-    if (/Text$/.test(kind)) {
+    // A Text says its words in one line; an image's insides are its picture. Fabric names an outer
+    // Text a Paragraph, and a Text inside it a Text with no box of its own.
+    if (/(Text|Paragraph)$/.test(kind)) {
       const text = n.textContent?.replace(/\s+/g, " ").trim();
       if (text) out.push(`${pad}${role ? "  " : ""}text ${JSON.stringify(text)} ${at(n)}`);
       return;
