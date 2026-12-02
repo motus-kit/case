@@ -52,19 +52,27 @@ export function tree(root: Host): string | undefined {
     const role = roleOf(p, kind);
     if (role) {
       const name = [p["aria-label"], p.accessibilityLabel, p.placeholder, p.alt].find((v) => v);
-      const value = role === "textbox" ? (p.value ?? p.defaultValue) : undefined;
+      const said = (p.accessibilityValue ?? {}) as { text?: string; now?: number };
+      const value =
+        role === "textbox"
+          ? (p.value ?? p.defaultValue)
+          : role === "slider"
+            ? (said.text ?? said.now ?? p["aria-valuenow"] ?? p.value)
+            : undefined;
       const flags = [
         p["aria-disabled"] === true || state.disabled === true ? "disabled" : "",
         p["aria-checked"] === true || state.checked === true || (role === "switch" && p.value === true)
           ? "checked"
           : "",
+        p["aria-selected"] === true || state.selected === true ? "selected" : "",
         p["aria-expanded"] === true || state.expanded === true ? "expanded" : "",
-        value ? `value ${JSON.stringify(value)}` : "",
+        value !== undefined && value !== "" ? `value ${JSON.stringify(String(value))}` : "",
       ].filter(Boolean);
       out.push(`${pad}${[role, name && JSON.stringify(name), ...flags, at(n)].filter(Boolean).join(" ")}`);
     }
-    // A Text says its words in one line; an image's insides are its picture.
-    if (/Text$/.test(kind)) {
+    // A Text says its words in one line; an image's insides are its picture. Fabric names an outer
+    // Text a Paragraph, and a Text inside it a Text with no box of its own.
+    if (/(Text|Paragraph)$/.test(kind)) {
       const text = n.textContent?.replace(/\s+/g, " ").trim();
       if (text) out.push(`${pad}${role ? "  " : ""}text ${JSON.stringify(text)} ${at(n)}`);
       return;
