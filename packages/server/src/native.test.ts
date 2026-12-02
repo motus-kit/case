@@ -227,13 +227,13 @@ test("a picture that failed is an error, not a picture of the device", async () 
 
 test("what rendered is kept beside the picture, and a change in it is one", async () => {
   const a = connect("ios-1", "D1", "v1");
-  tree = 'button "Save" 0,0 20x10';
+  tree = 'button "Save" 0,0 60x50';
   const [first] = await shoot();
   expect(first?.tree).toEqual({ path: ".case/shots/Button/react-native/default.tree.txt" });
   expect(readFileSync(join(root, first?.tree?.path ?? ""), "utf8")).toBe(`${tree}\n`);
   writeFileSync(source(), "v2");
   native.ran(a.client, { "Button.tsx": sha("v2") });
-  tree = 'button "Send" 0,0 20x10';
+  tree = 'button "Send" 0,0 60x50';
   const [next] = await shoot();
   expect(next?.tree?.changes?.length).toBeGreaterThan(0);
   expect((await shoot())[0]).toMatchObject({ status: "cached", tree: { path: first?.tree?.path } });
