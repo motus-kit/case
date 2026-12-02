@@ -27,6 +27,7 @@ import { images } from "./images";
 import { quiet } from "./quiet";
 import { ran } from "./ran";
 import { Still } from "./Still";
+import { bytes, viewShot } from "./snapshot";
 import { type Host, tree } from "./tree";
 
 type Props = Record<string, Json>;
@@ -36,6 +37,8 @@ type Rendered = { rect: Rect; settle: number; error?: Infer<typeof RenderError>;
 type Rect = { x: number; y: number; width: number; height: number };
 
 const IMAGES_MS = 4000;
+/** What the server puts around the doc in a picture, as the box around it. */
+const PAD = 8;
 
 class Boundary extends Component<{ onError(f: Failure): void; children?: ReactNode }> {
   override state = { failed: false };
@@ -81,6 +84,7 @@ export function CaseHost({ url, background = "#fff" }: { url?: string; backgroun
   // Before anything below can warn.
   useState(quiet);
   const box = useRef<ComponentRef<typeof View>>(null);
+  const framed = useRef<ComponentRef<typeof View>>(null);
   const failure = useRef<Failure>(undefined);
   const address = url ?? registry().url;
 
@@ -136,6 +140,7 @@ export function CaseHost({ url, background = "#fff" }: { url?: string; backgroun
       }
     };
 
+    const capture = viewShot();
     return connect(
       address,
       {
@@ -144,6 +149,12 @@ export function CaseHost({ url, background = "#fff" }: { url?: string; backgroun
           const r = await render(ref.id, ref.variant, props, width);
           return { ...r, scale: PixelRatio.get(), rev: "" };
         },
+        ...(capture && {
+          snapshot: async () => {
+            if (!framed.current) throw new RpcError(Code.capture, "nothing is shown");
+            return bytes(await capture(framed.current, { format: "png", result: "base64" }));
+          },
+        }),
       },
       (peer) => {
         action.report = (name, args) =>
@@ -159,13 +170,19 @@ export function CaseHost({ url, background = "#fff" }: { url?: string; backgroun
     <View style={{ flex: 1, backgroundColor: background, paddingTop: 72, paddingHorizontal: 16 }}>
       <Still />
       <View
-        ref={box}
+        ref={framed}
         collapsable={false}
-        style={shown?.width ? { width: shown.width } : { alignSelf: "flex-start", maxWidth: "100%" }}
+        style={{ alignSelf: "flex-start", margin: -PAD, padding: PAD, backgroundColor: background }}
       >
-        <Boundary key={shown?.key} onError={onError}>
-          {shown?.el}
-        </Boundary>
+        <View
+          ref={box}
+          collapsable={false}
+          style={shown?.width ? { width: shown.width } : { maxWidth: "100%" }}
+        >
+          <Boundary key={shown?.key} onError={onError}>
+            {shown?.el}
+          </Boundary>
+        </View>
       </View>
     </View>
   );

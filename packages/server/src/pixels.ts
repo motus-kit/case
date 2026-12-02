@@ -1,6 +1,7 @@
 // A native shot's pixels: from the app itself, or from the screen of its device.
 import { type ClientMethods, Code, type Result, RpcError } from "@motus-kit/case";
 import { type Job, PAD, RENDER_MS } from "./capture";
+import { readPng } from "./compare";
 import type { Devices } from "./devices";
 import { type Bitmap, clip, crop, writePng } from "./image";
 import type { Client } from "./pool";
@@ -19,7 +20,7 @@ export async function picture(
     const png = await app.client
       .call("snapshot", { rect: padded(r.rect), maxEdge: job.maxEdge }, RENDER_MS)
       .catch((e: RpcError) => e);
-    if (!(png instanceof Error)) return () => png;
+    if (!(png instanceof Error)) return () => fit(png, job.maxEdge);
     // React Native, and old Android, can't take their own picture.
     if (png.code !== Code.unknownMethod) throw png;
     if (job.capture) throw new RpcError(Code.capture, "this app can't take its own picture");
@@ -41,4 +42,13 @@ function cut(bmp: Bitmap, { rect, scale }: Rendered, maxEdge: number): Uint8Arra
   const on = clip(box, bmp.width, bmp.height);
   if (!on.width || !on.height) throw new RpcError(Code.capture, "rendered off the screen");
   return writePng(crop(bmp, on, maxEdge));
+}
+
+/** A client's picture, no edge longer than `maxEdge`: React Native's view-shot can't be told. */
+export function fit(png: Uint8Array, maxEdge: number): Uint8Array {
+  const v = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  if (png.length < 24 || Math.max(v.getUint32(16), v.getUint32(20)) <= maxEdge) return png;
+  const { width, height, data } = readPng(png);
+  const bitmap: Bitmap = { width, height, data, row: (y) => y * width * 4, order: [0, 1, 2] };
+  return writePng(crop(bitmap, { x: 0, y: 0, width, height }, maxEdge));
 }

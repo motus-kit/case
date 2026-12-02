@@ -5,6 +5,8 @@ const { join, resolve } = require("node:path");
 const REGISTRY = "@motus-kit/case/registry";
 // One copy each, the app's, whoever imports them.
 const SHARED = /^(react|react-native)(\/|$)/;
+/** Used when the app has it, and an empty module when not. */
+const OPTIONAL = new Set(["react-native-view-shot"]);
 
 /** `root` is the folder of case.config.tsx, when it isn't the app's. */
 exports.withCase = (config, { root = "." } = {}) => {
@@ -25,7 +27,13 @@ exports.withCase = (config, { root = "." } = {}) => {
     if (name === REGISTRY) return { type: "sourceFile", filePath: registry };
     const next = resolver.resolveRequest ?? context.resolveRequest;
     const shared = SHARED.test(name) && !context.originModulePath.includes("/node_modules/");
-    return next(shared ? { ...context, originModulePath: app } : context, name, platform);
+    const at = shared || OPTIONAL.has(name) ? { ...context, originModulePath: app } : context;
+    if (!OPTIONAL.has(name)) return next(at, name, platform);
+    try {
+      return next(at, name, platform);
+    } catch {
+      return { type: "empty" };
+    }
   };
   return {
     ...config,
