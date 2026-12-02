@@ -29,6 +29,8 @@ type Fake = { client: Client; renders: Json[] };
 /** What an app answers to `snapshot`: bytes, or an error. */
 let snapshot: () => Uint8Array;
 let snapshots: Json[] = [];
+/** What an app says rendered. */
+let tree: string | undefined;
 function connect(id: string, device: string | undefined, ran: string, onRender = () => {}): Fake {
   const renders: Json[] = [];
   const client = {
@@ -39,7 +41,8 @@ function connect(id: string, device: string | undefined, ran: string, onRender =
       }
       renders.push(params);
       onRender();
-      return { rev: "", rect: { x: 10, y: 10, width: 20, height: 10 }, scale: 1, settle: 1 };
+      const rect = { x: 10, y: 10, width: 20, height: 10 };
+      return { rev: "", rect, scale: 1, settle: 1, ...(tree === undefined ? {} : { tree }) };
     },
     notify() {},
   } as unknown as Client;
@@ -65,6 +68,7 @@ beforeEach(async () => {
   await docs.scan();
   screens = [];
   snapshots = [];
+  tree = undefined;
   snapshot = () => {
     throw new RpcError(Code.unknownMethod, "unknown method snapshot");
   };
@@ -218,4 +222,18 @@ test("a picture that failed is an error, not a picture of the device", async () 
   };
   expect((await shoot())[0]?.error?.message).toBe("rendered off the screen");
   expect(screens).toEqual([]);
+});
+
+test("what rendered is kept beside the picture, and a change in it is one", async () => {
+  const a = connect("ios-1", "D1", "v1");
+  tree = 'button "Save" 0,0 20x10';
+  const [first] = await shoot();
+  expect(first?.tree).toEqual({ path: ".case/shots/Button/react-native/default.tree.txt" });
+  expect(readFileSync(join(root, first?.tree?.path ?? ""), "utf8")).toBe(`${tree}\n`);
+  writeFileSync(source(), "v2");
+  native.ran(a.client, { "Button.tsx": sha("v2") });
+  tree = 'button "Send" 0,0 20x10';
+  const [next] = await shoot();
+  expect(next?.tree?.changes?.length).toBeGreaterThan(0);
+  expect((await shoot())[0]).toMatchObject({ status: "cached", tree: { path: first?.tree?.path } });
 });
