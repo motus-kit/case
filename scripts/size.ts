@@ -15,8 +15,9 @@ export const BUDGETS: Record<string, number> = {
   // 20 for --session: props and shot files of its own, held against the one baseline,
   // 15 for finding a doc saved or deleted before the watcher says so,
   // 45 for the tree beside each shot: kept, its changed lines said, accepted with it,
-  // 5 for pruning deleted docs once per listing and plain per-pixel writes in diff: speed.
-  "packages/server": 4740,
+  // 5 for pruning deleted docs once per listing and plain per-pixel writes in diff: speed,
+  // 40 for .case/ in one place: shots/, cache/, run/, a README, and clearing what an older case left.
+  "packages/server": 4780,
   // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
   // 10 for one line per reason a run skipped, and how to connect a native app,
   // 25 for casekit manifest, the whole interface as data, 45 for its exit codes and output types,
@@ -32,8 +33,9 @@ export const BUDGETS: Record<string, number> = {
   // 60 for controls picked by prop type, 40 for picking what fills a node prop,
   // 200 for the node prop editor: a dialog with a code editor, and node props as JSX in the code view,
   // 20 for accepting one device's shots and surviving a failed reload or a bad link,
-  // 65 for the tree: what rendered, as text, with each node's box.
-  "clients/web": 2285,
+  // 65 for the tree: what rendered, as text, with each node's box,
+  // 70 for a .doc.md laid out as written: an intro, its own sections, the page's parts where it names them.
+  "clients/web": 2355,
   // 400, 75 for the tree: the host tree as text, through the DOM node APIs.
   "clients/react-native": 475,
 };

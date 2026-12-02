@@ -24,9 +24,9 @@ test("two refs never share a file, and none leaves the folder", () => {
   };
   const refs = ["A", "A:a b", "A:a_b", "A:Big", "A:big", "..:.."];
   const paths = refs.map(save);
-  expect(paths[0]).toBe(".case/compare/A/web/default.png");
+  expect(paths[0]).toBe(".case/shots/A/web/default.png");
   expect(new Set(paths.map((p) => p.toLowerCase())).size).toBe(refs.length);
-  expect(paths.every((p) => p.startsWith(".case/compare/") && !p.includes(".."))).toBe(true);
+  expect(paths.every((p) => p.startsWith(".case/shots/") && !p.includes(".."))).toBe(true);
   // Shooting again keeps every name.
   expect(refs.map(save)).toEqual(paths);
   shots.flush();
@@ -49,7 +49,7 @@ test("the first shot is the baseline, a changed one gets a diff until it is acce
   // One pixel in two hundred is over the threshold.
   const changed = take(picture(7));
   expect(changed.diff?.ratio).toBe(1 / 200);
-  expect(changed.diff?.path).toBe(".case/compare/A/web/default.diff.png");
+  expect(changed.diff?.path).toBe(".case/shots/A/web/default.diff.png");
   const marks = readPng(readFileSync(join(root, changed.diff?.path ?? "")));
   expect([...marks.data.subarray(7 * 4, 7 * 4 + 3)]).toEqual([230, 40, 40]);
   expect(changed.diff?.box).toEqual({ x: 7, y: 0, width: 1, height: 1 });
@@ -63,14 +63,14 @@ test("the first shot is the baseline, a changed one gets a diff until it is acce
 
   expect(shots.accept([]).map((s) => s.ref)).toEqual(["A"]);
   expect(shots.list()[0]?.diff).toBeUndefined();
-  expect(existsSync(join(root, ".case/compare/A/web/default.diff.png"))).toBe(false);
-  expect(existsSync(join(root, ".case/compare/A/web/default.side.png"))).toBe(false);
+  expect(existsSync(join(root, ".case/shots/A/web/default.diff.png"))).toBe(false);
+  expect(existsSync(join(root, ".case/shots/A/web/default.side.png"))).toBe(false);
   expect(take(picture(7)).diff).toBeUndefined();
 
   // A cached shot is held against its baseline again, which may have moved under it.
   writeFileSync(join(root, ".case/baseline/A/web/default.png"), picture());
   const cached = shots.save(
-    { ref: "A", target: "web", status: "cached", path: ".case/compare/A/web/default.png" },
+    { ref: "A", target: "web", status: "cached", path: ".case/shots/A/web/default.png" },
     "k",
   );
   expect(cached.diff?.ratio).toBe(1 / 200);
@@ -92,7 +92,7 @@ test("a session's shot has its own file, is held against the baseline, and is ne
   take(picture());
   const s = take(picture(7), "x");
   expect([s.path, s.baseline]).toEqual([
-    ".case/compare/A/web@x/default.png",
+    ".case/shots/A/web@x/default.png",
     ".case/baseline/A/web/default.png",
   ]);
   expect(s.diff?.ratio).toBe(1 / 200);
@@ -123,7 +123,7 @@ test("accepting one device leaves another's diff, and a lost capture is skipped"
     ["phone", false],
     ["tablet", true],
   ]);
-  rmSync(join(root, ".case/compare/A/ios-tablet/default.png"));
+  rmSync(join(root, ".case/shots/A/ios-tablet/default.png"));
   expect(shots.accept([])).toEqual([]);
   shots.flush();
 });
@@ -137,7 +137,7 @@ test("the tree: kept beside the shot, its changed lines said, accepted with it",
     return shots.save({ ...shot, ...(session ? { session } : {}) }, "k", { file, data: picture() }, tree);
   };
   const was = 'button "Save" 0,0 61x37\n  text "Save" 8,4 45x29';
-  expect(take(was).tree).toEqual({ path: ".case/compare/A/web/default.tree.txt" });
+  expect(take(was).tree).toEqual({ path: ".case/shots/A/web/default.tree.txt" });
   expect(readFileSync(join(root, ".case/baseline/A/web/default.tree.txt"), "utf8")).toBe(`${was}\n`);
   // Same pixels, other words: the tree says so.
   const now = was.replace(/Save/g, "Go");
@@ -150,7 +150,7 @@ test("the tree: kept beside the shot, its changed lines said, accepted with it",
   ]);
   // A session's tree is held against the one baseline, and never makes it.
   expect(take(now, "s").tree?.changes).toHaveLength(4);
-  expect(shots.accept([]).map((s) => s.tree)).toEqual([{ path: ".case/compare/A/web/default.tree.txt" }]);
+  expect(shots.accept([]).map((s) => s.tree)).toEqual([{ path: ".case/shots/A/web/default.tree.txt" }]);
   expect(readFileSync(join(root, ".case/baseline/A/web/default.tree.txt"), "utf8")).toBe(`${now}\n`);
   expect(take(now).tree?.changes).toBeUndefined();
   shots.flush();
