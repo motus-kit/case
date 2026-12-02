@@ -91,7 +91,7 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
   expect((await casekit("set Button title=Other --session a")).code).toBe(0);
   const mine = await casekit("shot Button --session a");
   expect(mine.out).toMatch(
-    /^shot web Button \.case\/compare\/Button\/web@a\/default\.png .*\ndiff web Button /,
+    /^shot web Button \.case\/shots\/Button\/web@a\/default\.png .*\ndiff web Button /,
   );
   expect((await casekit("shot Button")).out).toStartWith("cached web Button ");
   expect((await casekit("accept")).out).toBe("accept nothing changed\n");
