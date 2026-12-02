@@ -87,7 +87,8 @@ func treeText(_ nodes: [TreeNode], from origin: CGPoint) -> String {
     let name = label.isEmpty ? words((o as? UITextField)?.placeholder) : label
     var flags: [String] = []
     if t.contains(.notEnabled) { flags.append("disabled") }
-    if t.contains(.selected) || (toggle && value == "1") { flags.append("checked") }
+    if toggle && value == "1" { flags.append("checked") }
+    if t.contains(.selected) { flags.append("selected") }
     if role == "textbox" || role == "slider", !value.isEmpty { flags.append("value \(quote(value))") }
     return TreeNode(role: role, name: name.isEmpty ? nil : name, flags: flags, frame: frame)
   }

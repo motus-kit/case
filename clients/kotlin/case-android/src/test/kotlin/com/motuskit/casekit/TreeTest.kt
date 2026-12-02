@@ -28,4 +28,9 @@ class TreeTest {
       treeText(nodes).split("\n"),
     )
   }
+
+  @Test
+  fun numbersAsJavaScriptWritesThem() {
+    assertEquals(listOf("40", "0.5"), listOf(number(40f), number(0.5f)))
+  }
 }

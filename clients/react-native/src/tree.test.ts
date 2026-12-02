@@ -40,6 +40,22 @@ test("the host tree as the lines every client writes", () => {
   ]);
 });
 
+test("selected, expanded and a slider's value, in the words every client uses", () => {
+  const root = el(
+    "RN:View",
+    0,
+    {},
+    el("RN:View", 1, { role: "tab", accessibilityLabel: "Home", accessibilityState: { selected: true } }),
+    el("RN:View", 2, { role: "button", accessibilityLabel: "More", "aria-expanded": true }),
+    el("RN:View", 3, { role: "adjustable", accessibilityLabel: "Volume", accessibilityValue: { now: 40 } }),
+  );
+  expect(tree(root)?.split("\n")).toEqual([
+    'tab "Home" selected 1,1 40x20',
+    'button "More" expanded 2,2 40x20',
+    'slider "Volume" value "40" 3,3 40x20',
+  ]);
+});
+
 test("an app before the node APIs sends no tree", () => {
   expect(tree({})).toBeUndefined();
 });
