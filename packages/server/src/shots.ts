@@ -1,4 +1,4 @@
-// Shots on disk. Every capture lands in .case/compare; the first of each becomes its baseline in
+// Shots on disk. Every capture lands in .case/shots; the first of each becomes its baseline in
 // .case/baseline, which is committed. A later capture that differs gets a diff, until accepted.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -10,7 +10,7 @@ export type ShotData = Infer<typeof Shot>;
 type Entry = ShotData & { key: string };
 const list = contract.server["shots.list"].result;
 
-/** Keeps the baselines and this file, ignores the rest: profile, logs, socket, cache, compare. */
+/** Keeps the baselines and this file, ignores the rest: shots, cache, the running server. */
 const IGNORE =
   "# Made by case. Baselines are committed, the rest is made again.\n/*\n!/.gitignore\n!/baseline/\n";
 
@@ -52,11 +52,11 @@ export class Shots {
     return list.check(shots, "") ? [] : shots;
   }
 
-  /** Where a capture goes: `.case/compare/<id>/<target>/<variant>.png`. */
+  /** Where a capture goes: `.case/shots/<id>/<target>/<variant>.png`. */
   file(folder: string, ref: string): string {
     const [id = "", variant = "default"] = ref.split(":");
     const safe = (s: string) => s.replace(/[^\w.-]+|^\.+/g, "_");
-    const plain = join(this.out, "compare", safe(id), folder, safe(variant));
+    const plain = join(this.out, "shots", safe(id), folder, safe(variant));
     // "a b" and "a_b" make the same name, and macOS ignores case: the later one gets a suffix.
     const path = relative(this.root, `${plain}.png`).toLowerCase();
     const taken = [...this.#entries].some(
@@ -122,7 +122,7 @@ export class Shots {
     return join(
       this.out,
       "baseline",
-      relative(join(this.out, "compare"), file).replace(/@[\w-]+(?=\/[^/]+$)/, ""),
+      relative(join(this.out, "shots"), file).replace(/@[\w-]+(?=\/[^/]+$)/, ""),
     );
   }
 

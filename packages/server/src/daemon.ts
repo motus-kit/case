@@ -14,6 +14,7 @@ import { join, relative } from "node:path";
 import { VERSION } from "@motus-kit/case";
 import { ALL } from "./capture";
 import { type Flags, loadConfig } from "./config";
+import { CASE, tidy } from "./layout";
 import { type Level, Log } from "./log";
 import { serve, socketPath } from "./server";
 
@@ -66,12 +67,12 @@ async function lock(file: string, socket: string): Promise<boolean> {
 /** Runs until stopped. False when another server already has the project. */
 export async function start(o: StartOptions): Promise<boolean> {
   const config = await loadConfig(o.cwd, o.config, o.flags);
-  const dir = join(config.root, ".case");
-  mkdirSync(dir, { recursive: true });
-  const [lockFile, info] = [join(dir, "server.lock"), join(dir, "server.json")];
+  const at = (p: string) => join(config.root, p);
+  mkdirSync(at(CASE.run), { recursive: true });
+  const [lockFile, info] = [at(CASE.lock), at(CASE.server)];
   if (!(await lock(lockFile, socketPath(config.root)))) return false;
   const log = new Log({
-    file: join(dir, "server.log"),
+    file: at(CASE.log),
     ...(o.level ? { level: o.level } : {}),
     ...(o.json ? { json: true } : {}),
     // JSON streams from the first line. Text waits for the summary, then tails.
@@ -92,6 +93,7 @@ export async function start(o: StartOptions): Promise<boolean> {
       started: Date.now(),
     };
     writeFileSync(info, JSON.stringify(state));
+    tidy(config.root);
     log.info("case", `${VERSION} root ${config.root} config ${config.path ?? "none"}`);
     log.info("listen", `${app.url} sock ${socket}`);
     app.onStop = stopped;
@@ -116,7 +118,7 @@ export async function start(o: StartOptions): Promise<boolean> {
               .join(", ") || "none"
           })`,
         ],
-        ["log", relative(config.root, join(dir, "server.log"))],
+        ["log", CASE.log],
         ["pid", String(process.pid)],
         ["stop", "Ctrl-C"],
       ];

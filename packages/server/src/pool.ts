@@ -4,6 +4,7 @@ import { type ClientMethods, Code, type Peer, RpcError, type ServerMethods } fro
 import { Browser } from "./browser";
 import type { Config } from "./config";
 import { findBrowser, install } from "./install";
+import { CASE } from "./layout";
 import type { Log } from "./log";
 import { single } from "./util";
 
@@ -46,7 +47,7 @@ export class Pool {
     }
     if (!found) throw new RpcError(Code.capture, `no browser at "${this.config.browser}"`);
     const started = Date.now();
-    const browser = new Browser(found, join(this.config.root, ".case/browser-profile"));
+    const browser = new Browser(found, join(this.config.root, CASE.browser));
     this.#browser = browser;
     browser.onExit = () => this.#exited(browser);
     browser.onEvent = (method, session) => {

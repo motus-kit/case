@@ -479,6 +479,10 @@ figcaption a {
   gap: 12px;
   margin-bottom: 20px;
 }
+/* What the doc wrote above each part. */
+.section > .md:not(:last-child) {
+  margin-bottom: 24px;
+}
 .section-head h2 {
   margin-right: auto;
   font-size: 20px;
