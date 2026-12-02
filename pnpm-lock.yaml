@@ -26,6 +26,9 @@ importers:
       '@motus-kit/case':
         specifier: workspace:*
         version: link:../../packages/core
+      react-native-view-shot:
+        specifier: '>=4'
+        version: 6.4.0(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/react':
         specifier: 19.3.3
@@ -918,6 +921,19 @@ packages:
 
   react-is@18.3.1:
     resolution: {integrity: sha512-/LLMVyas0ljjAtoYiPqYiL8VWXzUUdThrmU5+n20DZv+a+ClRoevUzw5JxU+Ieh5/c87ytoTBV9G1FiKfNJdmg==}
+
+  react-native-view-shot@6.4.0:
+    resolution: {integrity: sha512-sogsdM4ZdW7CRJOpe6ykLC+qH3mw+2RhYk1+8K9dbY9JKAaYOcmsFKD6O5OlNLc5HdDntr2yoBmR0Ircw1Mjiw==}
+    engines: {node: '>=20.19.4', npm: '>=10'}
+    peerDependencies:
+      html2canvas-pro: ^2.0.0
+      react: '>=18.0.0'
+      react-native: '>=0.80.0'
+    peerDependenciesMeta:
+      html2canvas-pro:
+        optional: true
+      react-native:
+        optional: true
 
   react-native@0.88.1:
     resolution: {integrity: sha512-wajWcLZ93GCN7k4Uwh4CS4L2Ah8ohcvkOXnvIYmh4Yvuqho5j3APZ9qozK+nQrHWSgauq4h8D3HN5DKK84SrHA==}
@@ -1932,6 +1948,12 @@ snapshots:
       scheduler: 0.28.0
 
   react-is@18.3.1: {}
+
+  react-native-view-shot@6.4.0(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      react-native: 0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.1)
 
   react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.1):
     dependencies:
