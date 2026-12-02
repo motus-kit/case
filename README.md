@@ -56,7 +56,7 @@ pnpm install
 pnpm binary --install      # once: puts casekit in ~/.local/bin, which must be on your PATH
 cd examples/app
 casekit ls                 # what there is
-casekit shot TaskRow:due   # a PNG in .case/compare/, held against .case/baseline/
+casekit shot TaskRow:due   # a PNG in .case/shots/, held against .case/baseline/
 casekit inspect TaskRow    # its props and types
 casekit open               # the viewer
 ```
@@ -97,17 +97,37 @@ export default doc(Button, {
 });
 ```
 
-Or a `Button.doc.md` beside any doc, `.tsx`, `.swift` or `.kt`: the same fields as front matter, and Markdown under it shown as the Guide. Keys it doesn't know show as meta. A Source link to GitHub or GitLab is added from the git remote.
+Or a `Button.doc.md` beside any doc, `.tsx`, `.swift` or `.kt`. Write it as you would any page; the viewer lays it out as you wrote it:
 
-```
+- Front matter, optional: `status`, `description`, `accessibility`, `links:` (indented `label: url`). Other keys show as facts under the title.
+- Text before the first `##` sits under the title.
+- Each `## Heading` is a section, with its own entry in the page's contents, in the order written.
+- A heading named `Playground`, `Variants`, `API` or `Screenshots` puts that part of the page there, with your text above it. Parts you don't name keep their place: Playground and Variants first, API and Screenshots last.
+
+A Source link to GitHub or GitLab is added from the git remote.
+
+```md
 ---
+
 status: stable
 links:
-  Figma: https://figma.com/…
+Figma: https://figma.com/…
 owner: Design system
 ---
 
 Use a button for an action on this page; a link to go somewhere else.
+
+## When to use
+
+One main action per view.
+
+## Variants
+
+Each tone, as it renders.
+
+## Accessibility
+
+A real `<button>`: focus, Enter and Space.
 ```
 
 ## React Native
