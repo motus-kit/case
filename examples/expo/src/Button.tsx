@@ -15,6 +15,7 @@ export function Button({ title, tone = "solid", disabled = false, onPress }: But
   const solid = tone === "solid";
   return (
     <Pressable
+      role="button"
       disabled={disabled}
       onPress={onPress}
       style={{

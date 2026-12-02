@@ -59,3 +59,8 @@ test("selected, expanded and a slider's value, in the words every client uses", 
 test("an app before the node APIs sends no tree", () => {
   expect(tree({})).toBeUndefined();
 });
+
+test("Fabric's Paragraph is a Text, nested Texts and all", () => {
+  const root = el("RN:View", 0, {}, el("RN:Paragraph", 2, {}, raw("12.4"), el("RN:Text", 0, {}, raw(" km"))));
+  expect(tree(root)).toBe('text "12.4 km" 2,2 40x20');
+});
