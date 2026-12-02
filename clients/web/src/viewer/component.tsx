@@ -4,9 +4,10 @@ import { Api, Head } from "./about";
 import { Code } from "./code";
 import { Fields, propsOf } from "./fields";
 import { CodeIcon, Fit, Laptop, Pencil, Phone, Tablet } from "./icons";
-import { Markdown } from "./markdown";
+import { Inline, Markdown } from "./markdown";
 import { groupShots, ShotGroups, Wait } from "./pages";
 import { type Called, Preview } from "./preview";
+import { layout, type Part } from "./sections";
 import { docHref, type Info, shoot, trySetProps, useStore } from "./state";
 
 const WIDTHS = [
@@ -39,19 +40,26 @@ function Widths({ width, set }: { width: number | undefined; set(w: number | und
 }
 
 /** A titled part of the page, with an id the contents list can find. */
-function Section(p: { id: string; title: ReactNode; tools?: ReactNode; children: ReactNode }) {
+function Section(p: {
+  id: string;
+  title: ReactNode;
+  tools?: ReactNode;
+  lead?: string;
+  children?: ReactNode;
+}) {
   return (
     <section id={p.id} aria-label={p.id} className="section">
       <header className="section-head">
         <h2>{p.title}</h2>
         {p.tools}
       </header>
+      {p.lead && <Markdown text={p.lead} shift={0} />}
       {p.children}
     </section>
   );
 }
 
-function Playground({ doc, variant }: { doc: Info; variant: string }) {
+function Playground({ doc, variant, lead }: { doc: Info; variant: string; lead: string }) {
   const { manifest } = useStore();
   const [width, setWidth] = useState<number>();
   const [calls, setCalls] = useState<Called[]>([]);
@@ -59,6 +67,7 @@ function Playground({ doc, variant }: { doc: Info; variant: string }) {
   return (
     <Section
       id="playground"
+      lead={lead}
       title={
         <>
           Playground
@@ -122,6 +131,9 @@ function Variant({ doc, variant }: { doc: Info; variant: string }) {
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Entry = { id: string; label: string; deep?: boolean };
+
+const LABEL = { playground: "Playground", variants: "Variants", api: "API", screenshots: "Screenshots" };
+const name = (p: Part) => p.title || (p.part ? LABEL[p.part] : "");
 
 /** The page's parts. Links would change the route, so these scroll instead. */
 function Contents({ entries }: { entries: Entry[] }) {
@@ -193,76 +205,82 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
   const others = doc.variants.filter((v) => v !== variant);
   const types = doc.types ?? [];
   const mine = shots.filter((s) => s.ref.split(":")[0] === id);
-  const entries: Entry[] = error
-    ? []
-    : [
-        { id: "playground", label: "Playground" },
-        ...(others.length ? [{ id: "variants", label: "Variants" }] : []),
-        ...others.map((v) => ({ id: `variant-${v}`, label: v, deep: true })),
-        ...(doc.guide ? [{ id: "guide", label: "Guide" }] : []),
-        ...(doc.accessibility ? [{ id: "accessibility", label: "Accessibility" }] : []),
-        ...(types.length ? [{ id: "api", label: "API" }] : []),
-      ];
-  if (mine.length)
-    entries.push(
-      { id: "screenshots", label: "Screenshots" },
-      ...groupShots(mine).map((g) => ({ id: `shots-${g.key}`, label: g.label, deep: true })),
-    );
+  const { intro, parts } = layout(doc.guide, doc.accessibility);
+  // A part with nothing to show is left out, unless the doc wrote under it. A doc that failed keeps
+  // its text and screenshots, not the parts that render it.
+  const has = {
+    playground: true,
+    variants: others.length > 0,
+    api: types.length > 0,
+    screenshots: mine.length > 0,
+  };
+  const live = (p: Part) => !!p.part && (p.part === "screenshots" || !error);
+  const shown = parts.filter((p) => !!p.text || (live(p) && has[p.part ?? "api"]));
+  const entries: Entry[] = shown.flatMap((p) => [
+    { id: p.id, label: name(p) },
+    ...(p.part === "variants" && live(p)
+      ? others.map((v) => ({ id: `variant-${v}`, label: v, deep: true }))
+      : []),
+    ...(p.part === "screenshots"
+      ? groupShots(mine).map((g) => ({ id: `shots-${g.key}`, label: g.label, deep: true }))
+      : []),
+  ]);
+  const render = (p: Part): ReactNode => {
+    const title = name(p);
+    if (!live(p)) return <Section key={p.id} id={p.id} title={<Inline text={title} />} lead={p.text} />;
+    if (p.part === "playground")
+      return <Playground key={`p${variant}`} doc={doc} variant={variant} lead={p.text} />;
+    if (p.part === "variants")
+      return (
+        <Section key={p.id} id={p.id} title={title} lead={p.text}>
+          {others.length > 0 && (
+            <div className="examples">
+              {others.map((v) => (
+                <Variant key={v} doc={doc} variant={v} />
+              ))}
+            </div>
+          )}
+        </Section>
+      );
+    if (p.part === "api")
+      return (
+        <Section key={p.id} id={p.id} title={title} lead={p.text}>
+          {types.length > 0 && <Api types={types} />}
+        </Section>
+      );
+    if (p.part === "screenshots")
+      return (
+        <Section
+          key={p.id}
+          id={p.id}
+          title={title}
+          lead={p.text}
+          tools={
+            !manifest?.static && (
+              <Wait
+                label="Recapture all"
+                doing="Capturing…"
+                did="Captured"
+                run={() => shoot(doc.variants.map((v) => (v === "default" ? id : `${id}:${v}`)))}
+              />
+            )
+          }
+        >
+          <ShotGroups shots={mine} live={!manifest?.static} />
+        </Section>
+      );
+    return null;
+  };
   return (
     <div className="doc">
       <div className="doc-body">
-        <Head doc={doc} />
-        {error ? (
+        <Head doc={doc}>{intro && <Markdown text={intro} shift={1} />}</Head>
+        {error && (
           <pre className="failed" role="alert">
             {error}
           </pre>
-        ) : (
-          <>
-            <Playground key={variant} doc={doc} variant={variant} />
-            {others.length > 0 && (
-              <Section id="variants" title="Variants">
-                <div className="examples">
-                  {others.map((v) => (
-                    <Variant key={v} doc={doc} variant={v} />
-                  ))}
-                </div>
-              </Section>
-            )}
-            {doc.guide && (
-              <Section id="guide" title="Guide">
-                <Markdown text={doc.guide} shift={1} />
-              </Section>
-            )}
-            {doc.accessibility && (
-              <Section id="accessibility" title="Accessibility">
-                <Markdown text={doc.accessibility} />
-              </Section>
-            )}
-            {types.length > 0 && (
-              <Section id="api" title="API">
-                <Api types={types} />
-              </Section>
-            )}
-          </>
         )}
-        {mine.length > 0 && (
-          <Section
-            id="screenshots"
-            title="Screenshots"
-            tools={
-              !manifest?.static && (
-                <Wait
-                  label="Recapture all"
-                  doing="Capturing…"
-                  did="Captured"
-                  run={() => shoot(doc.variants.map((v) => (v === "default" ? id : `${id}:${v}`)))}
-                />
-              )
-            }
-          >
-            <ShotGroups shots={mine} live={!manifest?.static} />
-          </Section>
-        )}
+        {shown.map(render)}
       </div>
       {entries.length > 1 && <Contents entries={entries} />}
     </div>

@@ -47,7 +47,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs land in `.case/compare/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.side.png`, one picture of was | now | changed. Read that picture, not the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
+PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.side.png`, one picture of was | now | changed. Read that picture, not the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
 
 Sharing the server with other agents? Add `--session <you>` to `set` and `shot`: your props stay yours, and shots go to `<target>@<you>/`, held against the one baseline but never accepted.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
@@ -79,7 +79,7 @@ export default doc(Button, {
 - `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them to start from; the first is the default. The viewer shows a node prop as the JSX the doc writes (an arrow's body; a block body shows as `…`) and edits it in a code editor. On web, typed JSX renders with what the doc imports, so import what the JSX may use. React Native can pick a fill but not run typed JSX.
 - `canvas: { width: 420 }` sets the width of the render.
 - The viewer's API table and description come from doc comments on the component and its props. `description: "…"` (Markdown) in the doc overrides the component's. `status`, `accessibility` (Markdown), `links` and `meta` (label to text) add to the page; a Source link to GitHub or GitLab comes from the git remote.
-- `Button.doc.md` beside any doc (`.tsx`, `.swift`, `.kt`) holds the same fields as front matter (`status: beta`, `links:` and `meta:` with indented `label: value` lines; other keys show as meta) and a Markdown guide below it.
+- `Button.doc.md` beside any doc (`.tsx`, `.swift`, `.kt`) is free Markdown. Optional front matter: `status: beta`, `description`, `accessibility`, `links:` with indented `label: url` lines; other keys show as facts. Text before the first `##` sits under the title; each `## Heading` is a page section in written order. `## Playground`, `## Variants`, `## API` or `## Screenshots` places that part there with the text above it; unnamed parts keep their place.
 - Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).
 - Use fixed data: no clocks, random values or network.
 <!-- case:end -->
