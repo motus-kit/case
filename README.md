@@ -24,14 +24,43 @@
 
 Web (React) works today, and React Native and SwiftUI work on the iOS simulator, Compose on an Android emulator or device. The packages aren't published yet: until they are, use case inside this workspace.
 
-## Screens
+## See it run
 
-|                                Light                                 |                                Dark                                |
-| :------------------------------------------------------------------: | :----------------------------------------------------------------: |
-|   <img src="docs/images/overview-light.png" alt="Overview, light">   |   <img src="docs/images/overview-dark.png" alt="Overview, dark">   |
-| <img src="docs/images/component-light.png" alt="Button page, light"> | <img src="docs/images/component-dark.png" alt="Button page, dark"> |
+No screenshots here to go stale: run it and watch. From a clone, after `pnpm install` and `pnpm binary --install`:
 
-<sub>Taken from <code>examples/web</code>. Run <code>pnpm readme</code> to take them again, the header too.</sub>
+```sh
+cd examples/web
+casekit open               # the viewer: every component, a playground, light and dark
+casekit shot --all         # every variant as a PNG, then again: cached, a few ms
+casekit shot Button --watch   # edit src/Button.tsx and watch each save land as a new shot
+```
+
+On a native client, the same commands drive the app on the device. Each shot comes with the app's own picture and its accessibility tree.
+
+```sh
+# SwiftUI, in the iOS simulator
+cd examples/swiftui
+xcodebuild -scheme Example -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -derivedDataPath .build -skipPackagePluginValidation build
+xcrun simctl install booted .build/Build/Products/Debug-iphonesimulator/Example.app
+xcrun simctl launch booted dev.motuskit.caseswiftui
+casekit shot --target ios --all
+casekit tree PillButton --target ios   # the tree beside the shot
+
+# React Native (Expo dev build), in the iOS simulator
+cd examples/expo
+pnpm install --ignore-workspace && pnpm ios   # builds, installs and starts Metro
+xcrun simctl openurl booted caseexpo://case
+casekit shot --target react-native --all
+
+# Compose, on an emulator or device (JDK 17 and the Android SDK)
+cd examples/compose
+./gradlew :app:installDebug
+adb shell am start -n com.example.app/.CaseActivity
+casekit shot --target android --all
+```
+
+Change a prop in a doc while the app runs and shoot again: the shot, its diff against the baseline and the tree's changed lines come back with no rebuild. More in [examples/README.md](examples/README.md).
 
 ## Start
 

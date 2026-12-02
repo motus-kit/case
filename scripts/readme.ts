@@ -1,4 +1,4 @@
-// pnpm readme: takes the README's pictures from the real viewer and CLI, on examples/web.
+// pnpm readme: takes the README's header from the real viewer and CLI, on examples/web.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $ } from "bun";
@@ -37,17 +37,15 @@ async function shot(file: string, jpeg = false): Promise<string> {
 
 await ready();
 const pages: Record<string, string> = {};
-for (const mode of ["light", "dark"]) {
-  await run(`localStorage["case.mode"] = "${mode}"`);
-  for (const [name, hash] of [
-    ["overview", "#/"],
-    ["component", "#/c/Button"],
-  ] as const) {
-    await send("Page.navigate", { url: `${url}/?${Math.random()}${hash}` });
-    await Bun.sleep(300);
-    await ready();
-    pages[name] = await shot(`${name}-${mode}.png`);
-  }
+await run(`localStorage["case.mode"] = "dark"`);
+for (const [name, hash] of [
+  ["overview", "#/"],
+  ["component", "#/c/Button"],
+] as const) {
+  await send("Page.navigate", { url: `${url}/?${Math.random()}${hash}` });
+  await Bun.sleep(300);
+  await ready();
+  pages[name] = await shot("");
 }
 
 const text = await cli("ls").text();
