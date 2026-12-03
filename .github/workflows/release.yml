@@ -1,14 +1,40 @@
-# Run by hand. Builds what npm gets, for every platform, and checks it in a new project. Publishes only when asked.
+# Merging a release pull request (pnpm release, RELEASE.md) tags its version and makes a GitHub Release.
+# npm gets it only once the repo is public. By hand: a dry run of the npm build, or a publish.
 name: release
 on:
+  push: { branches: [main], paths: [CHANGELOG.md] }
   workflow_dispatch:
     inputs:
       publish: { type: boolean, default: false, description: "publish to npm (needs the NPM_TOKEN secret)" }
 permissions:
-  contents: read
+  contents: write # tags and releases
   id-token: write # npm provenance
 jobs:
+  tag:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # the last tag, to check this is a minor or patch on it
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: .bun-version }
+      - id: v
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(sed -n 's/^export const VERSION = "\(.*\)";/\1/p' packages/core/src/contract.ts)
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then echo "new=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # The same checks as pnpm release open; prints the version's notes.
+          bun scripts/release.ts verify > notes.md
+          gh release create "v$v" --target "$GITHUB_SHA" --title "$v" --notes-file notes.md
+          echo "new=true" >> "$GITHUB_OUTPUT"
   npm:
+    needs: tag
+    # A private repo isn't published, so it doesn't spend macOS minutes building for npm.
+    if: >-
+      always() && (github.event_name == 'workflow_dispatch' ||
+      (needs.tag.outputs.new == 'true' && !github.event.repository.private))
     runs-on: macos-latest # signs the macOS binaries
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: npm, path: dist/*.tgz }
       # Binaries first: an install between two of these must not miss one.
-      - if: inputs.publish
+      - if: github.event_name == 'push' || inputs.publish
         # npm signs provenance only for a public repo.
         run: for d in case-darwin-* case-linux-* case case-web case-react-native; do npm publish "./$d" $PROVENANCE; done
         working-directory: dist/npm
