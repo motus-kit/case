@@ -1,6 +1,6 @@
 # Changelog
 
-Every package shares one version. Each release lists the pull requests merged since the one before; `pnpm release minor|patch` writes it ([docs/release.md](docs/release.md)).
+Every package shares one version. Each release covers the pull requests merged since the one before; `pnpm release` drafts it ([RELEASE.md](RELEASE.md)).
 
 ## 0.1.0 (2026-12-03)
 
