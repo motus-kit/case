@@ -47,6 +47,7 @@ export class Expo {
   url(): Promise<string> {
     this.started ??= this.start().catch((e) => {
       this.started = undefined;
+      this.stop();
       throw e;
     });
     return this.started;
@@ -67,6 +68,7 @@ export class Expo {
     this.proc = proc;
     for (const s of [proc.stdout, proc.stderr]) void this.keep(s);
     const url = `http://localhost:${port}`;
+    const until = Date.now() + 180_000;
     while (
       !(
         await fetch(`${url}/status`)
@@ -74,7 +76,8 @@ export class Expo {
           .catch(() => "")
       ).includes("running")
     ) {
-      if (proc.exitCode !== null) throw new Error(`Expo stopped:\n${this.out.slice(-2000)}`);
+      if (proc.exitCode !== null || Date.now() > until)
+        throw new Error(`Expo didn't start:\n${this.out.slice(-2000)}`);
       await Bun.sleep(200);
     }
     this.log.info("expo", `ready at ${url}`);
