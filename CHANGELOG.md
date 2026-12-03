@@ -32,3 +32,4 @@ First release: tagged on GitHub, not on npm while the repo is private.
 - React Native previews live on web, fast (#24)
 - Skip shots from another OS or device instead of diffing (#25)
 - React Native client: browse docs on the device (#26)
+- Tidy docs and repo for a public release (#27)
