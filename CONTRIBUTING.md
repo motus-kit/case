@@ -6,7 +6,7 @@
 4. Run `pnpm check`. It lints, types and tests, and prints only failures. `pnpm fix` formats.
 5. Open a pull request against `main`. Its title goes into the changelog, so write it for someone using case: what changed for them.
 
-Merging to `main` doesn't release anything. Releases are their own pull request; see [docs/release.md](docs/release.md).
+Merging to `main` doesn't release anything. Releases are their own pull request; see [RELEASE.md](RELEASE.md).
 
 ## Try it from a clone
 
@@ -46,4 +46,4 @@ pnpm pack:npm      # what npm gets, in dist/npm; then bun scripts/fresh.ts insta
 | `clients/swift`        | The `CaseKit` Swift package and `CasePlugin` (`Package.swift` at the root) |
 | `clients/kotlin`       | `case-android` and `case-ksp` for Compose                                  |
 | `examples`             | Projects using case, all built and shot by the tests                       |
-| `docs`                 | User guides, design notes, benchmarks and the release process              |
+| `docs`                 | User guides, design notes and benchmarks                                   |

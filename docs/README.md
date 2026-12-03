@@ -17,7 +17,6 @@ Start with the [README](../README.md), then [ARCH.md](../ARCH.md) for how the pi
 
 | File                                 | What it is                                                 |
 | ------------------------------------ | ---------------------------------------------------------- |
-| [release.md](release.md)             | How a version is set, tagged and published                 |
 | [bench.md](bench.md)                 | Timings, and the limits CI holds them to                   |
 | [progress.md](progress.md)           | What is done, what is next, and notes from the work so far |
 | [design/plan.md](design/plan.md)     | The original plan: decisions, the protocol, phases         |
