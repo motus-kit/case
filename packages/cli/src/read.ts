@@ -20,7 +20,6 @@ const nest = (md: string) => {
 };
 const first = (s?: string) => s?.split(/\n\s*\n/)[0]?.replace(/\s*\n\s*/g, " ") ?? "";
 
-/** One line per doc: id, status, platforms and the first paragraph of its description. */
 export function index(docs: Info[]): string {
   const lines = docs.map((d) => {
     const status = d.status ? ` (${d.status})` : "";
@@ -30,7 +29,6 @@ export function index(docs: Info[]): string {
   return [`# Components`, "", ...lines, "", "casekit inspect <id> --md for one."].join("\n");
 }
 
-/** A doc's whole page: what the viewer shows, as Markdown. */
 export function page(info: Info | undefined, d: Face): string {
   const out = [`# ${d.id}`, ""];
   const facts = [

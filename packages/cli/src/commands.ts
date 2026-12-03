@@ -2,14 +2,12 @@
 import type { Run } from "./main";
 import { status } from "./status";
 
-/** Help, most positional arguments, loader. Loaders import lazily. */
 export type Command = readonly [help: string, args: number, load: () => Promise<Run>];
 
 const docs = (k: "ls" | "set") => async () => (await import("./docs"))[k];
 const server = (k: Exclude<keyof typeof import("./server"), "default">) => async () =>
   (await import("./server"))[k];
 
-/** Every exit code a command can return. */
 export const EXITS: Record<number, string> = {
   0: "ok",
   1: "internal",

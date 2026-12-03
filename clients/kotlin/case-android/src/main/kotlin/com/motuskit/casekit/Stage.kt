@@ -31,7 +31,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Pixels on the screen. */
 internal data class Placed(val x: Float, val y: Float, val width: Int, val height: Int)
 
 /** Composes docs, each with its own recomposer so one that throws takes nothing else with it. */
@@ -50,7 +49,6 @@ internal class Stage(val view: FrameLayout) {
   val inFront: Boolean
     get() = view.isAttachedToWindow && view.windowVisibility == View.VISIBLE
 
-  /** Shows the doc, and waits until it keeps its place for two frames. */
   suspend fun show(width: Double?, content: @Composable () -> Unit): Placed? =
     withContext(AndroidUiDispatcher.Main) {
       clear()
@@ -59,7 +57,6 @@ internal class Stage(val view: FrameLayout) {
       run.settle()
     }
 
-  /** What the doc shows, as text; null when it can't say. */
   suspend fun tree(at: Placed): String? =
     withContext(AndroidUiDispatcher.Main) { runCatching { semanticsTree(view, at, density) }.getOrNull() }
 
@@ -103,7 +100,6 @@ internal class Stage(val view: FrameLayout) {
       val own = LocalView.current
       val focus = LocalFocusManager.current
       val side = if (width == null) 16.dp else 0.dp
-      // Below the status bar.
       Box(Modifier.fillMaxSize().padding(start = side, end = side, top = 72.dp)) {
         Box((if (width == null) Modifier else Modifier.width(width.dp)).onGloballyPositioned {
           val at = it.positionOnScreen()

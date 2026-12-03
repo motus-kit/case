@@ -9,7 +9,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class WebSocketTest {
-  /** One client, after its handshake. */
   private fun serve(status: String, talk: (DataInputStream, java.io.OutputStream) -> Unit): String {
     val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
     thread {
@@ -38,7 +37,6 @@ class WebSocketTest {
     val got = mutableListOf<String>()
     val url =
       serve("101 Switching Protocols") { input, out ->
-        // A ping, then one message in two frames.
         out.write(byteArrayOf(0x89.toByte(), 1, 'p'.code.toByte()))
         out.write(byteArrayOf(0x01, 1, 'a'.code.toByte(), 0x80.toByte(), 1, 'b'.code.toByte()))
         val bytes = long.toByteArray()

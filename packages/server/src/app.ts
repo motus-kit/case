@@ -63,7 +63,6 @@ export class App {
     this.#capture = new Capture({ root: config.root, docs, web, pool, native: this.native, shots, log });
   }
 
-  /** Called once the sockets listen. */
   start(): Promise<void> {
     this.pool.url = this.url;
     const t = performance.now();

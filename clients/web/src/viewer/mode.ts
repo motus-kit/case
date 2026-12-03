@@ -1,4 +1,3 @@
-// Light, dark or system. The choice stays in this browser.
 import { useSyncExternalStore } from "react";
 
 export const MODES = ["system", "light", "dark"] as const;
@@ -38,5 +37,4 @@ const subscribe = (f: () => void) => {
   return () => subs.delete(f);
 };
 export const useMode = (): Mode => useSyncExternalStore(subscribe, () => mode);
-/** What "system" means right now. */
 export const useShown = (): "light" | "dark" => useSyncExternalStore(subscribe, shown);

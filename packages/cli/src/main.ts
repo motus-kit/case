@@ -10,7 +10,6 @@ export type Io = {
   client: Client;
   out(line: string): void;
   err(line: string): void;
-  /** Print as JSON when asked. True if it did. */
   data(value: unknown, a: Args): boolean;
   /** What ctrl-c says, set by a command that knows how far it got. */
   cancelled?: () => string;

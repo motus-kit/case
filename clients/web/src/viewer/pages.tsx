@@ -5,7 +5,6 @@ import { accept, capturing, docHref, type ShotData, shoot, shotSrc, useStore } f
 
 type Phase = "idle" | "busy" | "done" | "failed";
 
-/** A button busy until its work is done, then briefly says how it went, at a fixed width. */
 export function Wait(p: {
   label: string;
   doing?: string;
@@ -72,7 +71,6 @@ const Picture = ({ shot, path }: { shot: ShotData; path: string }) => (
 const VIEWS = { Now: "path", Was: "baseline", Split: "both", Diff: "diff" } as const;
 const percent = (r: number) => `${(r * 100).toFixed(r < 0.01 ? 2 : r < 0.1 ? 1 : 0)}%`;
 
-/** A shot. One that differs from its baseline shows by how much, and can show either, or where. */
 export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
   const [id = "", variant] = shot.ref.split(":");
   const [view, setView] = useState<keyof typeof VIEWS>("Now");
@@ -138,7 +136,6 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
 
 const PLATFORM: Record<string, string> = { web: "Web", ios: "iOS", android: "Android" };
 
-/** Shots by platform, then device, so one phone's run reads as one set. */
 export function groupShots(shots: ShotData[]) {
   type Group = { key: string; label: string; target: string; device: string; shots: ShotData[] };
   const groups = new Map<string, Group>();
@@ -154,7 +151,6 @@ export function groupShots(shots: ShotData[]) {
 
 const changed = (shots: ShotData[]) => shots.filter((s) => s.diff).map((s) => s.ref);
 
-/** Each platform under its own heading, with a button to take its set again. */
 export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }) {
   return groupShots(shots).map((g) => (
     <section key={g.key} id={`shots-${g.key}`} aria-label={g.label} className="shot-group">

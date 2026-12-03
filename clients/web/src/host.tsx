@@ -54,7 +54,6 @@ const frame = () => new Promise((r) => requestAnimationFrame(r));
 type Scope = Record<string, unknown>;
 type Loaded = { doc: Doc; scope: Scope };
 
-/** Runs compiled JSX with the names the doc imports. */
 const runner =
   (scope: Scope): Run =>
   (js) => {
@@ -192,7 +191,6 @@ const toError = (e: Error): Infer<typeof RenderError> => ({
   ...(e?.stack ? { stack: e.stack } : {}),
 });
 
-/** Two frames, then fonts and images. */
 async function settle(): Promise<void> {
   await frame();
   const loads = [document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))];
@@ -201,7 +199,6 @@ async function settle(): Promise<void> {
   await frame();
 }
 
-/** The component plus anything it put in a portal. */
 function bounds(box: HTMLElement): Outcome["rect"] {
   const rects = [...document.body.children]
     .filter((e) => e === box || !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName))

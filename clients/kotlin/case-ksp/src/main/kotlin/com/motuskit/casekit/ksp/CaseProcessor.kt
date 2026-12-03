@@ -19,7 +19,6 @@ class CaseProcessorProvider : SymbolProcessorProvider {
   override fun create(environment: SymbolProcessorEnvironment) = CaseProcessor(environment)
 }
 
-/** Writes the registry of a module's docs. */
 class CaseProcessor(private val env: SymbolProcessorEnvironment) : SymbolProcessor {
   private var done = false
 
@@ -115,7 +114,6 @@ private fun path(file: File, root: File): String =
 private fun hash(file: File): String =
   MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }.take(12)
 
-/** The nearest folder with a case config, or the one we started from. */
 private fun projectRoot(start: File): File =
   generateSequence(start) { it.parentFile }.find { dir ->
     listOf("case.config.tsx", "case.config.ts").any { File(dir, it).exists() }

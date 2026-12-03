@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 /** One component in `Name.doc.kt`: an object with `data class Props` (literals only), a `@Composable` taking one, and optional `variants`. */
 @Target(AnnotationTarget.CLASS) @Retention(AnnotationRetention.SOURCE) annotation class CaseDoc
 
-/** One doc as the app compiled it. */
 class CaseEntry(
   internal val id: String,
   internal val path: String,

@@ -99,7 +99,6 @@ test("shot output: one ref, a batch, fields, json", async () => {
     ["shot --all --verbose", [skip, { ...skip, ref: "Card" }]],
     ["shot Button --fields path,size", [ok]],
     ["shot Button --json", [ok]],
-    // check: every doc, and a change fails it.
     ["check", [ok, { ...ok, ref: "Card", status: "same" }]],
     [
       "check",

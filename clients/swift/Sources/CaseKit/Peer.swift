@@ -23,14 +23,12 @@ struct RPCError: Error, Codable {
   var message: String
 }
 
-/// One end of a JSON-RPC 2.0 socket.
 @MainActor
 final class Peer {
   typealias Handler = @MainActor (JSON) async throws -> JSON
 
   private let send: (String) -> Void
   private let sendBytes: (Data) -> Void
-  /// Answers that are bytes.
   private var binary: [String: @MainActor (JSON) async throws -> Data] = [:]
   private var handlers: [String: Handler] = [:]
   private var pending: [Int: CheckedContinuation<JSON, Error>] = [:]

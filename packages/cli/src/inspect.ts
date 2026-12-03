@@ -6,7 +6,6 @@ import type { Io } from "./main";
 
 const PLATFORMS = ["web", "react-native", "ios", "android"] as const;
 
-/** `{ title: "Save" }` */
 const object = (props: Record<string, Json>) =>
   `{ ${Object.entries(props)
     .map(([k, v]) => `${k}: ${short(v)}`)

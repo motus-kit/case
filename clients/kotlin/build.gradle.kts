@@ -9,7 +9,6 @@ subprojects {
   // The same as VERSION in packages/core.
   version = "0.1.0"
 
-// ./gradlew publish fills build/maven for Maven Central; signed when a key is given.
   plugins.withId("signing") {
     configure<PublishingExtension> {
       repositories { maven(rootDir.resolve("build/maven")) }

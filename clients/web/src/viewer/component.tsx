@@ -1,4 +1,3 @@
-// One component, as a design system page: playground, variants, screenshots, and a contents list.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Api, Head } from "./about";
 import { Code } from "./code";
@@ -39,7 +38,6 @@ function Widths({ width, set }: { width: number | undefined; set(w: number | und
   );
 }
 
-/** A titled part of the page, with an id the contents list can find. */
 function Section(p: {
   id: string;
   title: ReactNode;

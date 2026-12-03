@@ -3,7 +3,6 @@
 export const BUILT_IN = ["playground", "variants", "api", "screenshots"] as const;
 export type BuiltIn = (typeof BUILT_IN)[number];
 
-/** One section of the page: the doc's own text, one of the page's parts, or both. */
 export type Part = { id: string; title: string; text: string; part?: BuiltIn };
 
 const slug = (s: string) =>
@@ -12,7 +11,6 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "section";
 
-/** Splits at `## ` headings outside code fences. */
 function split(md: string): { intro: string; parts: { title: string; text: string }[] } {
   const parts: { title: string; text: string }[] = [];
   const intro: string[] = [];

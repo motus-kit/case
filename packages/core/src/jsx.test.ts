@@ -14,7 +14,6 @@ test("fills read from a doc as written", () => {
   const source = `export default doc(Card, {
   props: { title: "x" },
   slots: {
-    // the actions
     footer: {
       "Two buttons": () => (
         <>

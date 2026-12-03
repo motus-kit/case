@@ -25,7 +25,6 @@ public struct CaseHost: View {
           }
           .id(shown.key)
           .padding(.horizontal, shown.width == nil ? 16 : 0)
-          // Below the status bar.
           .padding(.top, 72)
       }
     }

@@ -62,7 +62,6 @@ internal fun number(f: Float): String = if (f == Math.round(f).toFloat()) "${Mat
 
 private fun words(s: String?) = s?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }?.joinToString(" ")
 
-/** The doc's merged semantics, as lines; null when the stage holds no composition. */
 internal fun semanticsTree(stage: View, origin: Placed, density: Float): String? {
   val root = find(stage) ?: return null
   // Semantics are in window pixels; the render rect is on the screen.

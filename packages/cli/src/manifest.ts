@@ -24,7 +24,6 @@ export function typeText(d: D): string {
   const f = Object.entries(d.fields ?? {}).map(([k, v]) => `${k}${v.optional ? "?" : ""}: ${typeText(v)}`);
   return `{ ${f.join("; ")} }`;
 }
-/** What `--json` prints, where it is a server reply. */
 const OUTPUT: Record<string, () => D> = {
   status: () => of("server.status"),
   config: () => of("config.get"),
@@ -33,11 +32,9 @@ const OUTPUT: Record<string, () => D> = {
   set: () => of("props.set"),
   shot: () => (of("shot.capture") as D).fields?.shots ?? {},
   check: () => (of("shot.capture") as D).fields?.shots ?? {},
-  // One per line.
   logs: () => (of("logs.list") as D).of ?? {},
 };
 
-/** `casekit --help --json`: every command, its arguments, flags and output, and the exit codes. */
 export const manifest = (io: Io) => {
   const commands = Object.entries(COMMANDS).map(([name, [help, args]]) => {
     const [usage = "", about = ""] = help.split("\n");

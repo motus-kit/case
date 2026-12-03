@@ -40,7 +40,6 @@ type Rect = { x: number; y: number; width: number; height: number };
 type Render = (id: string, variant?: string, props?: Props, width?: number) => Promise<Rendered>;
 
 const IMAGES_MS = 4000;
-/** What the server puts around the doc in a picture, as the box around it. */
 const PAD = 8;
 
 class Boundary extends Component<{ onError(f: Failure): void; children?: ReactNode }> {
@@ -78,7 +77,6 @@ function plain(v: unknown): Json {
   }
 }
 
-/** On web, in the viewer's iframe: the viewer's origin, which the frame's URL gives. */
 function viewerOrigin(win: Window): string | undefined {
   if (Platform.OS !== "web" || win.parent === win) return undefined;
   return new URLSearchParams(win.location.search).get("viewer") ?? undefined;
@@ -114,7 +112,6 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
         else box.current.measureInWindow((x, y, width, height) => r({ x, y, width, height }));
       });
 
-    /** Driven by the viewer around it, as the web client's frame.html is. */
     const embed = (page: Window, origin: string, render: Render) => {
       // The page's own post: a message sent from here would come from the host page (web.tsx).
       const { post } = page as { post?: (m: FromFrame, origin: string) => void };
@@ -219,7 +216,6 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
   const onError = (f: Failure) => {
     failure.current = f;
   };
-  // In the viewer: centred, padded as web frames are, and moving.
   const page = viewer
     ? { padding: shown?.width ? 0 : 16, alignItems: "center" as const }
     : { paddingTop: 72, paddingHorizontal: 16 };

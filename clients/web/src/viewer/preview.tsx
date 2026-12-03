@@ -16,11 +16,9 @@ type Props = {
   variant: string;
   width?: number | undefined;
   onAction?(a: Called): void;
-  /** The component's width, the frame's, and whether it fills the frame. */
   onSize?(width: number, frame: number, fills: boolean): void;
 };
 
-/** Live in a frame: web docs in case's own, React Native docs in the app on web, which case starts. */
 export function Preview(p: Props) {
   const { docs } = useStore();
   const platforms = docs?.find((d) => d.id === p.id)?.platforms ?? ["web"];
@@ -58,7 +56,6 @@ addEventListener("message", (e: MessageEvent<FromFrame>) => {
   for (const k of made) if (k.el.contentWindow === e.source) k.ready = true;
 });
 
-/** A new frame has no page yet: it starts loading once it nears the window (see Frame). */
 function take(src: string): Kept {
   const k = kept.get(src)?.pop();
   if (k) return k;
@@ -102,7 +99,6 @@ function host(src: string): void {
   document.body.append(el);
 }
 
-/** `app`: the frame is the app's own page, served by its Expo. */
 function Frame(p: Props & { src: string; app?: boolean }) {
   const { id, variant, width, src } = p;
   const { docs, manifest } = useStore();
@@ -163,7 +159,6 @@ function Frame(p: Props & { src: string; app?: boolean }) {
       colorScheme: mode,
       zoom: String(zoom),
     });
-    // Holds the frame's place before it is in the page.
     if (slot.current) slot.current.style.minHeight = `${height * zoom}px`;
   });
 
@@ -172,7 +167,6 @@ function Frame(p: Props & { src: string; app?: boolean }) {
     const fit = (r: Done["rect"]) => {
       setHeight((h) => (r.y + r.height === h ? h : Math.max(48, Math.ceil(r.y + r.height + 16))));
       const frame = ref.current?.clientWidth ?? 0;
-      // Before it has drawn, it has no size to go by.
       if (r.width) onSize.current?.(r.width, frame, r.width >= frame - 40);
     };
     const on = (e: MessageEvent<FromFrame>) => {
@@ -224,7 +218,6 @@ function Frame(p: Props & { src: string; app?: boolean }) {
     return () => o.disconnect();
   }, [src]);
 
-  // Expo's first build of the whole app takes a while; say so.
   useEffect(() => {
     if (!near || ready || !p.app) return;
     const t = setTimeout(() => setSlow(true), 10_000);
@@ -254,7 +247,6 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   );
 }
 
-/** Small and quiet in its box: the first line, and the stack when opened. */
 export function Failed({ message, stack = [] }: { message: string; stack?: (string | undefined)[] }) {
   const more = stack.filter(Boolean).join("\n");
   return (
