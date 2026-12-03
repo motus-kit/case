@@ -73,7 +73,7 @@ The server starts when a command needs it and stops when idle.
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the repo layout and checks. Security: [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the repo layout and checks. Releases: [RELEASE.md](RELEASE.md). Security: [SECURITY.md](SECURITY.md).
 
 ## License
 
