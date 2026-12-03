@@ -19,6 +19,17 @@ export const simulators = {
     }
     return undefined;
   },
+  async describe(device: string): Promise<Record<string, string>> {
+    const out = await $`xcrun simctl list devices -j`.quiet().nothrow().text();
+    const all = (JSON.parse(out || "{}") as { devices?: Record<string, { udid: string; name: string }[]> })
+      .devices;
+    for (const [runtime, list] of Object.entries(all ?? {})) {
+      const d = list.find((x) => x.udid === device);
+      const os = /SimRuntime\.(\w+)-([\d-]+)$/.exec(runtime);
+      if (d) return { device: d.name, os: os ? `${os[1]} ${os[2]?.replaceAll("-", ".")}` : runtime };
+    }
+    return {};
+  },
   async screen(device: string): Promise<Bitmap> {
     // Xcode 27 takes "-" for a file name, so there is no reading it from stdout.
     const file = join(tmpdir(), `case-${process.pid}-${next++}.bmp`);

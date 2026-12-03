@@ -15,12 +15,20 @@ const IGNORE =
   "# Made by case. Baselines are committed, the rest is made again.\n/*\n!/.gitignore\n!/baseline/\n";
 
 /** Where a target's shots go. Two devices, or two sessions, of one target must not share files. */
-export const folder = (s: { target: string; device?: string; session?: string }): string =>
+export const folder = (s: {
+  target: string;
+  device?: string | undefined;
+  session?: string | undefined;
+}): string =>
   `${s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target}${s.session ? `@${s.session}` : ""}`;
+
+/** What a picture depends on besides the code: the OS, and a native shot's device. */
+export type Env = Record<string, string>;
 
 export class Shots {
   #entries = new Map<string, Entry>();
   #file: string;
+  #envs: Record<string, Env> | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -82,6 +90,31 @@ export class Shots {
     this.#entries.set(`${folder(shot)} ${shot.ref}`, { ...out, key });
     this.#timer ??= setTimeout(() => this.flush(), 50);
     return out;
+  }
+
+  /** Why shots taken in `env` can't be held against the baselines; the first env, or `newEnv`, becomes theirs. A session only reads. */
+  env(folder: string, env: Env, job: { newEnv?: boolean; session?: string } = {}): string | undefined {
+    if (!Object.keys(env).length) return undefined;
+    const { session } = job;
+    const file = join(this.out, "baseline/env.json");
+    try {
+      this.#envs ??= JSON.parse(readFileSync(file, "utf8")) as Record<string, Env>;
+    } catch {
+      this.#envs = {};
+    }
+    const was = this.#envs[folder];
+    const keys = [...new Set([...Object.keys(was ?? {}), ...Object.keys(env)])];
+    const changed = keys.filter((k) => was?.[k] !== env[k]);
+    if (was && (!job.newEnv || session)) {
+      if (!changed.length) return undefined;
+      const what = changed.map((k) => `${k} ${was[k] ?? "none"} → ${env[k] ?? "none"}`).join(", ");
+      return `baselines are from another environment: ${what}. --new-env makes this one theirs`;
+    }
+    if (!changed.length || session) return undefined;
+    this.#envs[folder] = env;
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(this.#envs, null, 2)}\n`);
+    return undefined;
   }
 
   /** Makes captures the baselines: no refs means every changed one; a missing capture is skipped. */

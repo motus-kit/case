@@ -219,6 +219,8 @@ export const contract = {
         capture: t.opt(t.enum("device", "client")),
         /** Shoots with this session's props, into its own files. */
         session: t.opt(t.string),
+        /** Makes this OS (web) or device and OS (native) the baselines'; unset, shots from another are skipped. */
+        newEnv: t.opt(t.bool),
       },
       Batch,
     ),

@@ -64,6 +64,15 @@ export class Android {
     await this.#run(serial, "reverse", `tcp:${port}`, `tcp:${port}`);
   }
 
+  async describe(serial: string): Promise<Record<string, string>> {
+    const prop = async (k: string) =>
+      new TextDecoder().decode(await this.#run(serial, "shell", "getprop", k)).trim();
+    return {
+      device: await prop("ro.product.model"),
+      os: `Android ${await prop("ro.build.version.release")}`,
+    };
+  }
+
   async screen(serial: string): Promise<Bitmap> {
     return readRaw(await this.#run(serial, "exec-out", "screencap"));
   }
