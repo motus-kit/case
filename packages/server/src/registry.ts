@@ -16,7 +16,7 @@ export function writeRegistry(config: Config, docs: Docs, url: string): void {
       const path = relative(dirname(file), e.file);
       return `  ${JSON.stringify(e.id)}: () => require(${JSON.stringify(path)}),\n`;
     });
-  const p = config.native;
+  const p = config.providers["react-native"];
   const provider = p
     ? `() => require(${JSON.stringify(relative(dirname(file), p.file))})${p.read}`
     : "undefined";

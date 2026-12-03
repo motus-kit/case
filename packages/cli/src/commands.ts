@@ -1,12 +1,11 @@
-// Every command's help is its spec: usage, what it does, then one `--flag value  what it does` per line.
-// A flag with no value is a bool, `--no-x` declares x, and a value of n or k is a number.
+// Help is the spec: `--flag value  about` per line; no value is a bool, n or k a number.
 import type { Run } from "./main";
 import { status } from "./status";
 
 /** Help, most positional arguments, loader. Loaders import lazily. */
 export type Command = readonly [help: string, args: number, load: () => Promise<Run>];
 
-const docs = (k: "ls" | "show" | "set") => async () => (await import("./docs"))[k];
+const docs = (k: "ls" | "set") => async () => (await import("./docs"))[k];
 const server = (k: Exclude<keyof typeof import("./server"), "default">) => async () =>
   (await import("./server"))[k];
 
@@ -57,11 +56,9 @@ run the server here and open the viewer
   --port n|auto                   listen here
   --config path                   config file
   --out dir                       where shots go
-  --pages k                       browser pages shooting at once
   --idle-server 30m               stop when unused this long
   --idle-browser 5m               close the browser when unused this long
   --browser pinned|system|<path>  which browser shoots
-  --no-prewarm                    start the browser on the first shot
   --log text|json                 log format
   --log-level info                least level logged
 eg: casekit start --detach`,
@@ -89,22 +86,14 @@ eg: casekit ls --grep onPress`,
     docs("ls"),
   ],
   inspect: [
-    `<id>
+    `[<id>] [--md]
 props, types, defaults, variants, files
+  --md                                     the doc as Markdown: guide, accessibility, API; no id: one line per doc
   --platform web|react-native|ios|android  only this platform
-eg: casekit inspect Button`,
+eg: casekit inspect Button --md`,
     1,
     async () => (await import("./inspect")).inspect,
   ],
-  read: [
-    `[<id>]
-the docs as Markdown: guide, accessibility, API
-no id: one line per doc
-eg: casekit read Button`,
-    1,
-    async () => (await import("./read")).read,
-  ],
-  show: ["<id>[:variant]\nshow a doc in the open viewer", 1, docs("show")],
   set: [
     `<id>[:variant] key=value… | --reset [--dry-run] [--session name]
 try props; they last until --reset
@@ -164,8 +153,8 @@ eg: casekit accept Button`,
     async () => (await import("./accept")).accept,
   ],
   open: [
-    `[<id>]
-viewer in your browser
+    `[<id>[:variant]]
+show a doc in the open viewer, else open one in your browser
   --no-launch  print the url only
 eg: casekit open Button`,
     1,
@@ -184,10 +173,5 @@ the server log
 eg: casekit logs --req r42`,
     0,
     server("logs"),
-  ],
-  manifest: [
-    "[--json]\nevery command and its flags, for scripts\neg: casekit manifest --json",
-    0,
-    async () => (await import("./manifest")).manifest,
   ],
 };

@@ -42,7 +42,8 @@ function find(name: string) {
   return c;
 }
 
-async function help(topic: string | undefined, io: Io): Promise<number> {
+async function help(topic: string | undefined, io: Io, json: boolean): Promise<number> {
+  if (json && !topic) return (await import("./manifest")).manifest(io);
   const { HELP, more } = await import("./help");
   io.out(topic ? more(topic, find(topic)[0]) : HELP);
   return 0;
@@ -51,8 +52,14 @@ async function help(topic: string | undefined, io: Io): Promise<number> {
 export async function main(argv: string[], io: Io): Promise<number> {
   const [name = "help", ...rest] = argv;
   try {
-    if (name === "help" || name === "--help") return await help(rest[0], io);
-    if (rest.includes("--help")) return await help(name, io);
+    const json = rest.includes("--json");
+    if (name === "help" || name === "--help")
+      return await help(
+        rest.find((r) => r !== "--json"),
+        io,
+        json,
+      );
+    if (rest.includes("--help")) return await help(name, io, json);
     const [spec, max, load] = find(name);
     const a = parseArgs(rest, { ...specOf(spec), json: "bool", color: "bool" });
     if (a._.length > max) throw new Usage(`unexpected "${a._[max]}"`, `casekit help ${name}`);

@@ -1,5 +1,4 @@
-// A viewer frame: a page that renders one doc for the viewer around it, over postMessage.
-// The web client's frame.html speaks it, and so does CaseHost when an app runs on web.
+// A viewer frame's postMessage protocol, spoken by the web frame and by CaseHost on web.
 import type { RenderError } from "./contract";
 import type { Infer, Json } from "./t";
 

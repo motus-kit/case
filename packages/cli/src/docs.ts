@@ -30,12 +30,6 @@ export async function ls(a: Args, io: Io): Promise<number> {
   return 0;
 }
 
-export async function show(a: Args, io: Io): Promise<number> {
-  await io.client.call("docs.show", { ref: ref(a._[0]) });
-  if (!io.data({}, a)) io.out(`show ${a._[0]}`);
-  return 0;
-}
-
 /** `title=Hi` is a string, `n=4` and `on=true` are data, `x='"4"'` forces a string. */
 export function parseProp(text: string): [string, Json] {
   const eq = text.indexOf("=");

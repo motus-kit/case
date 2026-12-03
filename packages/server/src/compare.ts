@@ -68,10 +68,7 @@ export type Box = { x: number; y: number; width: number; height: number };
 type Diff = { ratio: number; png: Uint8Array; side: Uint8Array; box?: Box };
 const GAP = 8;
 
-/**
- * The share of pixels that differ, the box around them, the baseline faded with them in red, and
- * one picture of all three side by side: baseline, shot, marks. One image for an agent to read.
- */
+/** Differing pixel share, its box, and baseline, shot and marks side by side in one picture. */
 export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
   const a = readPng(baseline);
   const b = readPng(shot);

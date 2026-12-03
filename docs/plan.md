@@ -34,11 +34,11 @@ export default defineConfig({
     ignore: ["node_modules", ".git", "build", "dist", "Pods", "DerivedData", ".gradle", ".case"], // + .gitignore
   },
   out: ".case",
-  port: "auto", // stable per-project port, see Transport
   web: { provider: ({ children }) => <Theme>{children}</Theme> }, // optional: theme, query client, etc. Or a file path.
-  idle: { server: "30m", browser: "5m" }, // shut down when unused; "off" keeps running
+  reactNative: { provider: "./src/Providers.tsx" }, // the same, for React Native docs
 });
 ```
+The config describes the project only. Server settings (port, idle times, browser) are `casekit start` flags.
 There are no `targets` or `viewport` options:
 
 - Clients identify themselves in `client.hello`. iOS sends its simulator UDID (set by the simulator itself, not a case setting), Android its device serial.
@@ -125,7 +125,7 @@ Rules:
 9. **Daemon**:
    - `.case/server.json` holds pid, port, socket and version. One server per project.
    - Any CLI command starts the server if it isn't running.
-   - The server shuts down after `idle.server` with no RPC and no connected client. The browser closes after `idle.browser` and relaunches in ~150 ms on demand.
+   - The server shuts down after `--idle-server` with no RPC and no connected client. The browser closes after `--idle-browser` and relaunches in ~150 ms on demand.
    - When the CLI and server versions differ, the CLI restarts the server.
 10. **Overrides**: `casekit set` overrides live in server memory per doc + variant until `casekit set <doc> --reset`, a server stop, or a doc file change. Every shot reports `overrides: true|false`.
 11. **Logging**: the server logs everything it does, whoever asked (CLI, agent, client, watcher).
@@ -256,21 +256,21 @@ Every command takes `--json`. The same binary is the server. Output rules: [Outp
 ```
 casekit skill [claude github opencode]                # adds or updates skills/case/SKILL.md in .claude, .github, .opencode
 casekit init [--provider]    # config stub, .gitignore entry, provider stub; never prompts
-casekit start [--detach] [--port n|auto] [--config path] [--out dir] [--pages k]
-           [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>] [--no-prewarm]
+casekit start [--detach] [--port n|auto] [--config path] [--out dir]
+           [--idle-server 30m] [--idle-browser 5m] [--browser pinned|system|<path>]
            [--log text|json] [--log-level info]
 casekit logs [-f] [--json] [--since 5m] [--level l] [--grep text] [--req id]  # server log
 casekit stop        casekit status
 casekit ls [--props] [--target] [--grep <text>]       # find docs by id, prop name or description
 casekit config
-casekit inspect <id> [--platform web|react-native|ios|android]  # interface, defaults, variants, sources, parity
+casekit inspect [<id>] [--md] [--platform web|react-native|ios|android]  # interface, defaults, variants, sources, parity; --md as Markdown
 case tree <id>[:variant] [--target] [--depth n]    # later: rendered element tree
-casekit show <id>[:variant] [--target|--client]       # push render to clients
 casekit set <id>[:variant] key=value… | --reset       # ad-hoc props, in memory only
 casekit shot [<id>[:variant]…|--all] [--target ios|web|android|react-native|all] [--width n]
           [--max-edge n] [--capture device|client] [--no-fresh] [--verbose] [--fields path,size]
-casekit open [<id>]                                   # viewer in your own browser
-casekit build [--out dist]                            # static web showcase, no server
+casekit open [<id>[:variant]]                         # show it in the open viewer, else open your browser
+casekit build [--out dist]                            # static web showcase, no server; web docs only for now
+casekit --help --json                                 # every command, flag, output and exit code
 casekit doctor [--install]                            # browser/simctl/adb/tsgo, fonts; --install fetches the browser
 ```
 
@@ -445,7 +445,7 @@ casekit shot Button --json        # no start step needed
 ```
 
 1. `casekit shot` finds no `.case/server.json`, so it starts the server detached and waits for it to listen (< 100 ms).
-2. The server scans the docs, then prewarms: it downloads the pinned headless shell on first use (once per machine), launches it and loads 4 capture pages from the Bun dev server.
+2. The server scans the docs and builds. The first shot launches the browser: it downloads the pinned headless shell on first use (once per machine) and loads 4 capture pages.
 3. Each page says `client.hello { target: "web" }`. The server sends `render` for `Button`, crops and encodes the shot.
 4. The CLI prints the JSON and exits. Without `--json` it is one line: `shot web Button .case/shots/Button/web/default.png 128x44 62ms r1`.
 ```json
@@ -471,7 +471,7 @@ casekit shot Button:disabled          # waits for HMR (client.reloaded), then sh
 casekit set Button title="Delete all" && casekit shot Button
 casekit open                          # viewer in your own browser, live props editor
 ```
-The server stops by itself after `idle.server` with no calls and no clients.
+The server stops by itself after `--idle-server` with no calls and no clients.
 
 ### 2. One project, all three clients
 
@@ -509,7 +509,7 @@ casekit inspect Button                # parity across the three
 The server runs alone, in the background or on CI. Each client is started on its own, in a different terminal, package or machine-local process, and all of them join the one server.
 
 ```sh
-casekit start --detach --port 41377 --pages 2 --idle-server off   # returns once listening; writes .case/server.json
+casekit start --detach --port 41377 --idle-server off   # returns once listening; writes .case/server.json
 ```
 
 - **Web:** nothing to start. The server's headless pages are the web client. `casekit open` adds a visible viewer, which is just another web client.
@@ -661,7 +661,7 @@ Before any feature code: the checks that keep the code small and catch failures 
 - **Scope:**
   - `case-web`: capture mode, viewer mode, provider, motion kill switch, settle, error boundary.
   - `Bun.build` rebuild on change + `client.reloaded`. The build's metafile says whether a changed file is in the module graph.
-  - Browser manager: pinned manifest, global cache download + sha check, pipe CDP, flags, page pool, crash recovery, prewarm, idle close.
+  - Browser manager: pinned manifest, global cache download + sha check, pipe CDP, flags, page pool, crash recovery, idle close.
   - `shot.capture`: freshness barrier, pipelining, cache key, `changed` flag, batch summary, timings, index.
   - `casekit open`, `casekit build`, `casekit doctor --install`.
 - **Exit check:**
@@ -802,7 +802,7 @@ The goal is one lean browser with the same version and the same flags on every m
   - WebKit: no lean standalone build.
 - **Install and cache:**
   - The browser is downloaded once into a global cache (`~/.cache/case/browsers/<version>/`), shared by every project and checksum-verified.
-  - There's no postinstall script. The download happens on the first `casekit start` during prewarm, or ahead of time with `casekit doctor --install` (CI images).
+  - There's no postinstall script. The download happens on the first shot, or ahead of time with `casekit doctor --install` (CI images).
   - `browser: "system"` is an escape hatch, with a warning that pixels may differ.
 - **Transport:** CDP over `--remote-debugging-pipe` (fd 3/4). That means no port, no handshake, and no other local process can attach. WS is the fallback if the phase 1 spike fails.
 - **Fixed flags for deterministic, unthrottled pages:**
@@ -814,7 +814,7 @@ The goal is one lean browser with the same version and the same flags on every m
 - **Process lifecycle:**
   - One browser per server, with a pool of K pages.
   - A crashed page is recreated in the background. A crashed browser is relaunched and the in-flight shot retried once.
-  - The browser closes after `idle.browser`.
+  - The browser closes after `--idle-browser`.
 - **Hot reload in the runner:**
   - HMR swaps modules in place, and the page reports `client.reloaded{rev}`.
   - If HMR can't apply a change, the page reloads (~100 ms) and says hello again with the new rev.

@@ -1,5 +1,4 @@
-// The app's own picture of the doc, when it has react-native-view-shot: tens of milliseconds, against
-// hundreds for the device's whole screen, and no status bar, keyboard or dev menu in it.
+// The app's own picture via react-native-view-shot: far faster than the screen, and no status bar.
 type Capture = (view: unknown, options: { format: "png"; result: "base64" }) => Promise<string>;
 
 /** Metro's withCase makes the module empty when the app doesn't have it. */

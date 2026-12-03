@@ -1,7 +1,7 @@
 import { contract, type Dump } from "@motus-kit/case";
 import { specOf } from "./args";
 import { COMMANDS, EXITS } from "./commands";
-import type { Run } from "./main";
+import type { Io } from "./main";
 
 const of = (m: keyof typeof contract.server): Dump => {
   const r = contract.server[m];
@@ -37,25 +37,14 @@ const OUTPUT: Record<string, () => D> = {
   logs: () => (of("logs.list") as D).of ?? {},
 };
 
-/** Every command, its arguments, flags and output, and the exit codes: what scripts and agents rely on. */
-export const manifest: Run = async (a, io) => {
+/** `casekit --help --json`: every command, its arguments, flags and output, and the exit codes. */
+export const manifest = (io: Io) => {
   const commands = Object.entries(COMMANDS).map(([name, [help, args]]) => {
     const [usage = "", about = ""] = help.split("\n");
     const out = OUTPUT[name]?.();
     const output = out && typeText(out);
     return { name, usage, about, args, flags: specOf(help), ...(output ? { output } : {}) };
   });
-  if (io.data({ commands, global: { json: "bool", color: "bool" }, exits: EXITS }, a)) return 0;
-  for (const [name, [help]] of Object.entries(COMMANDS)) {
-    const flags = Object.entries(specOf(help)).map(([f, k]) =>
-      k !== "bool" ? `--${f} ${k}` : help.includes(`--no-${f}`) ? `--no-${f}` : `--${f}`,
-    );
-    io.out([name, ...flags].join(" "));
-  }
-  io.out(
-    `exit ${Object.entries(EXITS)
-      .map(([n, s]) => `${n} ${s}`)
-      .join(", ")}`,
-  );
+  io.out(JSON.stringify({ commands, global: { json: "bool", color: "bool" }, exits: EXITS }));
   return 0;
 };

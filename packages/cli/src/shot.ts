@@ -72,10 +72,7 @@ function side(text: string): "device" | "client" {
   throw new Usage(`--capture is device or client, not "${text}"`);
 }
 
-/**
- * Shoots again every half second until stopped. Cached shots come back at once; a shot prints when
- * its picture, error or skip reason changes, so a save prints what it did. --json: one shot a line.
- */
+/** Shoots every 500 ms until stopped, printing a shot when it changes. */
 async function watch(params: Params<ServerMethods["shot.capture"]>, a: Args, io: Io): Promise<number> {
   const seen = new Map<string, string>();
   io.cancelled = () => "stopped watching";

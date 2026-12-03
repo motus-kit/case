@@ -1,5 +1,4 @@
-// pnpm check [--changed] [--json] [--e2e]: format, lint, own rules, types, tests. Prints failures only, then one summary.
-// --e2e fails instead of skipping the browser tests when the pinned browser is missing.
+// pnpm check [--changed] [--json] [--e2e]: format, lint, rules, types, tests; failures, then one summary.
 import { existsSync, readFileSync } from "node:fs";
 import { $, Glob } from "bun";
 import { generated } from "../packages/gen/src/index";

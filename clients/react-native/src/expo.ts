@@ -1,10 +1,8 @@
-// The React Native app on web, so its docs preview live in the viewer. Case starts the app's own
-// Expo on first use: the app's Metro config, Babel and `.web.tsx` files, nothing mapped here.
+// The app's own Expo for web, started by case's server on first use so React Native docs preview live.
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
-import type { Log } from "./log";
 
 /** The app: the folder whose Metro config uses `withCase`, at the root or a few folders down. */
 export function findApp(root: string, depth = 3): string | undefined {
@@ -34,6 +32,9 @@ const freePort = () =>
     s.on("error", fail);
   });
 
+type Log = { info(event: string, message: string): void };
+
+/** What case's server loads for a platform's previews: where they live, and how to stop it. */
 export class Expo {
   private started: Promise<string> | undefined;
   private proc?: Subprocess;
@@ -92,3 +93,5 @@ export class Expo {
     this.proc?.kill();
   }
 }
+
+export const previews = (root: string, log: Log) => new Expo(root, log);

@@ -1,5 +1,4 @@
-// The two type checkers behind one shape: tsgo's async API, and `typescript` where that is missing.
-// Only runs in the schema worker. Neither is a dependency of case; they come from the project.
+// tsgo's async API or `typescript`, behind one shape; both come from the project.
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";
 

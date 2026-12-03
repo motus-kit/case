@@ -18,7 +18,7 @@ import { writeRegistry } from "./registry";
 import { type ShotData, Shots } from "./shots";
 import { single } from "./util";
 import { watchFiles } from "./watch";
-import { FAILED, Web } from "./web";
+import { Web } from "./web";
 
 const ms = (since: number) => `${Math.round(performance.now() - since)}ms`;
 
@@ -37,12 +37,16 @@ export class App {
   #req = 0;
   #clients = 0;
   #scanned: Promise<void> = Promise.resolve();
-  #synced = 0;
+  #built: Promise<void> = Promise.resolve();
   #saved = 0;
   #unwatch: () => void = () => {};
   #poll: ReturnType<typeof setInterval> | undefined;
   /** Bring docs and bundle up to date with what is on disk. */
-  sync = single(() => this.#sync());
+  #single = single(() => this.#sync());
+  sync = (): Promise<void> => {
+    this.#built = this.#single();
+    return this.#built;
+  };
 
   constructor(
     readonly config: Config,
@@ -73,13 +77,8 @@ export class App {
     });
     this.#unwatch = watchFiles(this.config, this.#changed);
     this.#poll = setInterval(() => this.#missed(), 500);
-    return this.#scanned
-      .then(() => this.sync())
-      .then(() => {
-        this.log.info("ready", ms(t));
-        if (this.config.prewarm && this.#webDocs().length)
-          this.pool.launch().catch((e: Error) => this.log.error("browser", e.message));
-      });
+    this.#built = this.#scanned.then(() => this.sync());
+    return this.#built.then(() => this.log.info("ready", ms(t)));
   }
 
   #reach(): void {
@@ -142,10 +141,9 @@ export class App {
     writeRegistry(this.config, this.docs, this.url);
   }
 
-  /** For page loads. A viewer opens many frames at once, so a failed build isn't retried for each; shots always retry. */
-  async syncPage(): Promise<void> {
-    const recent = Date.now() - this.#synced < 1000;
-    if (!recent || this.web.dirty().some((f) => f !== FAILED)) await this.sync();
+  /** The build the watcher last started; page loads wait for it and never start one. */
+  built(): Promise<void> {
+    return this.#built.catch(() => {});
   }
 
   async #sync(): Promise<void> {
@@ -160,7 +158,6 @@ export class App {
     // With no web docs, build only to clear what the last build listed.
     const due = docs.length > 0 || Object.keys(this.web.manifest.docs).length > 0;
     const changed = due && (await this.web.build(this.#webDocs()));
-    this.#synced = Date.now();
     if (!changed) return;
     const { rev, error, docs: built } = this.web.manifest;
     if (error) this.log.error("error", `build ${error}`);

@@ -1,5 +1,4 @@
-// Golden files: `expectGolden(import.meta.dir, "name", text)` compares with golden/name.golden beside the test.
-// `pnpm test -u` rewrites them. A missing golden fails, so a forgotten commit can't pass in CI.
+// Compares with golden/<name>.golden beside the test; `pnpm test -u` rewrites, a missing one fails.
 import { expect } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

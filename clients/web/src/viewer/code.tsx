@@ -65,11 +65,7 @@ function asJsx(inner: string): string {
     : `<>\n  ${indent(inner, "  ")}\n</>`;
 }
 
-/**
- * Props from JSX as the code block shows it. Strings, numbers, booleans, JSON, and JSX where a node goes;
- * a callback or `{…}` keeps what it was, and so does JSX left as `shown`. A boolean left out is false;
- * any other prop left out keeps its value.
- */
+/** Props from the shown JSX; callbacks, `{…}` and `shown` JSX keep their value, an omitted boolean is false. */
 export function parseJsx(
   text: string,
   was: Props,

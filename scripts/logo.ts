@@ -1,5 +1,4 @@
-// The case mark: a component in a case. Draws the SVG and every PNG and ICO from one shape list.
-// bun scripts/logo.ts  (writes assets/brand and the example apps' icons)
+// bun scripts/logo.ts: the case mark as SVG, PNG and ICO from one shape list.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { deflateSync } from "node:zlib";

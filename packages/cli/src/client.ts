@@ -1,5 +1,4 @@
-// Find the project's server over its unix socket, starting one if there is none.
-// Every command loads this file, so it avoids what is slow to load: node:fs, node:path, node:child_process, fetch.
+// Finds or starts the project's server; loaded by every command, so it avoids slow-to-load modules.
 import { type Params, type Result, RpcError, type ServerMethods, VERSION } from "@motus-kit/case";
 import { postText } from "./http";
 
