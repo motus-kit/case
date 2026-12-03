@@ -89,7 +89,9 @@ export function parseJsx(
         try {
           props.children = JSON.parse(inner.slice(1, -1)) as Json;
           break;
-        } catch {}
+        } catch {
+          // JSX, below.
+        }
       }
       // Left as shown, it keeps what it was, even text that would read as a fragment.
       if (/[<{]/.test(inner) || "children" in shown)
