@@ -1,4 +1,4 @@
-# Merging a release pull request (pnpm release) tags its version and makes a GitHub Release.
+# Merging a release pull request (pnpm release, RELEASE.md) tags its version and makes a GitHub Release.
 # npm gets it only once the repo is public. By hand: a dry run of the npm build, or a publish.
 name: release
 on:
@@ -17,13 +17,16 @@ jobs:
       new: ${{ steps.v.outputs.new }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # the last tag, to check this is a minor or patch on it
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: .bun-version }
       - id: v
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           v=$(sed -n 's/^export const VERSION = "\(.*\)";/\1/p' packages/core/src/contract.ts)
-          if [ -n "$(git ls-remote --tags origin "v$v")" ]; then echo "new=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # This version's section of the changelog is the release's notes.
-          awk -v h="## $v " 'index($0, h) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md > notes.md
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then echo "new=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # The same checks as pnpm release open; prints the version's notes.
+          bun scripts/release.ts verify > notes.md
           gh release create "v$v" --target "$GITHUB_SHA" --title "$v" --notes-file notes.md
           echo "new=true" >> "$GITHUB_OUTPUT"
   npm:
