@@ -30,13 +30,6 @@ All packages share one version: `VERSION` in `packages/core/src/contract.ts`. Re
 
 4. Merge it. `.github/workflows/release.yml` runs the same checks (`pnpm release verify`), tags `vx.y.z`, and makes a GitHub Release from the notes. If the repo is public, it also builds, tests in a new project, and publishes to npm.
 
-## Going public (once)
-
-1. On npmjs.com, create the `motus-kit` organization.
-2. Save an npm Automation token as a repo secret: `gh secret set NPM_TOKEN --repo motus-kit/case`.
-3. Make the repo public: `gh repo edit motus-kit/case --visibility public --accept-visibility-change-consequences`.
-4. `pnpm release minor` and follow the steps: the first version npm gets.
-
 ## When something fails
 
 - Dry run of the npm build, no publish: `gh workflow run release.yml`. Add `-f publish=true` to publish the current `VERSION` by hand.
