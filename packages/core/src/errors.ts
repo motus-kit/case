@@ -1,6 +1,6 @@
 import type { Json } from "./t";
 
-/** Error codes on the wire. Documented in docs/plan.md, Interface. */
+/** Error codes on the wire. Documented in docs/design/plan.md, Interface. */
 export const Code = {
   parse: -32700,
   invalidRequest: -32600,
