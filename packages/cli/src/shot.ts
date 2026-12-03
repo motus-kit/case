@@ -97,6 +97,7 @@ export const capture = (a: Args, refs: string[]): Params<ServerMethods["shot.cap
   ...(a.fresh === false ? { fresh: false } : {}),
   ...(a.capture ? { capture: side(String(a.capture)) } : {}),
   ...(a.session ? { session: String(a.session) } : {}),
+  ...(a["new-env"] ? { newEnv: true } : {}),
 });
 
 function keep(s: ShotData, fields: string): object {
