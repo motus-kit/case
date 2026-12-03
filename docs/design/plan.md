@@ -1,6 +1,6 @@
 # case: plan
 
-Config-driven component showcase: one Bun server, a first-class CLI, and thin clients for React (web), React Native, Swift and Kotlin. The server never renders. Clients render, and the server captures and stores screenshots. Why and principles: [VISION.md](../VISION.md).
+Config-driven component showcase: one Bun server, a first-class CLI, and thin clients for React (web), React Native, Swift and Kotlin. The server never renders. Clients render, and the server captures and stores screenshots. Why and principles: [VISION.md](../../VISION.md).
 
 ## Decisions
 
@@ -87,7 +87,7 @@ Rules:
 1. **Discovery**: `Bun.Glob` over `roots`, minus `ignore` and `.gitignore`, filtered by `match`, then recursive `fs.watch`.
    - The watcher also stamps changes to component source (`.ts/.tsx/.js/.css`, `.swift`, `.kt`) for the freshness barrier.
    - A doc change re-reads that one file and pushes `docs.changed`.
-2. **TSX doc eval**: bundle the doc in memory with `Bun.build` (CJS, stub plugin) and evaluate it inside a Worker. Runtime `Bun.plugin` fails the spike, see `docs/spikes/compiled-plugin.md`:
+2. **TSX doc eval**: bundle the doc in memory with `Bun.build` (CJS, stub plugin) and evaluate it inside a Worker. Runtime `Bun.plugin` fails the spike, see `docs/design/spikes/compiled-plugin.md`:
    - Relative `.ts/.js/.mjs/.json` load for real, so fixtures work.
    - Relative `.tsx/.jsx` (components), bare packages and assets (`.png`, `.svg`, `.css`, …) are stubbed. The component tree is never loaded, which keeps eval ~1 ms even when a doc imports a design-system barrel.
    - The stub is a callable, self-returning Proxy, with traps for `then` (returns `undefined`, so `await` never hangs), `Symbol.iterator` (empty), `Symbol.toPrimitive` and `toJSON`.
@@ -631,7 +631,7 @@ Before any feature code: the checks that keep the code small and catch failures 
   - pnpm workspace, `tsconfig.base.json`, package skeletons inside the Phase 0 checks.
   - `core`: the `t` builder (types, validate, a JSON-schema-ish dump for gen), `contract.ts` v1, `Peer` (WS + unix socket + POST, binary frames, timeouts), `defineConfig` + loader (`.ts`/`.tsx`, defaults, path resolution).
   - `fixtures/rpc` golden messages.
-- **Spikes (half a day each, with decision notes in `docs/spikes/`):**
+- **Spikes (half a day each, with decision notes in `docs/design/spikes/`):**
   - Does `bun build --compile` load user `.tsx` and run `Bun.plugin` at runtime?
   - Can `Bun.spawn` open extra fds for `--remote-debugging-pipe`?
   - Does the tsgo API resolve `ComponentProps` from a TS program?
@@ -728,7 +728,7 @@ Before any feature code: the checks that keep the code small and catch failures 
 - **Scope:**
   - Benchmark `simctl`/`adb` against client-side `snapshot` on the examples. Check for overlay artifacts (dev menu, keyboard, banners).
   - Pick the default and keep the other as `--capture device|client`.
-- **Exit check:** the numbers are in `docs/spikes/native-capture.md`, and the default is set.
+- **Exit check:** the numbers are in `docs/design/spikes/native-capture.md`, and the default is set.
 
 ### 10. Release
 
@@ -856,7 +856,7 @@ Warm and end to end, from `casekit shot X` to the JSON on stdout:
 
 ## Review log
 
-Pass 1, against [VISION.md](../VISION.md):
+Pass 1, against [VISION.md](../../VISION.md):
 
 - **The component never reaches the server.** Clients import doc files themselves.
 - **Cache keyed by client rev**, so a code change never serves a stale shot.
@@ -920,7 +920,7 @@ Pass 5, code size and checks:
 - Checks are deterministic: pinned tools and lockfile, fixed TZ/locale, injected clock and seeds, no network, sorted output, no retries, one script per task. Agents get the same answer from the same tree.
 - The decisions that are easy to erode (zero deps, no env vars, agent-first output, layer boundaries) are now enforced by scripts, not by review.
 
-Pass 6, phase 1 spikes (`docs/spikes/`):
+Pass 6, phase 1 spikes (`docs/design/spikes/`):
 
 - Doc eval uses `Bun.build` + `new Function`, not runtime plugins.
 - CDP over the pipe works. The tsgo async API works under Bun, the sync one doesn't.

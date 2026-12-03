@@ -6,6 +6,7 @@
       "!**/node_modules",
       "!**/dist",
       "!**/.case",
+      "!**/.vscode",
       "!**/.android-sdk",
       "!**/.build",
       "!**/.gradle",

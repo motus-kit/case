@@ -1,4 +1,4 @@
-// Bundle a user module to one CJS string without loading its components (docs/spikes/compiled-plugin.md).
+// Bundle a user module to one CJS string without loading its components (docs/design/spikes/compiled-plugin.md).
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { BunPlugin } from "bun";
