@@ -14,6 +14,8 @@ export type Config = {
   /** The file whose default export wraps docs, or the config itself (`inline`) when it holds the provider. */
   provider?: string;
   inline?: boolean;
+  /** The same for React Native docs: a file, and the expression that reads the provider from it. */
+  native?: { file: string; read: string };
   idle: { server: number; browser: number };
   pages: number;
   browser: string;
@@ -69,6 +71,7 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     user = mod.default as UserConfig;
   }
   const provider = user.web?.provider;
+  const native = user.reactNative?.provider;
   return {
     root,
     ...(path ? { path } : {}),
@@ -79,6 +82,10 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     port: flags.port ?? user.port ?? "auto",
     ...(typeof provider === "string" ? { provider: resolve(root, provider) } : {}),
     ...(typeof provider === "function" && path ? { provider: path, inline: true } : {}),
+    ...(typeof native === "string" ? { native: { file: resolve(root, native), read: ".default" } } : {}),
+    ...(typeof native === "function" && path
+      ? { native: { file: path, read: ".default.reactNative.provider" } }
+      : {}),
     idle: {
       server: duration(flags.idleServer ?? user.idle?.server ?? "30m"),
       browser: duration(flags.idleBrowser ?? user.idle?.browser ?? "5m"),

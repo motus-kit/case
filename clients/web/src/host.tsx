@@ -157,6 +157,8 @@ export class Host {
 
   /** `fresh` remounts, so a shot never sees state left by the last one. */
   async render(target: Target, fresh: boolean): Promise<Outcome> {
+    // A boundary that caught stays down; mount again so the error is seen again.
+    const again = fresh || Boolean(this.#error);
     this.#error = undefined;
     try {
       if (this.failed) throw this.failed;
@@ -165,7 +167,7 @@ export class Host {
       this.#box.style.width = width ? `${width}px` : "";
       this.#box.toggleAttribute("data-width", Boolean(width));
       document.body.style.padding = target.width ? "0" : "";
-      const key = fresh ? String(++this.#mounts) : `${target.id}:${target.variant}`;
+      const key = again ? String(++this.#mounts) : `${target.id}:${target.variant}`;
       const el = createElement(
         doc.component as ComponentType<object>,
         propsOf(doc, target.variant, target.props, runner(scope)),

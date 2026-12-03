@@ -65,7 +65,7 @@ casekit skill               # teaches your agent case
 
 Put a `Button.doc.tsx` beside `Button.tsx`, as in the [README](README.md#add-case-to-a-package), and `casekit shot Button`.
 
-React Native, SwiftUI and Compose: see the README sections and [examples/README.md](examples/README.md).
+React Native, SwiftUI and Compose: see the README sections and [examples/README.md](examples/README.md). A React Native app doesn't need `@motus-kit/case-web`: add `react-dom` and `react-native-web` to the app and the viewer previews its docs live, starting the app's Expo itself. How it connects: [ARCH.md](ARCH.md).
 
 ## 6. Working on case
 
@@ -74,7 +74,7 @@ pnpm check           # lint, types and tests; prints failures only
 pnpm check --e2e     # the same, with browser tests; run this before a commit
 pnpm fix             # format
 pnpm test <file>     # one test file
-pnpm test -u         # update goldens
+pnpm test -u         # update goldens (each test's golden/ folder)
 ```
 
 The pre-commit hook runs `pnpm check --changed`: don't skip it.

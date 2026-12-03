@@ -53,7 +53,7 @@ run the server here and open the viewer
   --no-open                       leave the viewer closed
   --detach                        run in the background
   --quiet                         print nothing, open nothing
-  --no-color                      no orange for hot reloads
+  --no-color                      no orange reloads or red errors
   --port n|auto                   listen here
   --config path                   config file
   --out dir                       where shots go

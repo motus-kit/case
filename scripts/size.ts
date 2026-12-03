@@ -19,7 +19,9 @@ export const BUDGETS: Record<string, number> = {
   // 40 for .case/ in one place: shots/, cache/, run/, a README, and clearing what an older case left,
   // 10 for shrinking an app's picture that is over maxEdge (React Native's view-shot can't be told),
   // 30 for flagging a tree's controls too small to tap or with no name, the same on every target.
-  "packages/server": 4820,
+  // 90 for React Native docs live in the viewer: the app's own Expo, started on first use.
+  // 5 for red errors in casekit start; 10 for the React Native provider.
+  "packages/server": 4925,
   // 920, 20 for saying a run was cancelled, 60 for a description of every flag in help,
   // 10 for one line per reason a run skipped, and how to connect a native app,
   // 25 for casekit manifest, the whole interface as data, 45 for its exit codes and output types,
@@ -28,7 +30,8 @@ export const BUDGETS: Record<string, number> = {
   // 20 for casekit check: every doc, one summary, exit 6 for a change, 50 for casekit new,
   // 20 for shot --watch: a line, or JSON line, each time a save changes a shot,
   // 45 for casekit tree, and a shot's tree changes.
-  "packages/cli": 1285,
+  // 5 for red errors in a terminal.
+  "packages/cli": 1290,
   "packages/gen": 500,
   // 1200, 100 for the viewer's component pages, shot groups and recapture, 40 for baseline review,
   // 360 for the API table, descriptions, code editing and busy states,
@@ -37,7 +40,8 @@ export const BUDGETS: Record<string, number> = {
   // 20 for accepting one device's shots and surviving a failed reload or a bad link,
   // 65 for the tree: what rendered, as text, with each node's box,
   // 70 for a .doc.md laid out as written: an intro, its own sections, the page's parts where it names them.
-  "clients/web": 2355,
+  // 60 for frames kept across pages, and a quiet error in a preview.
+  "clients/web": 2415,
   // 400, 75 for the tree: the host tree as text, through the DOM node APIs.
   "clients/react-native": 475,
 };

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { isatty } from "node:tty";
 import { Code, RpcError } from "@motus-kit/case";
 import { type Args, parseArgs, specOf, Usage } from "./args";
 import { Client, findRoot } from "./client";
@@ -79,8 +80,12 @@ export async function main(argv: string[], io: Io): Promise<number> {
 if (import.meta.main) {
   // Not process.stdout: it costs 6 ms to load.
   const [stdout, stderr] = [Bun.stdout.writer(), Bun.stderr.writer()];
+  // Errors red, in a terminal only: pipes and agents get plain text.
+  const tty = [isatty(1), isatty(2)];
   const print = (to: Bun.FileSink, line: string) => {
-    to.write(`${line}\n`);
+    const red =
+      tty[to === stdout ? 0 : 1] && !process.argv.includes("--no-color") && line.startsWith("error");
+    to.write(red ? `\x1b[31m${line}\x1b[39m\n` : `${line}\n`);
     to.flush();
   };
   const io: Io = {

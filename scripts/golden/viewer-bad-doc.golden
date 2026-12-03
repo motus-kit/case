@@ -5,10 +5,13 @@ button Dark
 nav
   input search ""
   a Overview
-  a Screenshots
   h2 Components
   a Bad
   a Button
   a Throws
-p No doc named Nope.
-  a All components
+a Components
+span /
+code Bad.doc.tsx
+span Web
+h1 Bad
+pre Expected identifier but found "=" at Bad.doc.tsx:1

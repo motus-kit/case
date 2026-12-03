@@ -12,7 +12,7 @@ import { type DocEntry, Docs, propDiff, refName } from "./docs";
 import { Inspect } from "./inspect";
 import { compile } from "./jsx";
 import type { Log } from "./log";
-import { type ClientInfo, Native } from "./native";
+import { Native } from "./native";
 import { type Client, Pool } from "./pool";
 import { writeRegistry } from "./registry";
 import { type ShotData, Shots } from "./shots";

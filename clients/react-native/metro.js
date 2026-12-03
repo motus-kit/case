@@ -1,10 +1,12 @@
 // Wraps an app's Metro config: where the docs are, and proof of which text of each file the app ran.
 const { existsSync, mkdirSync, writeFileSync } = require("node:fs");
-const { join, resolve } = require("node:path");
+const { join, relative, resolve, sep } = require("node:path");
 
 const REGISTRY = "@motus-kit/case/registry";
 // One copy each, the app's, whoever imports them.
 const SHARED = /^(react|react-native)(\/|$)/;
+/** Where the app's dev server serves the page a React Native doc previews in, on web. */
+const PAGE = "/case.html";
 /** Used when the app has it, and an empty module when not. */
 const OPTIONAL = new Set(["react-native-view-shot"]);
 
@@ -14,7 +16,11 @@ exports.withCase = (config, { root = "." } = {}) => {
   const dir = join(resolve(projectRoot, root), ".case");
   const registry = join(dir, "registry.ts");
   mkdirSync(dir, { recursive: true });
-  if (!existsSync(registry)) writeFileSync(registry, 'export const url = "";\nexport const docs = {};\n');
+  if (!existsSync(registry))
+    writeFileSync(
+      registry,
+      'export const url = "";\nexport const docs = {};\nexport const provider = undefined;\n',
+    );
   const wrapped = join(dir, "transformer.js");
   const upstream = transformer.babelTransformerPath;
   const from = JSON.stringify([require.resolve("./transformer"), upstream, resolve(dir, "..")]);
@@ -35,8 +41,27 @@ exports.withCase = (config, { root = "." } = {}) => {
       return { type: "empty" };
     }
   };
+  // The page on web: CaseHost alone, without the app's routes or root layout, so a doc whose imports
+  // can't run on web fails alone. Served by the app's own dev server, so its hot reload works.
+  const entry = join(dir, "web.js");
+  writeFileSync(entry, `require(${JSON.stringify(join(__dirname, "src/web.tsx"))});\n`);
+  const path = relative(config.server?.unstable_serverRoot ?? projectRoot, entry)
+    .split(sep)
+    .join("/");
+  const src = `/${path.replace(/\.js$/, ".bundle")}?platform=web&dev=true&hot=false&lazy=true`;
+  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{height:100%;margin:0}#root{display:flex}</style><div id="root"></div><script src="${src}"></script>`;
+  const enhance = config.server?.enhanceMiddleware;
+  const enhanceMiddleware = (metro, server) => {
+    const next = enhance ? enhance(metro, server) : metro;
+    return (req, res, go) => {
+      if (req.url?.split("?")[0] !== PAGE) return next(req, res, go);
+      res.setHeader("content-type", "text/html");
+      res.end(page);
+    };
+  };
   return {
     ...config,
+    server: { ...config.server, enhanceMiddleware },
     watchFolders: [...(config.watchFolders ?? []), dir],
     resolver: { ...resolver, resolveRequest },
     transformer: { ...transformer, babelTransformerPath: wrapped },

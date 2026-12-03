@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Check, Refresh } from "./icons";
-import { Preview } from "./preview";
-import { accept, capturing, docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
+import { Failed, Preview } from "./preview";
+import { accept, capturing, docHref, type ShotData, shoot, shotSrc, useStore } from "./state";
 
 type Phase = "idle" | "busy" | "done" | "failed";
 
@@ -239,8 +239,8 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
           {/* A look, not a control: Tab goes tile to tile. */}
           <div className="stage" inert>
             {d.error ? (
-              <p className="failed">{d.error.split("\n")[0]}</p>
-            ) : d.platforms.includes("web") ? (
+              <Failed message={d.error} />
+            ) : (
               <Preview
                 id={d.id}
                 variant="default"
@@ -251,38 +251,10 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
                   });
                 }}
               />
-            ) : (
-              <span className="muted">{d.platforms.join(", ")}</span>
             )}
           </div>
         </article>
       ))}
     </div>
-  );
-}
-
-export function Shots() {
-  const { shots, manifest } = useStore();
-  useEffect(() => void refreshShots().catch(() => {}), []);
-  return (
-    <>
-      <header className="head">
-        <h1>Screenshots</h1>
-        {!manifest?.static && (
-          <span className="tools">
-            {shots.some((s) => s.diff) && (
-              <Wait label="Accept all" doing="Accepting…" did="Accepted" run={() => accept([])} />
-            )}
-            <Wait label="Capture all" doing="Capturing…" did="Captured" run={() => shoot([])} />
-          </span>
-        )}
-      </header>
-      {!shots.length && (
-        <p className="pad">
-          No shots yet. Run <code>casekit shot --all</code>.
-        </p>
-      )}
-      <ShotGroups shots={shots} live={!manifest?.static} />
-    </>
   );
 }

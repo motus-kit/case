@@ -5,7 +5,7 @@ import { Component } from "./component";
 import { Monitor, Moon, Sun } from "./icons";
 import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
-import { Index, Shots } from "./pages";
+import { Index } from "./pages";
 import { dismiss, docHref, startStore, useStore } from "./state";
 import "./viewer.css";
 import "./controls.css";
@@ -37,7 +37,6 @@ function Page({ route, query, find }: { route: string[]; query: string; find(q: 
   const [name = "", id, variant] = route;
   if (!name) return <Index query={query} clear={() => find("")} />;
   if (name === "c" && id) return <Component key={id} id={id} variant={variant} />;
-  if (name === "shots") return <Shots />;
   return (
     <p className="pad" role="alert">
       No such page. <a href="#/">All components</a>
@@ -94,7 +93,6 @@ function Nav({ route, query, find }: { route: string[]; query: string; find(q: s
         onChange={(e) => find(e.target.value)}
       />
       {link("#/", "Overview", !route[0])}
-      {!manifest?.static && link("#/shots", "Screenshots", route[0] === "shots")}
       <h2>Components</h2>
       {shown.map((id) => {
         const bad = manifest?.docs[id]?.error ?? docs.some((d) => d.id === id && d.error);

@@ -5,7 +5,6 @@ button Dark
 nav
   input search ""
   a Overview
-  a Screenshots
   h2 Components
   a Bad
   a Button
@@ -23,7 +22,8 @@ section
   button Desktop, 1024 px
   span Screenshot
   iframe [Throws default] 
-  summary Error: no luck
+  strong Didn't render
+  span Error: no luck
   pre Error: no luck
   p This doc sets no props.
   code <Throws />
