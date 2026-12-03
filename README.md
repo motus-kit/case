@@ -17,7 +17,7 @@
 ## What it does
 
 - **Shoot**: `casekit shot Button:danger` renders a component in a real browser and writes a PNG. A shot that hasn't changed isn't taken again.
-- **Compare**: the first shot of each variant becomes its baseline in `.case/baseline/`, committed with your code. A later shot that differs gets a diff image, and Accept in the viewer takes it as the new baseline. Baselines remember the browser, OS and device they came from (`.case/baseline/env.json`): shots from another are skipped with the difference, until `casekit shot --new-env` makes it theirs.
+- **Compare**: the first shot of each variant becomes its baseline in `.case/baseline/`, committed with your code. A later shot that differs gets a diff image, and Accept in the viewer takes it as the new baseline. Baselines remember where they were shot: the OS for web, the device and its OS for native (`.case/baseline/env.json`): shots from another are skipped with the difference, until `casekit shot --new-env` makes it theirs.
 - **Inspect**: `casekit inspect Button` prints props, types, defaults, variants and files, read from your TypeScript.
 - **View**: `casekit open` shows every component, with a playground to edit props, variants below it, and light, dark or system mode.
 - **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
