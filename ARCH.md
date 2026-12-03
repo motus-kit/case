@@ -53,7 +53,7 @@ Every preview is an iframe that speaks one small protocol over `postMessage` (`p
 - Only for projects with a React Native app. Web-only projects start no Expo and load no React Native code.
 - The app is the folder whose `metro.config.*` uses `withCase`, at the root or up to 3 folders down.
 - The first React Native preview starts `expo start` there; until it answers, previews say "Starting the app". Stopping case stops it.
-- Previews load `/case.html`, which `withCase` adds to the app's Metro. The page is CaseHost alone, without the app's routes or root layout. Each doc loads on its own, so a doc whose imports can't run on web shows "Didn't render" and the others still render.
+- Previews load `/case.html`, which `withCase` adds to the app's Metro. The page is CaseHost alone, without the app's routes or root layout. Each doc loads on its own, so a doc whose imports can't run on web shows "Didn't render" and the others still render. The viewer keeps one hidden page (`?host`, named `case-host`) that alone loads the app. Every other `/case.html` finds it through `parent["case-host"]` and has it draw the doc into its own `#root`, so a page of 200 previews runs one app, not 200. Without a host, a page loads the app itself.
 - Expo uses the app's own Metro config, Babel and `.web.tsx` files. Nothing is mapped or stubbed by case. To make a component render on web, give its native-only import a `.web.tsx` file.
 - `reactNative.provider` in case.config.tsx wraps every doc, on the device and on web. It takes a path to a module whose default export is the provider, or the component itself.
 - The app's own case route is only for shots on a device.

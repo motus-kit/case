@@ -41,9 +41,9 @@ export const BUDGETS: Record<string, number> = {
   // 65 for the tree: what rendered, as text, with each node's box,
   // 70 for a .doc.md laid out as written: an intro, its own sections, the page's parts where it names them.
   // 60 for frames kept across pages, and a quiet error in a preview.
-  "clients/web": 2415,
+  "clients/web": 2440,
   // 400, 75 for the tree: the host tree as text, through the DOM node APIs.
-  "clients/react-native": 475,
+  "clients/react-native": 490,
 };
 
 export function countLines(text: string): number {

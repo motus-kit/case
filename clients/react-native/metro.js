@@ -49,7 +49,11 @@ exports.withCase = (config, { root = "." } = {}) => {
     .split(sep)
     .join("/");
   const src = `/${path.replace(/\.js$/, ".bundle")}?platform=web&dev=true&hot=false&lazy=true`;
-  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{height:100%;margin:0}#root{display:flex}</style><div id="root"></div><script src="${src}"></script>`;
+  // Beside the viewer's host page (named case-host), a page loads nothing: the host draws into it.
+  // Its messages go through post, so the viewer sees them come from this page, not the host.
+  const load = `const s=document.createElement("script");s.src=${JSON.stringify(src)};document.body.append(s)`;
+  const script = `window.post=(m,o)=>parent.postMessage(m,o);const h=!new URLSearchParams(location.search).has("host")&&parent!==window&&parent["case-host"];if(!h){${load}}else(function w(){try{if(h.caseHost)return h.caseHost(window)}catch{}setTimeout(w,30)})()`;
+  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{height:100%;margin:0}#root{display:flex}</style><div id="root"></div><script>${script}</script>`;
   const enhance = config.server?.enhanceMiddleware;
   const enhanceMiddleware = (metro, server) => {
     const next = enhance ? enhance(metro, server) : metro;

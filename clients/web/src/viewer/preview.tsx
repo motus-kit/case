@@ -83,6 +83,31 @@ function keep(src: string, k: Kept) {
   kept.set(src, all);
 }
 
+/**
+ * The app's page that loads the app, once. Each preview's page is drawn by it, not loaded
+ * (see clients/react-native/src/web.tsx). Drawn and moving, so it is on screen, under the viewer.
+ */
+function host(src: string): void {
+  if (document.getElementsByName("case-host").length) return;
+  const el = document.createElement("iframe");
+  el.name = "case-host";
+  el.src = `${src}&host`;
+  el.tabIndex = -1;
+  el.ariaHidden = "true";
+  Object.assign(el.style, {
+    position: "fixed",
+    left: "0",
+    top: "0",
+    width: "390px",
+    height: "844px",
+    border: "0",
+    opacity: "0",
+    pointerEvents: "none",
+    zIndex: "-1",
+  });
+  document.body.append(el);
+}
+
 /** `app`: the frame is the app's own page, served by its Expo. */
 function Frame(p: Props & { src: string; app?: boolean }) {
   const { id, variant, width, src } = p;
@@ -111,6 +136,11 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   const overrides = docs?.find((d) => d.id === id)?.overrides?.[variant];
   const rev = manifest?.docs[id]?.rev;
   const seen = useRef(rev);
+
+  // The host comes first, so the frame finds it and draws through it rather than loading the app.
+  useLayoutEffect(() => {
+    if (p.app) host(src);
+  }, [p.app, src]);
 
   useLayoutEffect(() => {
     const k = take(src);
@@ -179,8 +209,8 @@ function Frame(p: Props & { src: string; app?: boolean }) {
     send(ref.current, { case: "render", target, mode });
   }, [ready, id, variant, width, overrides, mode]);
 
-  // Each frame is a whole app (a React Native one, megabytes), so it starts as it nears the window,
-  // a screen ahead. Started, it stays: frames never unload.
+  // A frame starts as it nears the window, a screen ahead, so the first screen comes first.
+  // Started, it stays: frames never unload.
   useEffect(() => {
     const el = ref.current;
     if (!el || el.getAttribute("src")) return;
