@@ -16,7 +16,7 @@ let root = "";
 let run: Running;
 
 beforeAll(async () => {
-  root = project({ "case.config.tsx": "export default { prewarm: false };" });
+  root = project({ "case.config.tsx": "export default {};" });
   cpSync(join(EXAMPLE, "src"), join(root, "src"), { recursive: true });
   symlinkSync(join(EXAMPLE, "node_modules"), join(root, "node_modules"));
   run = await serve(await loadConfig(root), new Log());

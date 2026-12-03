@@ -14,7 +14,7 @@ import { project } from "./tmp";
 setDefaultTimeout(60_000);
 
 const files = {
-  "case.config.tsx": "export default { prewarm: false, pages: 1 };",
+  "case.config.tsx": "export default {};",
   "Button.tsx": `export const Button = (p: { title: string; count?: number; off?: boolean; onPress?: () => void }) =>
     <button disabled={p.off} onClick={() => p.onPress?.()}>{p.title} {p.count}</button>;`,
   "Button.doc.tsx": `import { action, doc } from "@motus-kit/case"; import { Button } from "./Button";
