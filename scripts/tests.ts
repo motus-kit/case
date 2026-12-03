@@ -1,5 +1,4 @@
-// Test files by path. A bare `bun test` scans the tree, and over a built examples/expo/ios (50k files)
-// that scan breaks the pipes of child processes the tests start.
+// Test files by path: a bare `bun test` scan over examples/expo/ios breaks child process pipes.
 import { existsSync } from "node:fs";
 
 export function testFiles(): string[] {

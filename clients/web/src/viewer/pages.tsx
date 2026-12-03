@@ -1,14 +1,10 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Check, Refresh } from "./icons";
-import { Preview } from "./preview";
-import { accept, capturing, docHref, refreshShots, type ShotData, shoot, shotSrc, useStore } from "./state";
+import { Failed, Preview } from "./preview";
+import { accept, capturing, docHref, type ShotData, shoot, shotSrc, useStore } from "./state";
 
 type Phase = "idle" | "busy" | "done" | "failed";
 
-/**
- * A button that is busy until its work is done, then says how it went for a moment. With an icon,
- * the label is its name and the icon spins. It keeps its width, so the row never shifts.
- */
 export function Wait(p: {
   label: string;
   doing?: string;
@@ -75,7 +71,6 @@ const Picture = ({ shot, path }: { shot: ShotData; path: string }) => (
 const VIEWS = { Now: "path", Was: "baseline", Split: "both", Diff: "diff" } as const;
 const percent = (r: number) => `${(r * 100).toFixed(r < 0.01 ? 2 : r < 0.1 ? 1 : 0)}%`;
 
-/** A shot. One that differs from its baseline shows by how much, and can show either, or where. */
 export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
   const [id = "", variant] = shot.ref.split(":");
   const [view, setView] = useState<keyof typeof VIEWS>("Now");
@@ -141,7 +136,6 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
 
 const PLATFORM: Record<string, string> = { web: "Web", ios: "iOS", android: "Android" };
 
-/** Shots by platform, then device, so one phone's run reads as one set. */
 export function groupShots(shots: ShotData[]) {
   type Group = { key: string; label: string; target: string; device: string; shots: ShotData[] };
   const groups = new Map<string, Group>();
@@ -157,7 +151,6 @@ export function groupShots(shots: ShotData[]) {
 
 const changed = (shots: ShotData[]) => shots.filter((s) => s.diff).map((s) => s.ref);
 
-/** Each platform under its own heading, with a button to take its set again. */
 export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }) {
   return groupShots(shots).map((g) => (
     <section key={g.key} id={`shots-${g.key}`} aria-label={g.label} className="shot-group">
@@ -197,10 +190,7 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
 
 type Span = { n: number; frame: number };
 
-/**
- * Columns a tile takes. A component that fills its tile may only be capped by it, so it gets
- * two: if it still fills once the tile has grown, it takes any width and goes back to one.
- */
+/** Columns a tile takes: one that fills its tile gets two, and back to one if it still fills. */
 function span(was: Span | undefined, width: number, frame: number, fills: boolean): Span {
   if (!fills) return { n: width > 540 ? 3 : width > 260 ? 2 : 1, frame };
   if (!was) return { n: 2, frame };
@@ -239,8 +229,8 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
           {/* A look, not a control: Tab goes tile to tile. */}
           <div className="stage" inert>
             {d.error ? (
-              <p className="failed">{d.error.split("\n")[0]}</p>
-            ) : d.platforms.includes("web") ? (
+              <Failed message={d.error} />
+            ) : (
               <Preview
                 id={d.id}
                 variant="default"
@@ -251,38 +241,10 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
                   });
                 }}
               />
-            ) : (
-              <span className="muted">{d.platforms.join(", ")}</span>
             )}
           </div>
         </article>
       ))}
     </div>
-  );
-}
-
-export function Shots() {
-  const { shots, manifest } = useStore();
-  useEffect(() => void refreshShots().catch(() => {}), []);
-  return (
-    <>
-      <header className="head">
-        <h1>Screenshots</h1>
-        {!manifest?.static && (
-          <span className="tools">
-            {shots.some((s) => s.diff) && (
-              <Wait label="Accept all" doing="Accepting…" did="Accepted" run={() => accept([])} />
-            )}
-            <Wait label="Capture all" doing="Capturing…" did="Captured" run={() => shoot([])} />
-          </span>
-        )}
-      </header>
-      {!shots.length && (
-        <p className="pad">
-          No shots yet. Run <code>casekit shot --all</code>.
-        </p>
-      )}
-      <ShotGroups shots={shots} live={!manifest?.static} />
-    </>
   );
 }

@@ -1,6 +1,4 @@
-// What rendered, as text, in the lines every client writes: `role "name" [flags] x,y wxh`, indented
-// by nesting. It reads the host tree through the DOM node APIs React Native has had since 0.82;
-// an older app sends no tree.
+// The rendered tree as text lines (`role "name" [flags] x,y wxh`), via the DOM node APIs of React Native 0.82+.
 type Box = { x: number; y: number; width: number; height: number };
 export type Host = {
   nodeType?: number;
@@ -70,8 +68,7 @@ export function tree(root: Host): string | undefined {
       ].filter(Boolean);
       out.push(`${pad}${[role, name && JSON.stringify(name), ...flags, at(n)].filter(Boolean).join(" ")}`);
     }
-    // A Text says its words in one line; an image's insides are its picture. Fabric names an outer
-    // Text a Paragraph, and a Text inside it a Text with no box of its own.
+    // A Text (Fabric: Paragraph) reads as one line; an image's insides are its picture.
     if (/(Text|Paragraph)$/.test(kind)) {
       const text = n.textContent?.replace(/\s+/g, " ").trim();
       if (text) out.push(`${pad}${role ? "  " : ""}text ${JSON.stringify(text)} ${at(n)}`);

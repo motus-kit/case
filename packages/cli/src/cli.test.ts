@@ -99,7 +99,6 @@ test("shot output: one ref, a batch, fields, json", async () => {
     ["shot --all --verbose", [skip, { ...skip, ref: "Card" }]],
     ["shot Button --fields path,size", [ok]],
     ["shot Button --json", [ok]],
-    // check: every doc, and a change fails it.
     ["check", [ok, { ...ok, ref: "Card", status: "same" }]],
     [
       "check",
@@ -235,14 +234,10 @@ test("accept: what became the baseline, or what would", async () => {
 });
 
 // A change to any command, argument or flag shows here first.
-test("manifest: the whole interface", async () => {
+test("--help --json: the whole interface", async () => {
   const f = fake();
-  expect(await main(["manifest", "--json"], f.io)).toBe(0);
+  expect(await main(["--help", "--json"], f.io)).toBe(0);
   expectGolden(import.meta.dir, "manifest", `${JSON.stringify(JSON.parse(f.lines.join("")), null, 2)}\n`);
-  const text = fake();
-  await main(["manifest"], text.io);
-  expect(text.lines).toContain("ls --props --target string --grep string");
-  expect(text.lines.at(-1)).toStartWith("exit 0 ok, 1 internal, 2 usage");
 });
 
 test("help stays short", () => {

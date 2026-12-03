@@ -7,13 +7,11 @@ export type Fills = NonNullable<Info["fills"]>[string];
 const isObject = (v: Json | undefined): v is Record<string, Json> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** The fill a value picks: none for typed JSX, text or None. */
 export function fillOf(fills: Fills, v: Json | undefined): string | undefined {
   if (v === undefined) return fills[0]?.name;
   return isObject(v) && typeof v.$slot === "string" ? v.$slot : undefined;
 }
 
-/** The JSX a value stands for, as a person would write it; "" for none. */
 export function jsxOf(fills: Fills, v: Json | undefined): string {
   const fill = fillOf(fills, v);
   if (fill !== undefined) return fills.find((f) => f.name === fill)?.code ?? "";
@@ -29,7 +27,6 @@ function type(t: HTMLTextAreaElement, from: number, to: number, text: string): v
     t.setRangeText(text, from, to, "end");
 }
 
-/** Tab indents, Shift Tab outdents, Enter keeps the line's indent. */
 function keys(e: KeyboardEvent<HTMLTextAreaElement>): void {
   const t = e.currentTarget;
   const { value, selectionStart: a, selectionEnd: b } = t;
@@ -45,7 +42,6 @@ function keys(e: KeyboardEvent<HTMLTextAreaElement>): void {
   }
 }
 
-/** A plain code editor: monospace, indents like one, grows with its text. */
 export function Editor(p: {
   label: string;
   value: string;
@@ -80,7 +76,6 @@ export function Editor(p: {
   );
 }
 
-/** What Apply sends: a fill by name, text, nothing, or JSX for the server to compile. */
 function sent(fill: string | undefined, text: string): Json {
   const t = text.trim();
   if (fill !== undefined) return { $slot: fill };
@@ -195,7 +190,6 @@ function JsxDialog(p: DialogProps) {
   );
 }
 
-/** Looks like a field and shows the JSX on one line; opens the editor. */
 export function NodeField(p: Omit<DialogProps, "close">) {
   const [open, setOpen] = useState(false);
   const code = jsxOf(p.fills, p.value).replace(/\s*\n\s*/g, " ");

@@ -1,7 +1,6 @@
 import CoreGraphics
 
-/// One thing a person reads or uses. Every client writes these as the same lines:
-/// `role "name" [flags] x,y wxh`, indented by nesting, so an agent reads and diffs them as text.
+/// One tree line every client writes the same: `role "name" [flags] x,y wxh`.
 struct TreeNode: Equatable {
   var role: String
   var name: String?

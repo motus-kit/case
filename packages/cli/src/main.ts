@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { isatty } from "node:tty";
 import { Code, RpcError } from "@motus-kit/case";
 import { type Args, parseArgs, specOf, Usage } from "./args";
 import { Client, findRoot } from "./client";
@@ -9,7 +10,6 @@ export type Io = {
   client: Client;
   out(line: string): void;
   err(line: string): void;
-  /** Print as JSON when asked. True if it did. */
   data(value: unknown, a: Args): boolean;
   /** What ctrl-c says, set by a command that knows how far it got. */
   cancelled?: () => string;
@@ -41,7 +41,8 @@ function find(name: string) {
   return c;
 }
 
-async function help(topic: string | undefined, io: Io): Promise<number> {
+async function help(topic: string | undefined, io: Io, json: boolean): Promise<number> {
+  if (json && !topic) return (await import("./manifest")).manifest(io);
   const { HELP, more } = await import("./help");
   io.out(topic ? more(topic, find(topic)[0]) : HELP);
   return 0;
@@ -50,8 +51,14 @@ async function help(topic: string | undefined, io: Io): Promise<number> {
 export async function main(argv: string[], io: Io): Promise<number> {
   const [name = "help", ...rest] = argv;
   try {
-    if (name === "help" || name === "--help") return await help(rest[0], io);
-    if (rest.includes("--help")) return await help(name, io);
+    const json = rest.includes("--json");
+    if (name === "help" || name === "--help")
+      return await help(
+        rest.find((r) => r !== "--json"),
+        io,
+        json,
+      );
+    if (rest.includes("--help")) return await help(name, io, json);
     const [spec, max, load] = find(name);
     const a = parseArgs(rest, { ...specOf(spec), json: "bool", color: "bool" });
     if (a._.length > max) throw new Usage(`unexpected "${a._[max]}"`, `casekit help ${name}`);
@@ -79,8 +86,12 @@ export async function main(argv: string[], io: Io): Promise<number> {
 if (import.meta.main) {
   // Not process.stdout: it costs 6 ms to load.
   const [stdout, stderr] = [Bun.stdout.writer(), Bun.stderr.writer()];
+  // Errors red, in a terminal only: pipes and agents get plain text.
+  const tty = [isatty(1), isatty(2)];
   const print = (to: Bun.FileSink, line: string) => {
-    to.write(`${line}\n`);
+    const red =
+      tty[to === stdout ? 0 : 1] && !process.argv.includes("--no-color") && line.startsWith("error");
+    to.write(red ? `\x1b[31m${line}\x1b[39m\n` : `${line}\n`);
     to.flush();
   };
   const io: Io = {

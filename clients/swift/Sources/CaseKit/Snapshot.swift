@@ -3,8 +3,7 @@
   import UIKit
   import UniformTypeIdentifiers
 
-  /// What the app's window shows in the rect: no status bar, no keyboard, no other app's banners.
-  /// Drawn on the main actor; made a PNG off it, so the app's next frame doesn't wait.
+  /// The window's pixels in the rect, drawn on the main actor and encoded off it.
   @MainActor
   func snapshot(_ q: CaseRPC.Snapshot) async throws -> Data {
     let windows = UIApplication.shared.connectedScenes

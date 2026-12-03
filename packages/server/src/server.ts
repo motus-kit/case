@@ -10,7 +10,7 @@ import type { Conn, Ctx } from "./ctx";
 import { CASE } from "./layout";
 import type { Log } from "./log";
 import { hash } from "./util";
-import { page } from "./web";
+import { find, page } from "./web";
 
 type Data = { conn?: Conn; port?: number | undefined };
 type Message = { id?: number; method?: string; params?: unknown };
@@ -70,19 +70,37 @@ async function rpc(app: App, req: Request, touch: () => void): Promise<Response>
   return new Response(stream, { headers: { "content-type": "application/x-ndjson" } });
 }
 
-async function get(app: App, path: string): Promise<Response> {
+/** A platform's previews, served by the package that knows it, loaded when one is first asked for. */
+const PREVIEWS: Record<string, string> = { "react-native": "@motus-kit/case-react-native/expo" };
+type Previews = { url(): Promise<string>; stop(): void };
+
+async function get(
+  app: App,
+  previews: (p: string) => Promise<Previews>,
+  path: string,
+  search = "",
+): Promise<Response> {
   const html = (text: string) => new Response(text, { headers: { "content-type": "text/html" } });
   if (path === "/") {
     const { js, css } = await app.web.viewer();
     return html(page("case", js, css));
   }
   if (path === "/frame.html" || path === "/manifest.json") {
-    await app.syncPage();
+    await app.built();
     const m = app.web.manifest;
     if (path === "/manifest.json") return json(m);
     return m.main
       ? html(page("case frame", m.main, m.css))
       : html(`<pre>${Bun.escapeHTML(m.error ?? "")}</pre>`);
+  }
+  const platform = path.startsWith("/preview/") ? path.slice(9) : "";
+  if (Object.hasOwn(PREVIEWS, platform)) {
+    try {
+      const location = `${await (await previews(platform)).url()}/case.html${search}`;
+      return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
+    } catch (e) {
+      return new Response((e as Error).message, { status: 500, headers: { "content-type": "text/plain" } });
+    }
   }
   const built = app.web.file(path.slice(1));
   if (built) return new Response(built, { headers: { "cache-control": "max-age=31536000, immutable" } });
@@ -97,6 +115,18 @@ async function get(app: App, path: string): Promise<Response> {
 
 export async function serve(config: Config, log: Log): Promise<Running> {
   const app = new App(config, log);
+  const started = new Map<string, Promise<Previews>>();
+  const previews = (p: string) => {
+    let s = started.get(p);
+    if (!s) {
+      s = import(find(PREVIEWS[p] as string, config.root)).then(
+        (m) => m.previews(config.root, log) as Previews,
+      );
+      s.catch(() => started.delete(p));
+      started.set(p, s);
+    }
+    return s;
+  };
   let idle: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
   const touch = () => {
@@ -110,13 +140,13 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     }, config.idle.server);
   };
   const route = async (req: Request, server: Server<Data>): Promise<Response | undefined> => {
-    const { pathname } = new URL(req.url);
+    const { pathname, search } = new URL(req.url);
     if (pathname === "/rpc" && server.upgrade(req, { data: { port: server.requestIP(req)?.port } }))
       return undefined;
     if (pathname === "/rpc" && req.method === "POST") return rpc(app, req, touch);
     if (req.method !== "GET") return new Response("not found", { status: 404 });
     try {
-      return await get(app, decodeURIComponent(pathname));
+      return await get(app, previews, decodeURIComponent(pathname), search);
     } catch (e) {
       const status = e instanceof URIError ? 400 : 500;
       return new Response((e as Error).message, { status, headers: { "content-type": "text/plain" } });
@@ -158,6 +188,11 @@ export async function serve(config: Config, log: Log): Promise<Running> {
   const stop = async () => {
     closed = true;
     clearTimeout(idle);
+    for (const s of started.values())
+      void s.then(
+        (p) => p.stop(),
+        () => {},
+      );
     await app.close();
     await Promise.all([tcp.stop(true), unix.stop(true)]);
     rmSync(socket, { force: true });

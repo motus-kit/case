@@ -28,12 +28,10 @@ private val PLAIN =
 private val LISTS =
   listOf("List", "Collection").map { "kotlin.collections.$it" } + "kotlin.collections.Iterable"
 
-/** Functions that turn JSON into the data classes and enums that props are made of. */
 class Readers(private val log: KSPLogger) {
   private val names = mutableMapOf<String, String>()
   val written = mutableListOf<String>()
 
-  /** The name of the function that reads this class. None if it can't be read, and then it is logged. */
   fun of(c: KSClassDeclaration): String? {
     val type = c.qualifiedName?.asString() ?: return wrong("needs a name", c)
     names[type]?.let {

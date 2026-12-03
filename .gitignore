@@ -13,3 +13,4 @@ xcuserdata/
 build/
 .kotlin/
 local.properties
+*.tsbuildinfo

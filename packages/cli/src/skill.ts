@@ -37,7 +37,6 @@ export function merge(old: string | undefined, skill: string = SKILL): string {
   return top + body;
 }
 
-/** Agents read skills from the top of the repo. */
 async function repo(cwd: string): Promise<string> {
   for (let dir = cwd; ; dir = dirname(dir)) {
     if (existsSync(join(dir, ".git"))) return dir;

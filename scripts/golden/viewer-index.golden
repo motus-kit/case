@@ -5,19 +5,20 @@ button Dark
 nav
   input search ""
   a Overview
-  a Screenshots
   h2 Components
   a Bad
   a Button
   a Throws
 article
   a Bad
-  p Expected identifier but found "=" at Bad.doc.tsx:1
+  strong Didn't render
+  span Expected identifier but found "=" at Bad.doc.tsx:1
 article
   a Button
   iframe [Button default] Save 1
 article
   a Throws
   iframe [Throws default] 
-  summary Error: no luck
+  strong Didn't render
+  span Error: no luck
   pre Error: no luck

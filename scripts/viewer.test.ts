@@ -14,7 +14,7 @@ import { project } from "./tmp";
 setDefaultTimeout(60_000);
 
 const files = {
-  "case.config.tsx": "export default { prewarm: false, pages: 1 };",
+  "case.config.tsx": "export default {};",
   "Button.tsx": `export const Button = (p: { title: string; count?: number; off?: boolean; onPress?: () => void }) =>
     <button disabled={p.off} onClick={() => p.onPress?.()}>{p.title} {p.count}</button>;`,
   "Button.doc.tsx": `import { action, doc } from "@motus-kit/case"; import { Button } from "./Button";
@@ -69,8 +69,8 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     // Tall, so every preview is in view and loads.
     await browser.viewport(session, width, 3000);
     // From another page, so no state is left from the test before.
-    await inPage(`location.hash = "#/shots"`);
-    await until(`/Screenshots|Shoot/.test(document.querySelector("main").innerText)`);
+    await inPage(`location.hash = "#/nowhere"`);
+    await until(`/No such page/.test(document.querySelector("main").innerText)`);
     await inPage(`location.hash = ${JSON.stringify(hash)}`);
     await Bun.sleep(50);
     await until(SETTLED);
@@ -110,11 +110,13 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     ["throws", "#/c/Throws"],
     ["bad-doc", "#/c/Bad"],
     ["missing", "#/c/Nope"],
-    ["shots", "#/shots"],
   ] as const)
     test(`outline: ${name}`, async () => {
       await go(hash);
       if (name === "throws") await until(`/no luck/.test(document.querySelector("main").innerText)`);
+      // The API table comes with the doc's types, after the preview.
+      if (hash.startsWith("#/c/Button"))
+        await until(`[...document.querySelectorAll("h2")].some((h) => h.innerText === "API")`);
       expectGolden(import.meta.dir, `viewer-${name}`, String(await inPage(OUTLINE)));
     });
 
@@ -165,7 +167,7 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
 
   test("nothing scrolls sideways, on a phone or a desktop", async () => {
     for (const width of [390, 1280]) {
-      for (const hash of ["#/", "#/c/Button", "#/c/Button/long", "#/shots"]) {
+      for (const hash of ["#/", "#/c/Button", "#/c/Button/long"]) {
         await go(hash, width);
         const over = `[...document.querySelectorAll("main, main *")].filter((e) => e.getBoundingClientRect().right > ${width + 1}).map((e) => e.outerHTML.slice(0, 80))`;
         expect([hash, width, await inPage(over)]).toEqual([hash, width, []]);

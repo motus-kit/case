@@ -162,6 +162,9 @@ importers:
       '@motus-kit/case':
         specifier: workspace:*
         version: link:../core
+      '@motus-kit/case-web':
+        specifier: workspace:*
+        version: link:../../clients/web
 
 packages:
 

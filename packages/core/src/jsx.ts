@@ -4,7 +4,6 @@ const OPEN = "([{";
 const CLOSE = ")]}";
 const NAME = /[\w$]/;
 
-/** Where a quoted string, template or comment that starts at `at` ends; `at` itself when none does. */
 function skip(s: string, at: number): number {
   const c = s[at];
   if (c === "/" && s[at + 1] === "/") {
@@ -41,10 +40,8 @@ function jsxAt(s: string, at: number): boolean {
   return /\b(return|default)$/.test(before);
 }
 
-/** Where the JSX element that starts at `at` (on its `<`) ends. */
 export function jsxEnd(s: string, at: number): number {
   let i = at + 1;
-  // The tag: its name, then attributes, until `/>` or `>`.
   for (;;) {
     if (i >= s.length) return s.length;
     if (s.startsWith("/>", i)) return i + 2;

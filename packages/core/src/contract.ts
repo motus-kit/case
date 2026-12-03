@@ -97,6 +97,7 @@ export const Status = t.object({
   stale: t.opt(t.array(DocRef)),
 });
 
+const Provider = t.object({ file: t.string, read: t.string });
 export const Config = t.object({
   root: t.string,
   path: t.opt(t.string),
@@ -105,11 +106,9 @@ export const Config = t.object({
   ignore: t.array(t.string),
   out: t.string,
   port: t.json,
-  provider: t.opt(t.string),
+  providers: t.object({ web: t.opt(Provider), "react-native": t.opt(Provider) }),
   idle: t.object({ server: t.string, browser: t.string }),
-  pages: t.int,
   browser: t.string,
-  prewarm: t.bool,
 });
 
 export const Timing = t.object({
@@ -141,10 +140,7 @@ export const Shot = t.object({
   error: t.opt(ErrorInfo),
   /** The committed picture this one is held against. */
   baseline: t.opt(t.string),
-  /**
-   * Set when it differs from its baseline: the share of pixels, a picture of where, the box around
-   * them in the picture's pixels, and baseline, shot and marks side by side in one picture.
-   */
+  /** Set when it differs from its baseline: pixel share, box, and a side-by-side picture. */
   diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string), side: t.opt(t.string), box: t.opt(Rect) })),
   /** What rendered as text, one line per thing seen or used, and the lines changed from its baseline. */
   tree: t.opt(t.object({ path: t.string, changes: t.opt(t.array(t.string)) })),

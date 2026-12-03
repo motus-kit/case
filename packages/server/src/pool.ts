@@ -15,6 +15,7 @@ type Slot = { session: string; target: string; page?: Page; busy: boolean };
 type Waiter = { resolve(p: Page): void; reject(e: Error): void };
 
 const CONNECT = 10_000;
+const PAGES = 4;
 
 export class Pool {
   #browser: Browser | undefined;
@@ -54,14 +55,14 @@ export class Pool {
       if (method === "Inspector.targetCrashed" && session) this.#crashed(session);
     };
     try {
-      await Promise.all(Array.from({ length: this.config.pages }, () => this.#open(browser)));
+      await Promise.all(Array.from({ length: PAGES }, () => this.#open(browser)));
     } catch (e) {
       // Half a pool would leave later shots waiting for pages that never come.
       if (this.#browser === browser) await this.close("failed to start");
       throw e;
     }
     this.state = found.name;
-    this.log.info("browser", `${found.name} pages ${this.config.pages} ${Date.now() - started}ms`);
+    this.log.info("browser", `${found.name} pages ${PAGES} ${Date.now() - started}ms`);
   }
 
   async #open(browser: Browser): Promise<void> {

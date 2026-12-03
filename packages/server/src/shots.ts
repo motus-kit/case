@@ -1,5 +1,4 @@
-// Shots on disk. Every capture lands in .case/shots; the first of each becomes its baseline in
-// .case/baseline, which is committed. A later capture that differs gets a diff, until accepted.
+// Shots in .case/shots; the first of each becomes the committed baseline, later ones get a diff.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
@@ -85,10 +84,7 @@ export class Shots {
     return out;
   }
 
-  /**
-   * Makes the captures the new baselines. No refs means every changed one; devices narrows it to
-   * those devices, with "" for a shot that has none. A capture no longer on disk is left as it was.
-   */
+  /** Makes captures the baselines: no refs means every changed one; a missing capture is skipped. */
   accept(refs: string[], targets?: string[], devices?: string[], dryRun = false): ShotData[] {
     const done: ShotData[] = [];
     for (const [k, e] of this.#entries) {

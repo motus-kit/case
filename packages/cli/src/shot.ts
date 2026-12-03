@@ -3,7 +3,6 @@ import { type Args, Usage } from "./args";
 import { pick, type ShotData, shotLines, summary } from "./format";
 import type { Io } from "./main";
 
-/** Every doc, held against its baseline: the one command to run before calling work done. */
 export const check = (a: Args, io: Io): Promise<number> => shot({ ...a, _: [], all: true }, io, true);
 
 export async function shot(a: Args, io: Io, strict = false): Promise<number> {
@@ -60,7 +59,6 @@ export async function shot(a: Args, io: Io, strict = false): Promise<number> {
   return code;
 }
 
-// Where each target's client comes from.
 const APPS: Record<string, string> = {
   "react-native": "run the app in a simulator with its case route open",
   ios: "run the app in a simulator on its CaseHost screen",
@@ -72,10 +70,6 @@ function side(text: string): "device" | "client" {
   throw new Usage(`--capture is device or client, not "${text}"`);
 }
 
-/**
- * Shoots again every half second until stopped. Cached shots come back at once; a shot prints when
- * its picture, error or skip reason changes, so a save prints what it did. --json: one shot a line.
- */
 async function watch(params: Params<ServerMethods["shot.capture"]>, a: Args, io: Io): Promise<number> {
   const seen = new Map<string, string>();
   io.cancelled = () => "stopped watching";
@@ -94,7 +88,6 @@ async function watch(params: Params<ServerMethods["shot.capture"]>, a: Args, io:
   }
 }
 
-/** What shot and tree ask the server for. */
 export const capture = (a: Args, refs: string[]): Params<ServerMethods["shot.capture"]> => ({
   refs,
   ...(a.all ? { all: true } : {}),

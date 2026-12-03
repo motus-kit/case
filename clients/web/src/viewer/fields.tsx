@@ -1,4 +1,3 @@
-// Controls for the props of one variant, each picked by the prop's type.
 import type { Json } from "@motus-kit/case";
 import { useState } from "react";
 import { NodeField } from "./node";
@@ -6,7 +5,6 @@ import type { Called } from "./preview";
 import { type Info, type Props, setProps, trySetProps } from "./state";
 
 type Type = NonNullable<Info["types"]>[number];
-/** How a prop is edited: a list of choices, a switch, or typed text read as a number, string or JSON. */
 export type Kind = Json[] | "boolean" | "number" | "string" | "json";
 
 const literal = (text: string): Json | undefined => {
@@ -18,7 +16,6 @@ const literal = (text: string): Json | undefined => {
   }
 };
 
-/** The control a prop's type asks for. Without a type, the value's own kind. */
 export function kindOf(type: string | undefined, value: Json | undefined): Kind {
   const parts = (type ?? "").split(" | ").filter((p) => p !== "undefined");
   const values = parts.map(literal);
@@ -31,7 +28,6 @@ export function kindOf(type: string | undefined, value: Json | undefined): Kind 
   return "json";
 }
 
-/** What the typed text means, or undefined while it isn't a value yet. */
 function parse(text: string, kind: Kind): Json | undefined {
   if (kind === "string") return text;
   try {

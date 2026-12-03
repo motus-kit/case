@@ -3,6 +3,8 @@ import { dirname, join, resolve } from "node:path";
 import { defineConfig, type UserConfig } from "@motus-kit/case";
 import { bundle, run, stubModule } from "./bundle";
 
+/** A provider: the file, and how its module reads it (`.default`, or `.default.web.provider` in the config). */
+export type Provider = { file: string; read: string };
 export type Config = {
   root: string;
   path?: string;
@@ -11,20 +13,20 @@ export type Config = {
   ignore: string[];
   out: string;
   port: number | "auto";
-  /** The file whose default export wraps docs, or the config itself (`inline`) when it holds the provider. */
-  provider?: string;
-  inline?: boolean;
+  providers: { web?: Provider; "react-native"?: Provider };
   idle: { server: number; browser: number };
-  pages: number;
   browser: string;
-  prewarm: boolean;
 };
-export type Flags = Partial<
-  Pick<UserConfig, "out" | "port" | "pages" | "browser" | "prewarm"> & {
-    idleServer: string;
-    idleBrowser: string;
-  }
->;
+
+/** The server's own settings: `casekit start --<name>`, and their defaults. */
+export const FLAGS = {
+  port: "auto",
+  out: "",
+  "idle-server": "30m",
+  "idle-browser": "5m",
+  browser: "pinned",
+};
+export type Flags = Partial<Record<keyof typeof FLAGS, string>>;
 
 export const IGNORE = [
   "node_modules",
@@ -39,7 +41,6 @@ export const IGNORE = [
 ];
 const NAMES = ["case.config.tsx", "case.config.ts"];
 
-/** Walk up from `cwd` to the nearest config. */
 function findConfig(cwd: string): string | undefined {
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
     const hit = NAMES.map((n) => join(dir, n)).find((p) => existsSync(p));
@@ -68,24 +69,29 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
       throw new Error(`${path}: no default export; write \`export default defineConfig({})\``);
     user = mod.default as UserConfig;
   }
-  const provider = user.web?.provider;
+  const f = { ...FLAGS, ...flags };
+  const provider = (key: "web" | "reactNative"): Provider | undefined => {
+    const p = user[key]?.provider;
+    if (typeof p === "string") return { file: resolve(root, p), read: ".default" };
+    if (typeof p === "function" && path) return { file: path, read: `.default.${key}.provider` };
+    return undefined;
+  };
+  const port = f.port === "auto" ? "auto" : Number(f.port);
+  if (port !== "auto" && !Number.isInteger(port))
+    throw new Error(`bad port "${f.port}"; use a number or auto`);
+  const web = provider("web");
+  const native = provider("reactNative");
   return {
     root,
     ...(path ? { path } : {}),
     roots: (user.docs?.roots ?? ["."]).map((r) => resolve(root, r)),
     match: user.docs?.match ?? /\.doc\.(tsx|swift|kt)$/,
     ignore: user.docs?.ignore ?? IGNORE,
-    out: resolve(root, flags.out ?? user.out ?? ".case"),
-    port: flags.port ?? user.port ?? "auto",
-    ...(typeof provider === "string" ? { provider: resolve(root, provider) } : {}),
-    ...(typeof provider === "function" && path ? { provider: path, inline: true } : {}),
-    idle: {
-      server: duration(flags.idleServer ?? user.idle?.server ?? "30m"),
-      browser: duration(flags.idleBrowser ?? user.idle?.browser ?? "5m"),
-    },
-    pages: flags.pages ?? user.pages ?? 4,
-    browser: flags.browser ?? user.browser ?? "pinned",
-    prewarm: flags.prewarm ?? user.prewarm ?? true,
+    out: resolve(root, f.out || user.out || ".case"),
+    port,
+    providers: { ...(web ? { web } : {}), ...(native ? { "react-native": native } : {}) },
+    idle: { server: duration(f["idle-server"]), browser: duration(f["idle-browser"]) },
+    browser: f.browser,
   };
 }
 
@@ -98,6 +104,5 @@ export function autoPort(root: string): number {
 
 export function showConfig({ match, idle, ...c }: Config) {
   const span = (n: number) => (Number.isFinite(n) ? `${n / 1000}s` : "off");
-  const times = { server: span(idle.server), browser: span(idle.browser) };
-  return { ...c, match: match.source, idle: times };
+  return { ...c, match: match.source, idle: { server: span(idle.server), browser: span(idle.browser) } };
 }

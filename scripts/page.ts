@@ -1,7 +1,6 @@
 // Talking to a page in the headless browser, for tests, the bench and the README's pictures.
 import type { Browser } from "../packages/server/src/browser";
 
-/** Runs an expression in the page and gives back its value. */
 export async function evaluate(browser: Browser, session: string, expression: string): Promise<unknown> {
   const r = await browser.send(
     "Runtime.evaluate",

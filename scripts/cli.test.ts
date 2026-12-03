@@ -1,5 +1,4 @@
-// What a person or agent does first, through the real `casekit`: start, find a doc, read it, shoot it, stop.
-// The shots need the pinned browser (casekit doctor --install); without it they are skipped, or fail under --e2e.
+// The first-run path through the real casekit; shots need the pinned browser.
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +13,7 @@ const button = (color: string) =>
   export const Button = (p: { title: string }) => <b style={{ color: "${color}" }}>{p.title}</b>;`;
 
 const root = project({
-  "case.config.tsx": "export default { prewarm: false, pages: 1 };",
+  "case.config.tsx": "export default {};",
   "Button.tsx": button("red"),
   "Button.doc.tsx": `import { doc } from "@motus-kit/case"; import { Button } from "./Button";
     export default doc(Button, { props: { title: "Save" }, variants: { big: { title: "BIG" } } });`,
@@ -43,9 +42,9 @@ test("status: the server that start left running", async () => {
   expect(await casekit("status")).toMatchObject({ code: 0, out: expect.stringContaining("docs 1") });
 });
 
-test("ls, read and inspect find the doc and what it takes", async () => {
+test("ls and inspect find the doc and what it takes", async () => {
   expect(await casekit("ls")).toEqual({ code: 0, out: "Button web variants default big\n" });
-  const read = await casekit("read Button");
+  const read = await casekit("inspect Button --md");
   expect(read.code).toBe(0);
   for (const s of ["# Button", "Starts what it names.", '| `title` | `string` | `"Save"` |', "**big**"])
     expect(read.out).toContain(s);
@@ -55,7 +54,10 @@ test("ls, read and inspect find the doc and what it takes", async () => {
 });
 
 test("a doc that isn't there is a usage error", async () => {
-  expect(await casekit("read Nope")).toMatchObject({ code: 2, out: expect.stringContaining('"Nope"') });
+  expect(await casekit("inspect Nope --md")).toMatchObject({
+    code: 2,
+    out: expect.stringContaining('"Nope"'),
+  });
 });
 
 test.skipIf(!browser)("tree: what rendered, as text an agent reads", async () => {

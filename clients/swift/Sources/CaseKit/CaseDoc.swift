@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Shows one component. The file is `Name.doc.swift`, and `Name` is its id.
-///
-/// `Props` holds literals only: the server reads them from the source and sends them to the app.
+/// One component in `Name.doc.swift`; `Props` holds literals only, read from source by the server.
 @MainActor
 public protocol CaseDoc {
   associatedtype Props: Codable
@@ -19,7 +17,6 @@ extension CaseDoc {
   public static var variants: [String: Props] { [:] }
 }
 
-/// One doc as the app compiled it.
 public struct CaseEntry {
   let id: String
   let path: String
@@ -35,7 +32,6 @@ public struct CaseEntry {
   }
 }
 
-/// What CasePlugin writes at build time.
 public struct CaseRegistry {
   let url: String
   let files: [String: String]

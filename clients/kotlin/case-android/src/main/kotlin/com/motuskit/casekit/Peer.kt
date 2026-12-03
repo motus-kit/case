@@ -35,7 +35,6 @@ internal class Peer(
   private var next = 1
   private var closed = false
 
-  /** The handler answers with something [write] can write, or with bytes. */
   fun on(method: String, handler: suspend (Node) -> Any?) {
     handlers[method] = handler
   }

@@ -16,10 +16,7 @@ export const pageFile = (doc: string): string => doc.replace(/\.doc\.[^.]+$/, ".
 
 const FIELDS = ["description", "status", "accessibility"] as const;
 
-/**
- * Front matter, then Markdown. A line is `key: value`; a key with nothing after it holds the indented
- * lines below it (`links:`, `meta:`). Any other key shows by the name, like `meta`.
- */
+/** Front matter (`key: value`, indented lines under an empty key), then Markdown. */
 export function readPage(text: string): Page {
   const head = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
   const out: Page = {};

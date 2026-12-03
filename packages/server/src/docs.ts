@@ -22,7 +22,6 @@ type Props = Record<string, Json>;
 export const refName = (r: Ref): string => (r.variant ? `${r.id}:${r.variant}` : r.id);
 const variantOf = (r: Ref) => r.variant ?? "default";
 
-/** Every doc in the project, by file. */
 export class Docs {
   readonly entries = new Map<string, DocEntry>();
   readonly sources: Sources;
@@ -189,7 +188,6 @@ export class Docs {
     return [...new Set(hits)].map((id) => (variant && variant !== "default" ? { id, variant } : { id }));
   }
 
-  /** Every doc in every variant. */
   everyRef(): Ref[] {
     const ids = [...new Set(this.prune().map((e) => e.id))];
     return ids.flatMap((id) =>
@@ -245,7 +243,6 @@ export class Docs {
   }
 }
 
-/** For the log. */
 export function propDiff(old: DocEntry, now: DocEntry): string {
   const [a, b]: Record<string, Json>[] = [old.data?.props ?? {}, now.data?.props ?? {}];
   const names = Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a?.[k]) !== JSON.stringify(b?.[k]));
