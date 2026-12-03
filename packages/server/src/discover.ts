@@ -43,10 +43,8 @@ export function platformsOf(file: string, root: string): (Platform | "ios" | "an
       return ["web"];
     }
     const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
-    const out: Platform[] = [];
-    if ("react-dom" in deps) out.push("web");
-    if ("react-native" in deps) out.push("react-native");
-    return out.length ? out : ["web"];
+    // Beside React Native, react-dom is there for react-native-web: the app renders those docs on web itself.
+    return "react-native" in deps ? ["react-native"] : ["web"];
   }
   return ["web"];
 }

@@ -24,6 +24,9 @@ const find = (spec: string, from: string): string => {
     found.set(key, path);
     return path;
   } catch {
+    // A React Native app doesn't install case-web; the viewer is built from case's own.
+    if (spec.startsWith("@motus-kit/case-web/") && from !== import.meta.dir)
+      return find(spec, import.meta.dir);
     throw new Error(`cannot find ${spec.split("/").slice(0, 2).join("/")} from ${from}; install it there`);
   }
 };

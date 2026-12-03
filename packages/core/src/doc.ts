@@ -58,6 +58,8 @@ export type UserConfig = {
    * styles stubbed, so keep top-level code in your own modules free of browser-only work.
    */
   web?: { provider?: string | ((props: { children: never }) => unknown) };
+  /** The same for React Native docs, on the device and in the viewer. Loaded by the app's Metro. */
+  reactNative?: { provider?: string | ((props: { children: never }) => unknown) };
   idle?: { server?: string; browser?: string };
   pages?: number;
   browser?: string;

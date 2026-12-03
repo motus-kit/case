@@ -14,7 +14,7 @@ class PeerTest {
   /** The same messages, with the same answers, as every other peer. */
   @Test
   fun fixtures() = runBlocking {
-    val golden = File(repo, "packages/core/src/fixtures.golden").readLines().filter { it.isNotEmpty() }
+    val golden = File(repo, "packages/core/src/golden/fixtures.golden").readLines().filter { it.isNotEmpty() }
     assertTrue(golden.size > 5)
     for (line in golden) {
       val (name, want) = line.split(" → ")

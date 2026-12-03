@@ -25,7 +25,7 @@ final class PeerTests: XCTestCase {
   /// The same messages, with the same answers, as every other peer.
   func testFixtures() async throws {
     let repo = URL(filePath: #filePath).appending(path: "../../../../..").standardized
-    let golden = repo.appending(path: "packages/core/src/fixtures.golden")
+    let golden = repo.appending(path: "packages/core/src/golden/fixtures.golden")
     for line in try String(contentsOf: golden, encoding: .utf8).split(separator: "\n") {
       let parts = line.components(separatedBy: " → ")
       let file = repo.appending(path: "fixtures/rpc/\(parts[0])")

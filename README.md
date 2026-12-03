@@ -175,6 +175,18 @@ A real `<button>`: focus, Enter and Space.
 
 Shots are taken from the simulator's screen, about half a second each. Add `react-native-view-shot` to the app (`npx expo install react-native-view-shot`, then rebuild) and the app takes its own, as SwiftUI and Compose apps do: no device screenshot, and no status bar or keyboard in the picture. Without it, nothing else changes.
 
+The viewer shows React Native docs live, on web. Add `react-dom` and `react-native-web` to the app (`npx expo install react-dom react-native-web`); there is nothing to configure. The first preview starts the app's own Expo on a free port, and stopping case stops it. Previews use a page `withCase` adds (`/case.html`), not your route, so the app's root layout doesn't need to run on web. A doc whose imports can't run on web shows "Didn't render" and the rest still render. To make it render, give the native-only module a `.web.tsx` file. [ARCH.md](ARCH.md) shows how the pieces connect.
+
+If components need a theme or context around them, add it in `case.config.tsx`. It wraps every doc, on the device and on web:
+
+```tsx
+export default defineConfig({
+  reactNative: {
+    provider: ({ children }: { children: ReactNode }) => <ThemeProvider>{children}</ThemeProvider>,
+  },
+});
+```
+
 A cold start mounts only the host. With a home screen under it, a component that throws takes the whole app down. A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart Metro. Each booted simulator with the route open gets its own shot.
 
 ## SwiftUI
@@ -349,7 +361,7 @@ pnpm bench:native      # React Native, iOS, Android, no device needed
 | `examples`             | Projects using case, all built and shot by the tests ([more](examples/README.md)) |
 | `docs`                 | [Plan](docs/plan.md), [progress](docs/progress.md), [benchmarks](docs/bench.md)   |
 
-Why it exists: [VISION.md](VISION.md).
+Why it exists: [VISION.md](VISION.md). How the server, viewer and clients connect: [ARCH.md](ARCH.md).
 
 ## Work on case
 

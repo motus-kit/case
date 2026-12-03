@@ -16,7 +16,11 @@ export function writeRegistry(config: Config, docs: Docs, url: string): void {
       const path = relative(dirname(file), e.file);
       return `  ${JSON.stringify(e.id)}: () => require(${JSON.stringify(path)}),\n`;
     });
-  const text = `// Written by case. Do not edit.\nexport const url = ${JSON.stringify(url)};\nexport const docs = {\n${lines.join("")}};\n`;
+  const p = config.native;
+  const provider = p
+    ? `() => require(${JSON.stringify(relative(dirname(file), p.file))})${p.read}`
+    : "undefined";
+  const text = `// Written by case. Do not edit.\nexport const url = ${JSON.stringify(url)};\nexport const docs = {\n${lines.join("")}};\nexport const provider = ${provider};\n`;
   if (existsSync(file) && readFileSync(file, "utf8") === text) return;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, text);

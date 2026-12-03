@@ -7,6 +7,7 @@ import type { Server, ServerWebSocket } from "bun";
 import { App } from "./app";
 import { autoPort, type Config } from "./config";
 import type { Conn, Ctx } from "./ctx";
+import { Expo } from "./expo";
 import { CASE } from "./layout";
 import type { Log } from "./log";
 import { hash } from "./util";
@@ -70,7 +71,7 @@ async function rpc(app: App, req: Request, touch: () => void): Promise<Response>
   return new Response(stream, { headers: { "content-type": "application/x-ndjson" } });
 }
 
-async function get(app: App, path: string): Promise<Response> {
+async function get(app: App, expo: Expo, path: string, search = ""): Promise<Response> {
   const html = (text: string) => new Response(text, { headers: { "content-type": "text/html" } });
   if (path === "/") {
     const { js, css } = await app.web.viewer();
@@ -83,6 +84,16 @@ async function get(app: App, path: string): Promise<Response> {
     return m.main
       ? html(page("case frame", m.main, m.css))
       : html(`<pre>${Bun.escapeHTML(m.error ?? "")}</pre>`);
+  }
+  // React Native docs: case's page in the app, served by its Expo for web (see withCase).
+  if (path === "/app") {
+    try {
+      // Expo's port changes per run, so the browser must not keep this.
+      const location = `${await expo.url()}/case.html${search}`;
+      return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
+    } catch (e) {
+      return new Response((e as Error).message, { status: 500, headers: { "content-type": "text/plain" } });
+    }
   }
   const built = app.web.file(path.slice(1));
   if (built) return new Response(built, { headers: { "cache-control": "max-age=31536000, immutable" } });
@@ -97,6 +108,7 @@ async function get(app: App, path: string): Promise<Response> {
 
 export async function serve(config: Config, log: Log): Promise<Running> {
   const app = new App(config, log);
+  const expo = new Expo(config.root, log);
   let idle: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
   const touch = () => {
@@ -110,13 +122,13 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     }, config.idle.server);
   };
   const route = async (req: Request, server: Server<Data>): Promise<Response | undefined> => {
-    const { pathname } = new URL(req.url);
+    const { pathname, search } = new URL(req.url);
     if (pathname === "/rpc" && server.upgrade(req, { data: { port: server.requestIP(req)?.port } }))
       return undefined;
     if (pathname === "/rpc" && req.method === "POST") return rpc(app, req, touch);
     if (req.method !== "GET") return new Response("not found", { status: 404 });
     try {
-      return await get(app, decodeURIComponent(pathname));
+      return await get(app, expo, decodeURIComponent(pathname), search);
     } catch (e) {
       const status = e instanceof URIError ? 400 : 500;
       return new Response((e as Error).message, { status, headers: { "content-type": "text/plain" } });
@@ -158,6 +170,7 @@ export async function serve(config: Config, log: Log): Promise<Running> {
   const stop = async () => {
     closed = true;
     clearTimeout(idle);
+    expo.stop();
     await app.close();
     await Promise.all([tcp.stop(true), unix.stop(true)]);
     rmSync(socket, { force: true });
