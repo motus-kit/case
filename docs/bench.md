@@ -40,11 +40,11 @@ Looked at and left alone:
 
 - **Doc save to preview**: the web build is ~30 ms of the 71, nearly all of it bundling React again. Dropping source maps or the dev React saves ~10 ms each, but costs error positions and warnings. Prebuilding React needs a module-sharing layer for an estimated 10-20 ms (not built).
 - **Idle memory**: bare Bun is 23 MB, our modules 38, config 48, listening 51. The Bun bundler keeps the rest. `gc`, `shrink` and `--smol` don't help. A build in a child process would.
-- **status on a running server**: Bun startup alone is 13.6-14.6 ms. See progress.md for the options.
+- **status on a running server**: Bun startup alone is 13.6-14.6 ms. See [progress.md](progress.md) for the options.
 
 ## Round 3: native, and compare (2026-12-01)
 
-`pnpm bench:native` is new: React Native, iOS and Android, 20 docs each, with a stand-in app that speaks the real protocol over the real socket and answers at once. So it measures the server, the CLI and the wire; the app's own render and picture are in [spikes/native-capture.md](spikes/native-capture.md). It runs in CI next to `pnpm bench`.
+`pnpm bench:native` is new: React Native, iOS and Android, 20 docs each, with a stand-in app that speaks the real protocol over the real socket and answers at once. So it measures the server, the CLI and the wire; the app's own render and picture are in [spikes/native-capture.md](design/spikes/native-capture.md). It runs in CI next to `pnpm bench`.
 
 | What                               | React Native | iOS         | Android     |
 | ---------------------------------- | ------------ | ----------- | ----------- |

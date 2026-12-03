@@ -1,6 +1,6 @@
 # Progress
 
-Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](plan.md) first. Update this file at the end of every session: move items from Next to Done, and log anything learned.
+Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](design/plan.md) first. Update this file at the end of every session: move items from Next to Done, and log anything learned.
 
 ## How to work
 

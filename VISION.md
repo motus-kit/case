@@ -44,4 +44,4 @@ case.config.tsx ─┐
                 capture (CDP · simctl · adb) ─► .case/shots/ vs baseline/
 ```
 
-Details: [docs/plan.md](docs/plan.md).
+Details: [docs/plan.md](docs/design/plan.md).
