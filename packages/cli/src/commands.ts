@@ -123,7 +123,7 @@ screenshots, held against .case/baseline
   --capture device|client  who draws the shot
   --no-fresh               don't wait for the latest edit
   --session name           shoot with that session's props, into its own files
-  --new-env                this browser, OS or device becomes the baselines'; else shots from another skip
+  --new-env                this OS (web) or device (native) becomes the baselines'; else shots from another skip
   --verbose                print unchanged shots too
   --watch                  shoot again on each save, printing what changed; --json, a shot a line
   --fields path,size       print only these fields
