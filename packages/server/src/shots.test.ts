@@ -164,3 +164,17 @@ test("lineChanges: what went and came, in order, and a count past the limit", ()
   const many = Array.from({ length: 30 }, (_, i) => `l${i}`).join("\n");
   expect(lineChanges("", many, 3)).toEqual(["- ", "+ l0", "+ l1", "… 28 more"]);
 });
+
+test("shots from another environment skip until it becomes the baselines'", () => {
+  const root = project();
+  const mac = { browser: "chrome 1", os: "darwin" };
+  const linux = { browser: "chrome 1", os: "linux" };
+  expect(new Shots(root, `${root}/.case`).env("web", mac)).toBeUndefined();
+  const shots = new Shots(root, `${root}/.case`);
+  expect(shots.env("web", mac)).toBeUndefined();
+  expect(shots.env("web", linux)).toContain("os darwin → linux");
+  expect(shots.env("ios", linux)).toBeUndefined();
+  expect(shots.env("web", linux, true)).toBeUndefined();
+  expect(new Shots(root, `${root}/.case`).env("web", mac)).toContain("os linux → darwin");
+  expect(shots.env("web", {})).toBeUndefined();
+});

@@ -26,7 +26,7 @@ type Method = (typeof contract.server)["shot.capture"];
 type Deps = { root: string; docs: Docs; web: Web; pool: Pool; native: Native; shots: Shots; log: Log };
 export type Job = { ref: Ref; name: string; maxEdge: number } & Pick<
   Params<Method>,
-  "width" | "capture" | "session"
+  "width" | "capture" | "session" | "newEnv"
 >;
 type Rendered = Result<ClientMethods["render"]>;
 
@@ -70,7 +70,7 @@ export class Capture {
         const name = refName(ref);
         const { width, capture, session, maxEdge = MAX_EDGE } = q;
         const job = { ref, name, maxEdge, ...(width ? { width } : {}), ...(capture ? { capture } : {}) };
-        const opt = session ? { session } : {};
+        const opt = { ...(session ? { session } : {}), ...(q.newEnv ? { newEnv: true } : {}) };
         if (!this.#platforms(ref).includes(target))
           return [done({ ref: name, target, status: "skip", reason: `no ${target} doc` })];
         const fresh = q.fresh !== false;
@@ -120,6 +120,8 @@ export class Capture {
   async #web(job: Job, fresh: boolean, signal?: AbortSignal): Promise<ShotData> {
     const { docs, web, shots } = this.d;
     const base = { ref: job.name, target: "web" as const, ...(job.session ? { session: job.session } : {}) };
+    const other = shots.env("web", { browser: this.d.pool.browser, os: process.platform }, job.newEnv);
+    if (other) return { ...base, status: "skip", reason: other };
     const start = performance.now();
     const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes("web"));
     const entry = web.manifest.docs[job.ref.id];

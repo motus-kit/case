@@ -139,6 +139,7 @@
         "capture": "string",
         "fresh": "bool",
         "session": "string",
+        "new-env": "bool",
         "verbose": "bool",
         "watch": "bool",
         "fields": "string"
