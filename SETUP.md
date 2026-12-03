@@ -63,9 +63,9 @@ casekit init                # case.config.tsx; --provider if components need a t
 casekit skill               # teaches your agent case
 ```
 
-Put a `Button.doc.tsx` beside `Button.tsx`, as in the [README](README.md#add-case-to-a-package), and `casekit shot Button`.
+Put a `Button.doc.tsx` beside `Button.tsx`, as in [docs/writing-docs.md](docs/writing-docs.md), and `casekit shot Button`.
 
-React Native, SwiftUI and Compose: see the README sections and [examples/README.md](examples/README.md). A React Native app doesn't need `@motus-kit/case-web`: add `react-dom` and `react-native-web` to the app and the viewer previews its docs live, starting the app's Expo itself. How it connects: [ARCH.md](ARCH.md).
+React Native, SwiftUI and Compose: see [docs/platforms/](docs/platforms/) and [examples/README.md](examples/README.md). A React Native app doesn't need `@motus-kit/case-web`: add `react-dom` and `react-native-web` to the app and the viewer previews its docs live, starting the app's Expo itself. How it connects: [ARCH.md](ARCH.md).
 
 ## 6. Working on case
 
