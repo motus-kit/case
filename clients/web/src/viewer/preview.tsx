@@ -145,7 +145,8 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   useLayoutEffect(() => {
     const k = take(src);
     ref.current = k.el;
-    if (slot.current) move(slot.current, k.el);
+    // A new frame goes in once it starts (below): each one in the page costs a document, even blank.
+    if (slot.current && k.el.src) move(slot.current, k.el);
     if (k.ready) {
       seen.current = k.rev;
       setReady((n) => n + 1);
@@ -168,6 +169,8 @@ function Frame(p: Props & { src: string; app?: boolean }) {
       colorScheme: mode,
       zoom: String(zoom),
     });
+    // Holds the frame's place before it is in the page.
+    if (slot.current) slot.current.style.minHeight = `${height * zoom}px`;
   });
 
   useEffect(() => {
@@ -217,13 +220,14 @@ function Frame(p: Props & { src: string; app?: boolean }) {
     const o = new IntersectionObserver(
       (es) => {
         if (!es.some((e) => e.isIntersecting)) return;
+        if (slot.current) move(slot.current, el);
         el.src = src;
         setNear(true);
         o.disconnect();
       },
       { rootMargin: "100% 0px" },
     );
-    o.observe(slot.current ?? el);
+    if (slot.current) o.observe(slot.current);
     return () => o.disconnect();
   }, [src]);
 
