@@ -1,29 +1,19 @@
 import {
   action,
   Code,
-  type Doc,
   type FromFrame,
   type Infer,
   type Json,
   type RenderError,
   RpcError,
-  revive,
-  slotProps,
   type ToFrame,
 } from "@motus-kit/case";
-import {
-  Component,
-  type ComponentRef,
-  type ComponentType,
-  createElement,
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PixelRatio, Platform, View } from "react-native";
+import { Bar, useColors } from "./Bar";
+import { Browse } from "./Browse";
 import { connect } from "./connect";
+import { Boundary, element, type Failure, load, type Props, registry } from "./docs";
 import { explain } from "./errors";
 import { images } from "./images";
 import { quiet } from "./quiet";
@@ -32,9 +22,7 @@ import { Still } from "./Still";
 import { bytes, viewShot } from "./snapshot";
 import { type Host, tree } from "./tree";
 
-type Props = Record<string, Json>;
 type Shown = { key: number; el: ReactNode; width?: number; done(): void };
-type Failure = { e: Error; componentStack?: string };
 type Rendered = { rect: Rect; settle: number; error?: Infer<typeof RenderError>; tree?: string };
 type Rect = { x: number; y: number; width: number; height: number };
 type Render = (id: string, variant?: string, props?: Props, width?: number) => Promise<Rendered>;
@@ -42,30 +30,7 @@ type Render = (id: string, variant?: string, props?: Props, width?: number) => P
 const IMAGES_MS = 4000;
 const PAD = 8;
 
-class Boundary extends Component<{ onError(f: Failure): void; children?: ReactNode }> {
-  override state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  override componentDidCatch(e: Error, info: { componentStack?: string | null }) {
-    this.props.onError({ e, componentStack: info.componentStack ?? "" });
-  }
-  override render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
 const frame = () => new Promise((r) => requestAnimationFrame(r));
-
-function propsOf(doc: Doc, variant?: string, overrides?: Props): Record<string, unknown> {
-  const slots = (doc.slots ?? {}) as Record<string, unknown>;
-  return {
-    ...doc.props,
-    ...slotProps(slots),
-    ...(variant && variant !== "default" ? doc.variants?.[variant] : {}),
-    ...Object.fromEntries(Object.entries(overrides ?? {}).map(([k, v]) => [k, revive(v, slots[k])])),
-  };
-}
 
 /** Events can't cross the wire; keep what is data. */
 function plain(v: unknown): Json {
@@ -82,15 +47,15 @@ function viewerOrigin(win: Window): string | undefined {
   return new URLSearchParams(win.location.search).get("viewer") ?? undefined;
 }
 
-/** Asked for at call time: the registry is written again when docs come and go. */
-const registry = () => require("@motus-kit/case/registry") as typeof import("@motus-kit/case/registry");
-
 /** The screen case shoots, on its own route; on web, the page a doc previews in (`win` when shared, see web.tsx). */
 export function CaseHost({ url, background: bg, win }: { url?: string; background?: string; win?: Window }) {
   const [viewer] = useState(() => viewerOrigin(win ?? window));
   // In the viewer, its own background shows through.
   const background = bg ?? (viewer ? "transparent" : "#fff");
   const [shown, setShown] = useState<Shown>();
+  // On the device, the docs list until the server asks for a shot.
+  const [shooting, setShooting] = useState(false);
+  const colors = useColors();
   // Before anything below can warn.
   useState(quiet);
   const box = useRef<ComponentRef<typeof View>>(null);
@@ -147,12 +112,8 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     const once = async (id: string, variant?: string, props?: Props, width?: number): Promise<Rendered> => {
       failure.current = undefined;
       try {
-        const load = registry().docs[id];
-        if (!load) throw new Error(`no doc ${id} in this app; it may still be reloading`);
-        const doc = load().default;
-        const Provider = registry().provider?.();
-        const comp = createElement(doc.component as ComponentType<object>, propsOf(doc, variant, props));
-        const el = Provider ? createElement(Provider, null, comp) : comp;
+        const doc = load(id);
+        const el = element(doc, variant, props);
         const wide = width ?? doc.canvas?.width;
         await new Promise<void>((done) => {
           setShown({ key: ++mounts, el, done, ...(wide ? { width: wide } : {}) });
@@ -196,6 +157,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
       {
         render: async ({ ref, props, width }) => {
           current = ref.id;
+          setShooting(true);
           const r = await render(ref.id, ref.variant, props, width);
           return { ...r, scale: PixelRatio.get(), rev: "" };
         },
@@ -218,10 +180,16 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
   };
   const page = viewer
     ? { padding: shown?.width ? 0 : 16, alignItems: "center" as const }
-    : { paddingTop: 72, paddingHorizontal: 16 };
+    : { paddingHorizontal: 16 };
+  if (!viewer && !shooting) return <Browse background={bg} />;
   return (
     <View style={{ flex: 1, backgroundColor: background, ...page }}>
       {!viewer && <Still />}
+      {!viewer && (
+        <View style={{ marginHorizontal: -16, marginBottom: 16 }}>
+          <Bar c={colors} back={() => setShooting(false)} />
+        </View>
+      )}
       <View
         ref={framed}
         collapsable={false}
