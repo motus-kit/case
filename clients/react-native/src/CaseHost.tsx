@@ -79,9 +79,9 @@ function plain(v: unknown): Json {
 }
 
 /** On web, in the viewer's iframe: the viewer's origin, which the frame's URL gives. */
-function viewerOrigin(): string | undefined {
-  if (Platform.OS !== "web" || window.parent === window) return undefined;
-  return new URLSearchParams(window.location.search).get("viewer") ?? undefined;
+function viewerOrigin(win: Window): string | undefined {
+  if (Platform.OS !== "web" || win.parent === win) return undefined;
+  return new URLSearchParams(win.location.search).get("viewer") ?? undefined;
 }
 
 /** Asked for at call time: the registry is written again when docs come and go. */
@@ -89,10 +89,11 @@ const registry = () => require("@motus-kit/case/registry") as typeof import("@mo
 
 /**
  * The screen case shoots. Put it on a route of its own; `reactNative.provider` in case.config.tsx
- * wraps each doc. On web, in the viewer, it is the page a React Native doc previews in.
+ * wraps each doc. On web, in the viewer, it is the page a React Native doc previews in; `win` is
+ * that page when one runtime draws into many (see web.tsx).
  */
-export function CaseHost({ url, background: bg }: { url?: string; background?: string }) {
-  const [viewer] = useState(viewerOrigin);
+export function CaseHost({ url, background: bg, win }: { url?: string; background?: string; win?: Window }) {
+  const [viewer] = useState(() => viewerOrigin(win ?? window));
   // In the viewer, its own background shows through.
   const background = bg ?? (viewer ? "transparent" : "#fff");
   const [shown, setShown] = useState<Shown>();
@@ -118,14 +119,23 @@ export function CaseHost({ url, background: bg }: { url?: string; background?: s
       });
 
     /** Driven by the viewer around it, as the web client's frame.html is. */
-    const embed = (origin: string, render: Render) => {
-      const send = (m: FromFrame) => window.parent.postMessage(m, origin);
-      action.report = (name, args) => send({ case: "action", name, args: args.map(plain) });
+    const embed = (page: Window, origin: string, render: Render) => {
+      // The page's own post: a message sent from here would come from the host page (web.tsx).
+      const { post } = page as { post?: (m: FromFrame, origin: string) => void };
+      const send = (m: FromFrame) => (post ? post(m, origin) : page.parent.postMessage(m, origin));
+      // Prop callbacks are shared by every page showing the doc: the page last used reports them.
+      const report: typeof action.report = (name, args) =>
+        send({ case: "action", name, args: args.map(plain) });
+      const use = () => {
+        action.report = report;
+      };
+      use();
+      for (const e of ["pointerdown", "keydown", "focusin"]) page.addEventListener(e, use, true);
       resized.current = () => measure().then((rect) => send({ case: "size", rect }));
       const on = async (e: MessageEvent<ToFrame>) => {
-        if (e.source !== window.parent || e.origin !== origin || e.data?.case !== "render") return;
+        if (e.source !== page.parent || e.origin !== origin || e.data?.case !== "render") return;
         // The viewer's scheme, so the page stays see-through and the viewer's backdrop shows.
-        document.documentElement.style.colorScheme = e.data.mode;
+        page.document.documentElement.style.colorScheme = e.data.mode;
         const { id, variant, props, width } = e.data.target;
         const r = await render(id, variant, props, width).catch(
           async (e: Error): Promise<Rendered> => ({
@@ -136,9 +146,9 @@ export function CaseHost({ url, background: bg }: { url?: string; background?: s
         );
         send({ case: "done", rect: r.rect, settle: r.settle, ...(r.error ? { error: r.error } : {}) });
       };
-      window.addEventListener("message", on);
+      page.addEventListener("message", on);
       send({ case: "ready" });
-      return () => window.removeEventListener("message", on);
+      return () => page.removeEventListener("message", on);
     };
 
     const once = async (id: string, variant?: string, props?: Props, width?: number): Promise<Rendered> => {
@@ -156,6 +166,7 @@ export function CaseHost({ url, background: bg }: { url?: string; background?: s
         });
       } catch (e) {
         failure.current = { e: e as Error };
+        setShown(undefined); // The last doc must not stay drawn above this one's error.
       }
       const start = Date.now();
       await frame();
@@ -185,7 +196,7 @@ export function CaseHost({ url, background: bg }: { url?: string; background?: s
       }
     };
 
-    if (viewer) return embed(viewer, render);
+    if (viewer) return embed(win ?? window, viewer, render);
     const capture = viewShot();
     return connect(
       address,
@@ -207,7 +218,7 @@ export function CaseHost({ url, background: bg }: { url?: string; background?: s
           peer.notify("client.action", { ref: { id: current }, name, args: args.map(plain) });
       },
     );
-  }, [address, viewer]);
+  }, [address, viewer, win]);
 
   const onError = (f: Failure) => {
     failure.current = f;
