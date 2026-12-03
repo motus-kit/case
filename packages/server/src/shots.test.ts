@@ -167,14 +167,17 @@ test("lineChanges: what went and came, in order, and a count past the limit", ()
 
 test("shots from another environment skip until it becomes the baselines'", () => {
   const root = project();
-  const mac = { browser: "chrome 1", os: "darwin" };
-  const linux = { browser: "chrome 1", os: "linux" };
+  const mac = { os: "darwin" };
+  const linux = { os: "linux" };
+  expect(new Shots(root, `${root}/.case`).env("web", linux, { newEnv: true, session: "s" })).toBeUndefined();
+  expect(existsSync(`${root}/.case/baseline/env.json`)).toBe(false);
   expect(new Shots(root, `${root}/.case`).env("web", mac)).toBeUndefined();
   const shots = new Shots(root, `${root}/.case`);
   expect(shots.env("web", mac)).toBeUndefined();
   expect(shots.env("web", linux)).toContain("os darwin → linux");
+  expect(shots.env("web", linux, { newEnv: true, session: "s" })).toContain("os darwin → linux");
   expect(shots.env("ios", linux)).toBeUndefined();
-  expect(shots.env("web", linux, true)).toBeUndefined();
+  expect(shots.env("web", linux, { newEnv: true })).toBeUndefined();
   expect(new Shots(root, `${root}/.case`).env("web", mac)).toContain("os linux → darwin");
   expect(shots.env("web", {})).toBeUndefined();
 });

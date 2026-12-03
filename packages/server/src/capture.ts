@@ -120,7 +120,7 @@ export class Capture {
   async #web(job: Job, fresh: boolean, signal?: AbortSignal): Promise<ShotData> {
     const { docs, web, shots } = this.d;
     const base = { ref: job.name, target: "web" as const, ...(job.session ? { session: job.session } : {}) };
-    const other = shots.env("web", { os: process.platform }, job.newEnv);
+    const other = shots.env("web", { os: process.platform }, job);
     if (other) return { ...base, status: "skip", reason: other };
     const start = performance.now();
     const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes("web"));
