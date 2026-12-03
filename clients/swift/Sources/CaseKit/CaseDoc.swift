@@ -17,7 +17,6 @@ extension CaseDoc {
   public static var variants: [String: Props] { [:] }
 }
 
-/// One doc as the app compiled it.
 public struct CaseEntry {
   let id: String
   let path: String
@@ -33,7 +32,6 @@ public struct CaseEntry {
   }
 }
 
-/// What CasePlugin writes at build time.
 public struct CaseRegistry {
   let url: String
   let files: [String: String]

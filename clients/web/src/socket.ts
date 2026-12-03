@@ -3,7 +3,6 @@ import { contract, type Handlers, Peer, type ServerMethods } from "@motus-kit/ca
 export type Remote = Peer<ServerMethods, typeof contract.client>;
 type Role = "capture" | "viewer";
 
-/** Connects, says hello, reconnects with backoff. */
 export function connect(
   role: Role,
   handlers: Handlers<typeof contract.client, undefined>,

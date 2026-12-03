@@ -30,7 +30,6 @@ function quiet(): void {
 
 export const ran = {
   all: (): Files => ({ ...all }),
-  /** Called with what ran, once nothing has for a moment. */
   onQuiet(f: (files: Files) => void): void {
     tell = f;
   },

@@ -13,7 +13,6 @@ export function span(ms: number): string {
   return `${Math.floor(ms / 3_600_000)}h${Math.floor((ms % 3_600_000) / 60_000)}m`;
 }
 
-/** Two significant figures: 0.05%, 1.2%, 37%. */
 export const percent = (r: number): string => `${Number((r * 100).toPrecision(2).slice(0, 6))}%`;
 
 /** Whole, with the first line only: the rest is in the log. */
@@ -57,7 +56,6 @@ export function summary(shots: ShotData[], ms: number, req: string): string {
   return `summary ${counts.join(" ") || "0 shot"} ${ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`} ${req}`;
 }
 
-/** Chosen fields, space separated. */
 export function pick(item: object, fields: string): string {
   const rec = item as Record<string, Json>;
   return fields
@@ -70,7 +68,6 @@ export function pick(item: object, fields: string): string {
     .join(" ");
 }
 
-/** One line per prop, in columns: `tone?: "quiet" | "normal" = "normal"  Comment`. */
 export function propLines(props: Infer<typeof PropInfo>[]): string[] {
   const rows = props.map((p) => {
     const value = p.default ?? (p.value === undefined ? undefined : short(p.value));

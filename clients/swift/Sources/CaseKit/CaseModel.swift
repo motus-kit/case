@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Renders what the server asks for, and says where it is on the screen.
 @MainActor
 final class CaseModel: ObservableObject {
   struct Shown {
@@ -29,7 +28,6 @@ final class CaseModel: ObservableObject {
     self.registry = registry
   }
 
-  /// Stays connected until cancelled.
   func run() async {
     Self.current = self
     guard let url = URL(string: registry.url.replacingOccurrences(of: "http", with: "ws") + "/rpc")
@@ -42,7 +40,6 @@ final class CaseModel: ObservableObject {
     }
   }
 
-  /// True when it got through.
   private func connect(_ url: URL) async -> Bool {
     var receive: ((String) -> Void)?
     let socket = Socket(url) { receive?($0) }

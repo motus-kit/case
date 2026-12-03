@@ -30,7 +30,6 @@ final class Socket {
     read()
   }
 
-  /// Returns when the other end is gone.
   func wait() async {
     if over { return }
     await withCheckedContinuation { ended = $0 }

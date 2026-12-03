@@ -34,7 +34,6 @@ const freePort = () =>
 
 type Log = { info(event: string, message: string): void };
 
-/** What case's server loads for a platform's previews: where they live, and how to stop it. */
 export class Expo {
   private started: Promise<string> | undefined;
   private proc?: Subprocess;
@@ -45,7 +44,6 @@ export class Expo {
     private readonly log: Log,
   ) {}
 
-  /** The app's origin, once Expo answers. Started on the first call. */
   url(): Promise<string> {
     this.started ??= this.start().catch((e) => {
       this.started = undefined;
@@ -83,7 +81,6 @@ export class Expo {
     return url;
   }
 
-  /** The tail of Expo's output, for an error that says why. */
   private async keep(s: ReadableStream<Uint8Array>) {
     const text = new TextDecoder();
     for await (const chunk of s) this.out = (this.out + text.decode(chunk, { stream: true })).slice(-8000);

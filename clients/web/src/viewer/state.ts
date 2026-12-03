@@ -59,7 +59,6 @@ export async function refreshShots(): Promise<void> {
   if (peer) put({ shots: await peer.call("shots.list", {}) });
 }
 
-/** Set (or with no props, reset) the overrides of one variant. */
 export function setProps(ref: { id: string; variant: string }, props?: Props): void {
   if (!props) {
     if (peer) guard(peer.call("props.set", { ref, reset: true }));
@@ -67,7 +66,6 @@ export function setProps(ref: { id: string; variant: string }, props?: Props): v
   } else guard(trySetProps(ref, props));
 }
 
-/** Set overrides, and say what the server refused. */
 export async function trySetProps(ref: { id: string; variant: string }, props: Props): Promise<void> {
   if (peer) await peer.call("props.set", { ref, props });
   else applied(ref, { ...overridesOf(ref), ...props });
@@ -108,7 +106,6 @@ export function dismiss(): void {
   for (const f of subs) f();
 }
 
-/** Whether this shot is being taken again. */
 export const capturing = (busy: State["busy"], s: ShotData): boolean =>
   busy.some(
     (j) => (j.refs.includes("*") || j.refs.includes(s.ref)) && (!j.targets || j.targets.includes(s.target)),
@@ -130,7 +127,6 @@ export async function accept(refs: string[], targets?: string[], device?: string
   }
 }
 
-/** With source positions, where a server can map them. */
 export const explain = async (error: Thrown): Promise<Thrown> =>
   (await peer?.call("error.explain", { error }).catch(() => undefined)) ?? error;
 

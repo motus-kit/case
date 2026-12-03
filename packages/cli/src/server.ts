@@ -9,7 +9,6 @@ import { span } from "./format";
 import type { Io } from "./main";
 
 const url = (port: number) => `http://127.0.0.1:${port}`;
-/** Flags the server reads, passed on as given. */
 const PASS = ["port", "out", "idle-server", "idle-browser", "browser", "log-level", "config"];
 
 export async function start(a: Args, io: Io): Promise<number> {

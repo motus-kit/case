@@ -10,7 +10,6 @@ android {
   compileSdk = 36
   defaultConfig { minSdk = 24 }
   publishing { singleVariant("release") { withSourcesJar(); withJavadocJar() } }
-  // The fixtures every Peer is tested against.
   testOptions.unitTests.all { it.systemProperty("case.repo", rootDir.resolve("../..").path) }
 }
 

@@ -22,7 +22,6 @@ final class PeerTests: XCTestCase {
     var props: [String: JSON]?
   }
 
-  /// The same messages, with the same answers, as every other peer.
   func testFixtures() async throws {
     let repo = URL(filePath: #filePath).appending(path: "../../../../..").standardized
     let golden = repo.appending(path: "packages/core/src/golden/fixtures.golden")

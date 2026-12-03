@@ -5,7 +5,6 @@ const { join, relative, resolve, sep } = require("node:path");
 const REGISTRY = "@motus-kit/case/registry";
 // One copy each, the app's, whoever imports them.
 const SHARED = /^(react|react-native)(\/|$)/;
-/** Where the app's dev server serves the page a React Native doc previews in, on web. */
 const PAGE = "/case.html";
 /** Used when the app has it, and an empty module when not. */
 const OPTIONAL = new Set(["react-native-view-shot"]);

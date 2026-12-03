@@ -11,7 +11,6 @@ import org.junit.Test
 class PeerTest {
   private val repo = File(System.getProperty("case.repo")!!)
 
-  /** The same messages, with the same answers, as every other peer. */
   @Test
   fun fixtures() = runBlocking {
     val golden = File(repo, "packages/core/src/golden/fixtures.golden").readLines().filter { it.isNotEmpty() }

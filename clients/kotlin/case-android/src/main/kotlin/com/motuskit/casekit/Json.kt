@@ -6,7 +6,6 @@ import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** A value from the server that is not what its reader wanted. Worded as the server words it. */
 class DecodeError internal constructor(message: String) : Exception(message)
 
 /** A JSON value and where it was found. The code that case generates reads props through it. */
@@ -35,7 +34,6 @@ class Node internal constructor(internal val value: Any?, private val path: Stri
   fun field(name: String): Node =
     if (name in members()) Node(members()[name], at(name)) else throw DecodeError("${at(name)}: missing")
 
-  /** None when absent or null. */
   fun optional(name: String): Node? = members()[name]?.let { Node(it, at(name)) }
 
   fun <T : Any> nullable(read: (Node) -> T): T? = value?.let { read(this) }
@@ -55,7 +53,6 @@ class Node internal constructor(internal val value: Any?, private val path: Stri
     throw DecodeError((if (path.isEmpty()) "" else "$path: ") + "expected $expected")
 }
 
-/** Something [write] knows how to write. */
 internal interface Writable {
   val json: Any
 }
@@ -63,7 +60,6 @@ internal interface Writable {
 internal fun fields(vararg all: Pair<String, Any?>): Map<String, Any?> =
   linkedMapOf(*all).filterValues { it != null }
 
-/** Maps, lists, strings, numbers, booleans and null. None if it isn't JSON. */
 internal fun parse(text: String): Any? =
   try {
     plain(JSONTokener(text).nextValue())

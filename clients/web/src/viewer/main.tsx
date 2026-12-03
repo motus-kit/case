@@ -1,4 +1,3 @@
-// The human's view of the docs.
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Component } from "./component";

@@ -12,7 +12,6 @@ func realPath(_ path: String) -> String {
   return String(cString: p)
 }
 
-/// The nearest folder with a case config, or the one we started from.
 func projectRoot(_ start: String) -> String {
   var dir = start
   while true {

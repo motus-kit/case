@@ -1,4 +1,3 @@
-// The JSX a person would write for these props.
 import { dedent, exprEnd, indent, type Json, jsxEnd } from "@motus-kit/case";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Copy, Pencil } from "./icons";
@@ -28,7 +27,6 @@ export function jsxIn(name: string, v: Json | undefined, fills: AllFills): strin
   return undefined;
 }
 
-/** `{<X />}` on one line, or the JSX on lines of its own under the attribute. */
 const braced = (jsx: string) => (jsx.includes("\n") ? `{\n    ${indent(jsx, "    ")}\n  }` : `{${jsx}}`);
 
 export function attrsOf(props: Props, fills: AllFills = {}): Attr[] {
@@ -46,7 +44,6 @@ export function attrsOf(props: Props, fills: AllFills = {}): Attr[] {
 
 const BAD = (name: string) => `${name}: write a string, number, true, false, JSON or JSX`;
 
-/** The value after `=`: a quoted string or a braced expression, and where it ends. */
 function valueAt(text: string, at: number): { raw: string; end: number } | undefined {
   const open = text[at];
   if (open === '"' || open === "'") {
@@ -58,7 +55,6 @@ function valueAt(text: string, at: number): { raw: string; end: number } | undef
   return text[end] === "}" ? { raw: text.slice(at, end + 1), end: end + 1 } : undefined;
 }
 
-/** JSX children as one expression: a lone element as it is, anything else in a fragment. */
 function asJsx(inner: string): string {
   return inner.startsWith("<") && jsxEnd(inner, 0) === inner.length
     ? inner
@@ -75,7 +71,6 @@ export function parseJsx(
   if (!head) return { error: "start with <Name" };
   const name = head[1] ?? "";
   const props: Props = {};
-  /** JSX for a node prop; unchanged, it keeps what it was. */
   const node = (attr: string, jsx: string) => {
     if (jsx !== shown[attr]) props[attr] = { $jsx: jsx };
     else if (attr in was) props[attr] = was[attr] as Json;
@@ -94,9 +89,7 @@ export function parseJsx(
         try {
           props.children = JSON.parse(inner.slice(1, -1)) as Json;
           break;
-        } catch {
-          // JSX, below.
-        }
+        } catch {}
       }
       // Left as shown, it keeps what it was, even text that would read as a fragment.
       if (/[<{]/.test(inner) || "children" in shown)
