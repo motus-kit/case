@@ -1,4 +1,3 @@
-// casekit read [<id>]: the docs as Markdown, for an agent to browse without opening the code.
 import type { DocInfo, DocInterface, Infer } from "@motus-kit/case";
 import { type Args, Usage } from "./args";
 import { short } from "./format";
@@ -28,7 +27,7 @@ export function index(docs: Info[]): string {
     const about = first(d.description);
     return `- **${d.id}**${status} · ${d.platforms.join(", ")}${about ? ` — ${about}` : ""}`;
   });
-  return [`# Components`, "", ...lines, "", "casekit read <id> for one."].join("\n");
+  return [`# Components`, "", ...lines, "", "casekit inspect <id> --md for one."].join("\n");
 }
 
 /** A doc's whole page: what the viewer shows, as Markdown. */
@@ -90,7 +89,7 @@ export async function read(a: Args, io: Io): Promise<number> {
     return 0;
   }
   const info = docs.find((d) => d.id === id);
-  if (!info) throw new Usage(`no doc "${id}"; casekit read lists them`);
+  if (!info) throw new Usage(`no doc "${id}"; casekit inspect --md lists them`);
   const face = await io.client.call("docs.inspect", { id });
   if (!io.data({ ...info, ...face }, a)) io.out(page(info, face));
   return 0;

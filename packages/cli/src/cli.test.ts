@@ -235,14 +235,10 @@ test("accept: what became the baseline, or what would", async () => {
 });
 
 // A change to any command, argument or flag shows here first.
-test("manifest: the whole interface", async () => {
+test("--help --json: the whole interface", async () => {
   const f = fake();
-  expect(await main(["manifest", "--json"], f.io)).toBe(0);
+  expect(await main(["--help", "--json"], f.io)).toBe(0);
   expectGolden(import.meta.dir, "manifest", `${JSON.stringify(JSON.parse(f.lines.join("")), null, 2)}\n`);
-  const text = fake();
-  await main(["manifest"], text.io);
-  expect(text.lines).toContain("ls --props --target string --grep string");
-  expect(text.lines.at(-1)).toStartWith("exit 0 ok, 1 internal, 2 usage");
 });
 
 test("help stays short", () => {

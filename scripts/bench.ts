@@ -1,5 +1,4 @@
-// pnpm bench [--ci]: server, CLI and viewer timings against regression guards. docs/bench.md compares them with the plan.
-// --ci allows three times the budget, because shared runners are slow and noisy.
+// pnpm bench [--ci]: timings against guards; --ci allows three times the budget.
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { $ } from "bun";
@@ -31,7 +30,7 @@ async function time(n: number, f: (i: number) => Promise<unknown>): Promise<numb
 
 const button = (i: number, color: string) =>
   `export const B${i} = (p: { title: string }) => <b style={{ color: "${color}" }}>{p.title}</b>;`;
-const root = project({ "case.config.tsx": "export default { prewarm: false };" });
+const root = project({ "case.config.tsx": "export default {};" });
 for (let i = 0; i < DOCS; i++) {
   put(root, `B${i}.tsx`, button(i, "red"));
   put(

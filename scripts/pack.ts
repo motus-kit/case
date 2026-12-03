@@ -1,5 +1,4 @@
-// pnpm pack:npm [--all]: what npm gets, one folder per package in dist/npm. --all builds every platform's binary,
-// else only this machine's. Publishes nothing.
+// pnpm pack:npm [--all]: dist/npm, one folder per package; --all builds every platform's binary.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Glob } from "bun";

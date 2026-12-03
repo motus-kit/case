@@ -19,10 +19,7 @@ function names(dir: string): Set<string> | undefined {
   }
 }
 
-/**
- * Finds the relative .ts/.js/.json file an import loads for real; undefined means stub it. Probing costs
- * six stats per component, so a directory imported from often (a barrel) is listed once instead.
- */
+/** The relative file an import really loads, or undefined to stub it; a barrel directory is listed once. */
 function resolver(): (importer: string, spec: string) => string | undefined {
   const uses = new Map<string, number>();
   const lists = new Map<string, Set<string> | undefined>();
@@ -50,8 +47,7 @@ const stubs = (): BunPlugin => ({
       if (!a.importer) return undefined;
       const path = realPath(a.importer, a.path);
       if (path) return { path };
-      // A static import becomes `require(STUB + path)`, which `run` answers, so no module is built per
-      // component. Other kinds would reach the real loader at run time, so they get a module.
+      // A static import is answered by `run`, so no module is built per component.
       if (a.kind === "import-statement") return { path: STUB + a.path, external: true };
       return { path: a.path, namespace: "case-stub" };
     });

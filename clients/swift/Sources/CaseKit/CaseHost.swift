@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The screen case shoots. Give it the whole screen, in debug builds, inside the environment your
-/// components need.
+/// The screen case shoots: whole screen, debug builds, inside your components' environment.
 public struct CaseHost: View {
   @StateObject private var model: CaseModel
   @Environment(\.displayScale) private var scale

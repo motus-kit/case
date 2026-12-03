@@ -6,7 +6,8 @@
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./metro": "./metro.js"
+    "./metro": "./metro.js",
+    "./expo": "./src/expo.ts"
   },
   "dependencies": {
     "@motus-kit/case": "workspace:*"

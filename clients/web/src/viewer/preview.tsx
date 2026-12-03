@@ -26,7 +26,7 @@ export function Preview(p: Props) {
   const platforms = docs?.find((d) => d.id === p.id)?.platforms ?? ["web"];
   if (platforms.includes("web")) return <Frame {...p} src="./frame.html" />;
   if (platforms.includes("react-native"))
-    return <Frame {...p} src={`./app?viewer=${encodeURIComponent(location.origin)}`} app />;
+    return <Frame {...p} src={`./preview/react-native?viewer=${encodeURIComponent(location.origin)}`} app />;
   return (
     <div className="preview">
       <div className="unrendered">
@@ -39,10 +39,7 @@ export function Preview(p: Props) {
   );
 }
 
-/**
- * Frames outlive the page that showed them. Left, a frame waits here; the next page takes it and
- * renders into it, without loading it again. Only where a frame can move without reloading.
- */
+/** Frames outlive their page: a left frame waits here for the next page, where moveBefore exists. */
 type Kept = { el: HTMLIFrameElement; ready: boolean; rev: string | undefined };
 const keeps = "moveBefore" in Element.prototype;
 const kept = new Map<string, Kept[]>();
@@ -83,10 +80,7 @@ function keep(src: string, k: Kept) {
   kept.set(src, all);
 }
 
-/**
- * The app's page that loads the app, once. Each preview's page is drawn by it, not loaded
- * (see clients/react-native/src/web.tsx). Drawn and moving, so it is on screen, under the viewer.
- */
+/** The app's page that loads the app once and draws every preview page; on screen, under the viewer. */
 function host(src: string): void {
   if (document.getElementsByName("case-host").length) return;
   const el = document.createElement("iframe");
@@ -212,8 +206,7 @@ function Frame(p: Props & { src: string; app?: boolean }) {
     send(ref.current, { case: "render", target, mode });
   }, [ready, id, variant, width, overrides, mode]);
 
-  // A frame starts as it nears the window, a screen ahead, so the first screen comes first.
-  // Started, it stays: frames never unload.
+  // A frame starts a screen before it is in view, and never unloads.
   useEffect(() => {
     const el = ref.current;
     if (!el || el.getAttribute("src")) return;

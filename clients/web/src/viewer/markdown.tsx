@@ -1,5 +1,4 @@
-// Markdown as docs write it: headings, paragraphs, lists, quotes, code, and inline code, bold, italic,
-// links. Built as elements, never as HTML, so a doc can't put markup or script on the page.
+// Docs' Markdown, built as elements and never as HTML, so a doc can't inject markup.
 import type { ReactNode } from "react";
 
 /** Links that go somewhere safe: the web, mail, this page or a path. */

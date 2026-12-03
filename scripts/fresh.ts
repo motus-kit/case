@@ -1,5 +1,4 @@
-// bun scripts/fresh.ts: the release check. A new project on a machine without Bun goes from `npm install` to a
-// web shot, from empty caches. Packages come from dist/npm (`pnpm pack:npm` first), by a registry on this machine.
+// The release check: a new project from `npm install` to a web shot, packages from dist/npm.
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { OUT } from "./pack";

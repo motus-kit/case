@@ -1,5 +1,4 @@
-// What the tree says that a person would trip on, as flags on its lines: a control too small to
-// hit, or one a screen reader has no name for. One place, so every target gets the same checks.
+// Flags a person would trip on, the same for every target: too small to hit, or no name.
 
 /** The least edge a finger hits, in points: Apple's 44, Android's 48, WCAG 2.2's 24 for a mouse. */
 const LEAST = { web: 24, ios: 44, "react-native": 44, android: 48 } as const;

@@ -34,10 +34,7 @@ import kotlinx.coroutines.withContext
 /** Pixels on the screen. */
 internal data class Placed(val x: Float, val y: Float, val width: Int, val height: Int)
 
-/**
- * Where docs are composed. Each has its own recomposer, so that one that throws takes nothing else
- * with it, and no animation runs.
- */
+/** Composes docs, each with its own recomposer so one that throws takes nothing else with it. */
 internal class Stage(val view: FrameLayout) {
   var locals: CompositionLocalContext? = null
   private var current: Run? = null

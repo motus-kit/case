@@ -14,7 +14,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 
 ## Loop
 
-1. `casekit ls --grep Button` finds the doc, `casekit read Button` says what it is for and what it takes. No doc: write one next to the component (below).
+1. `casekit ls --grep Button` finds the doc, `casekit inspect Button --md` says what it is for and what it takes. No doc: write one next to the component (below).
 2. Edit the component.
 3. `casekit shot Button` renders your latest edit. The line ends with the PNG path: open it and look.
 4. On `error`, fix what the message and `at file:line` say, then shoot again.
@@ -25,7 +25,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | Command                                                                   | Use                                                        |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `casekit ls [--props] [--grep text]`                                      | docs, variants, slots, props; grep reads prop names        |
-| `casekit read`, `casekit read Button`                                      | the docs as Markdown: status, guide, accessibility, API    |
+| `casekit inspect --md`, `casekit inspect Button --md`                     | the docs as Markdown: status, guide, accessibility, API    |
 | `casekit new Button`                                                      | a `Button.doc.tsx` beside `Button.tsx`, to fill from inspect |
 | `casekit inspect Button`                                                  | props, types, defaults, variants, files, last shots        |
 | `casekit shot Button`, `casekit shot Button:danger`, `casekit shot --all` | screenshots                                                |
@@ -37,12 +37,12 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | `casekit tree Button`                                                     | what rendered as text: role, name, box; `small`, `unnamed` flag controls hard to tap or read aloud |
 | `casekit check`                                                           | every doc against its baseline; run it before calling work done; exit 6 is a change to look at |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
-| `casekit open Button --no-launch`                                         | print the viewer URL for a person                          |
+| `casekit open Button`, `casekit open Button --no-launch`                  | show it in the open viewer, else a browser; or print the URL |
 | `casekit logs --level warn --since 5m`                                    | what went wrong; `--req r42` for one request               |
 | `casekit status`, `casekit doctor`                                        | server state; missing browser (`casekit doctor --install`) |
 | `casekit init [--provider]`                                               | first-time setup                                           |
 
-`casekit help <command>` lists flags. Every command takes `--json`. Nothing prompts.
+`casekit help <command>` lists flags; `casekit --help --json` is the whole interface as data. Every command takes `--json`. Nothing prompts.
 
 ## Output
 

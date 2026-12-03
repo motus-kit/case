@@ -5,7 +5,7 @@ import { running } from "../../cli/src/client";
 import { start } from "./daemon";
 
 test("a pid that now belongs to another program doesn't block a start", async () => {
-  const root = project({ "case.config.ts": "export default { prewarm: false }" });
+  const root = project({ "case.config.ts": "export default {}" });
   // Alive, but no server: the one that wrote these files crashed.
   const other = process.ppid;
   const state = { pid: other, port: 1, socket: `${root}/.case/run/rpc.sock`, version: "0", root, started: 1 };

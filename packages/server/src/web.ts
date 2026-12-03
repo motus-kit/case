@@ -15,7 +15,7 @@ type Outputs = NonNullable<BuildOutput["metafile"]>["outputs"];
 export const FAILED = "(failed build)";
 const MAIN = "case-main";
 const found = new Map<string, string>();
-const find = (spec: string, from: string): string => {
+export const find = (spec: string, from: string): string => {
   const key = `${spec} ${from}`;
   const hit = found.get(key);
   if (hit && existsSync(hit)) return hit;
@@ -70,10 +70,7 @@ function singletons(config: Config, main: string): BunPlugin {
   };
 }
 
-/**
- * The names a module's imports bind as values. Transpiling drops what's only a type, even in a plain
- * `import { Props }`, which would otherwise break the build.
- */
+/** Names a module's imports bind as values; transpiling drops type-only ones. */
 export function scopeOf(source: string, loader: "ts" | "tsx" | "js" | "jsx" = "tsx"): string[] {
   const names: string[] = [];
   const js = new Bun.Transpiler({ loader, trimUnusedImports: true }).transformSync(source);
@@ -203,10 +200,11 @@ export class Web {
   }
 
   async #bundle(docs: WebEntry[]): Promise<Built> {
-    const { provider, inline, root } = this.config;
+    const { providers, root } = this.config;
     const frame = find("@motus-kit/case-web/frame", root);
-    const main = provider
-      ? `import { boot } from ${JSON.stringify(frame)}; import P from ${JSON.stringify(provider)}; boot(${inline ? "P.web.provider" : "P"});`
+    const p = providers.web;
+    const main = p
+      ? `import { boot } from ${JSON.stringify(frame)}; import * as P from ${JSON.stringify(p.file)}; boot(P${p.read});`
       : `import { boot } from ${JSON.stringify(frame)}; boot();`;
     const go = (d: WebEntry[]) => run(this.config, [MAIN, ...d.map((x) => x.file)], this.prod, main);
     const failed: ManifestData["docs"] = {};

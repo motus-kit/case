@@ -5,10 +5,7 @@ import { accept, capturing, docHref, type ShotData, shoot, shotSrc, useStore } f
 
 type Phase = "idle" | "busy" | "done" | "failed";
 
-/**
- * A button that is busy until its work is done, then says how it went for a moment. With an icon,
- * the label is its name and the icon spins. It keeps its width, so the row never shifts.
- */
+/** A button busy until its work is done, then briefly says how it went, at a fixed width. */
 export function Wait(p: {
   label: string;
   doing?: string;
@@ -197,10 +194,7 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
 
 type Span = { n: number; frame: number };
 
-/**
- * Columns a tile takes. A component that fills its tile may only be capped by it, so it gets
- * two: if it still fills once the tile has grown, it takes any width and goes back to one.
- */
+/** Columns a tile takes: one that fills its tile gets two, and back to one if it still fills. */
 function span(was: Span | undefined, width: number, frame: number, fills: boolean): Span {
   if (!fills) return { n: width > 540 ? 3 : width > 260 ? 2 : 1, frame };
   if (!was) return { n: 2, frame };

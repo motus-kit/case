@@ -41,16 +41,14 @@ exports.withCase = (config, { root = "." } = {}) => {
       return { type: "empty" };
     }
   };
-  // The page on web: CaseHost alone, without the app's routes or root layout, so a doc whose imports
-  // can't run on web fails alone. Served by the app's own dev server, so its hot reload works.
+  // The web page is CaseHost alone, served by the app's dev server, so a doc that can't run on web fails alone.
   const entry = join(dir, "web.js");
   writeFileSync(entry, `require(${JSON.stringify(join(__dirname, "src/web.tsx"))});\n`);
   const path = relative(config.server?.unstable_serverRoot ?? projectRoot, entry)
     .split(sep)
     .join("/");
   const src = `/${path.replace(/\.js$/, ".bundle")}?platform=web&dev=true&hot=false&lazy=true`;
-  // Beside the viewer's host page (named case-host), a page loads nothing: the host draws into it.
-  // Its messages go through post, so the viewer sees them come from this page, not the host.
+  // Beside the viewer's case-host page, a page loads nothing and the host draws into it.
   const load = `const s=document.createElement("script");s.src=${JSON.stringify(src)};document.body.append(s)`;
   const script = `window.post=(m,o)=>parent.postMessage(m,o);const h=!new URLSearchParams(location.search).has("host")&&parent!==window&&parent["case-host"];if(!h){${load}}else(function w(){try{if(h.caseHost)return h.caseHost(window)}catch{}setTimeout(w,30)})()`;
   const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{height:100%;margin:0}#root{display:flex}</style><div id="root"></div><script>${script}</script>`;

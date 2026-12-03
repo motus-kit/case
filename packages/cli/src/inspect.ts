@@ -15,6 +15,7 @@ const object = (props: Record<string, Json>) =>
 export async function inspect(a: Args, io: Io): Promise<number> {
   const platform = PLATFORMS.find((p) => p === a.platform);
   if (a.platform && !platform) throw new Usage(`unknown platform "${a.platform}"`);
+  if (a.md) return (await import("./read")).read(a, io);
   const { id } = ref(a._[0]);
   const d = await io.client.call("docs.inspect", { id, ...(platform ? { platform } : {}) });
   if (io.data(d, a)) return 0;

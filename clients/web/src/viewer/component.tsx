@@ -143,8 +143,7 @@ function Contents({ entries }: { entries: Entry[] }) {
   const ids = JSON.stringify(entries.map((x) => x.id));
   useEffect(() => {
     const order = JSON.parse(ids) as string[];
-    // The last part whose top has passed under the bar. At the bottom, parts too short to
-    // get there are read too, so the last one on screen wins.
+    // The last part whose top passed under the bar; at the bottom, the last on screen.
     const pick = () => {
       if (picked.current) return setOn(picked.current);
       const tops = order.map((id) => [id, document.getElementById(id)?.getBoundingClientRect().top] as const);
@@ -206,8 +205,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
   const types = doc.types ?? [];
   const mine = shots.filter((s) => s.ref.split(":")[0] === id);
   const { intro, parts } = layout(doc.guide, doc.accessibility);
-  // A part with nothing to show is left out, unless the doc wrote under it. A doc that failed keeps
-  // its text and screenshots, not the parts that render it.
+  // A part with nothing to show is left out unless the doc wrote under it.
   const has = {
     playground: true,
     variants: others.length > 0,

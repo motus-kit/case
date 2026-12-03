@@ -41,11 +41,9 @@
         "port": "string",
         "config": "string",
         "out": "string",
-        "pages": "number",
         "idle-server": "string",
         "idle-browser": "string",
         "browser": "string",
-        "prewarm": "bool",
         "log": "string",
         "log-level": "string"
       }
@@ -71,7 +69,7 @@
       "about": "the config in effect",
       "args": 0,
       "flags": {},
-      "output": "{ root: string; path?: string; roots: string[]; match: string; ignore: string[]; out: string; port: unknown; provider?: string; idle: { server: string; browser: string }; pages: number; browser: string; prewarm: boolean }"
+      "output": "{ root: string; path?: string; roots: string[]; match: string; ignore: string[]; out: string; port: unknown; providers: { web?: { file: string; read: string }; react-native?: { file: string; read: string } }; idle: { server: string; browser: string }; browser: string }"
     },
     {
       "name": "doctor",
@@ -96,27 +94,14 @@
     },
     {
       "name": "inspect",
-      "usage": "<id>",
+      "usage": "[<id>] [--md]",
       "about": "props, types, defaults, variants, files",
       "args": 1,
       "flags": {
+        "md": "bool",
         "platform": "string"
       },
       "output": "{ id: string; platforms: (\"web\" | \"react-native\" | \"ios\" | \"android\")[]; sources: string[]; description?: string; props: { name: string; type: string; optional: boolean; kind: \"value\" | \"action\" | \"slot\"; accepts?: string[]; default?: string; value?: unknown; description?: string; deprecated?: string }[]; inherited?: string[]; variants: Record<string, Record<string, unknown>>; parity?: string[]; width?: number; shots: { ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; path: string; time?: string }[]; error?: string }"
-    },
-    {
-      "name": "read",
-      "usage": "[<id>]",
-      "about": "the docs as Markdown: guide, accessibility, API",
-      "args": 1,
-      "flags": {}
-    },
-    {
-      "name": "show",
-      "usage": "<id>[:variant]",
-      "about": "show a doc in the open viewer",
-      "args": 1,
-      "flags": {}
     },
     {
       "name": "set",
@@ -184,8 +169,8 @@
     },
     {
       "name": "open",
-      "usage": "[<id>]",
-      "about": "viewer in your browser",
+      "usage": "[<id>[:variant]]",
+      "about": "show a doc in the open viewer, else open one in your browser",
       "args": 1,
       "flags": {
         "launch": "bool"
@@ -214,13 +199,6 @@
         "limit": "number"
       },
       "output": "{ time: string; level: \"error\" | \"warn\" | \"info\" | \"debug\"; verb: string; text: string; req?: string; count?: number }"
-    },
-    {
-      "name": "manifest",
-      "usage": "[--json]",
-      "about": "every command and its flags, for scripts",
-      "args": 0,
-      "flags": {}
     }
   ],
   "global": {

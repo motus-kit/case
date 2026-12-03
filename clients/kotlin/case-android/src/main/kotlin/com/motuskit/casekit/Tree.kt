@@ -10,11 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 
-/**
- * One thing a person reads or uses. Every client writes these as the same lines: `role "name"
- * [flags] x,y wxh`, indented by nesting, so an agent reads and diffs them as text. Boxes are dp
- * from the render rect's corner.
- */
+/** One tree line every client writes the same: `role "name" [flags] x,y wxh`, in dp from the render rect. */
 internal data class TreeNode(
   val role: String,
   val name: String?,

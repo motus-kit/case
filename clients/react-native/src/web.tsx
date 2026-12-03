@@ -1,6 +1,4 @@
-// The page a React Native doc previews in on web, loaded from the app's dev server (see metro.js).
-// The viewer keeps one page as the host (?host): it alone loads the app, and draws each other page's
-// doc into that page. A page with no host loads the app itself.
+// A React Native doc's page on web; with ?host it loads the app once and draws every other page.
 import { AppRegistry, type RootTag } from "react-native";
 import { CaseHost } from "./CaseHost";
 
@@ -12,5 +10,16 @@ const show = (win: Window) => {
   };
   win.addEventListener("pagehide", () => root.unmount());
 };
-if (new URLSearchParams(location.search).has("host")) (window as { caseHost?: typeof show }).caseHost = show;
-else show(window);
+if (new URLSearchParams(location.search).has("host")) {
+  // Nodes live in other pages' realms, so `instanceof Element` must check theirs.
+  for (const name of ["Node", "Element", "HTMLElement", "SVGElement", "Text"] as const) {
+    const realm = (v: Node) => v.ownerDocument?.defaultView ?? window;
+    Object.defineProperty(window[name], Symbol.hasInstance, {
+      value: (v: unknown) =>
+        typeof v === "object" &&
+        v !== null &&
+        Function.prototype[Symbol.hasInstance].call(realm(v as Node)[name], v),
+    });
+  }
+  (window as { caseHost?: typeof show }).caseHost = show;
+} else show(window);

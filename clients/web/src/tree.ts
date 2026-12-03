@@ -1,5 +1,4 @@
-// What rendered, as text: one line per thing a person reads or uses, indented by nesting. Every
-// client writes the same lines, so an agent can read a change, and diff it, without a picture.
+// The rendered tree as text, one line per thing a person reads or uses, the same on every client.
 const ROLES: Record<string, string> = {
   A: "link",
   BUTTON: "button",

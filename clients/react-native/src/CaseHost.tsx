@@ -87,11 +87,7 @@ function viewerOrigin(win: Window): string | undefined {
 /** Asked for at call time: the registry is written again when docs come and go. */
 const registry = () => require("@motus-kit/case/registry") as typeof import("@motus-kit/case/registry");
 
-/**
- * The screen case shoots. Put it on a route of its own; `reactNative.provider` in case.config.tsx
- * wraps each doc. On web, in the viewer, it is the page a React Native doc previews in; `win` is
- * that page when one runtime draws into many (see web.tsx).
- */
+/** The screen case shoots, on its own route; on web, the page a doc previews in (`win` when shared, see web.tsx). */
 export function CaseHost({ url, background: bg, win }: { url?: string; background?: string; win?: Window }) {
   const [viewer] = useState(() => viewerOrigin(win ?? window));
   // In the viewer, its own background shows through.

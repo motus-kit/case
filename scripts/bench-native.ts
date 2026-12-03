@@ -1,6 +1,4 @@
-// pnpm bench:native [--ci]: what the server and the clients cost for React Native, iOS and Android, with no device.
-// An app stand-in speaks the real protocol over the real socket and answers at once, so the numbers are
-// the server's and the wire's. The app's own render and picture are in docs/spikes/native-capture.md.
+// pnpm bench:native [--ci]: server and wire cost for native clients, with a stand-in app.
 import { readFileSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { $ } from "bun";
@@ -157,7 +155,7 @@ const projects: Record<Target, (i: number) => Record<string, string>> = {
 type Shot = { status: string; ms?: number; error?: { message: string } };
 for (const [target, files] of Object.entries(projects) as [Target, (i: number) => Record<string, string>][]) {
   const root = project({
-    "case.config.ts": "export default { prewarm: false };",
+    "case.config.ts": "export default {};",
     "package.json": target === "react-native" ? '{"dependencies":{"react-native":"1"}}' : "{}",
   });
   for (let i = 0; i < DOCS; i++) for (const [f, text] of Object.entries(files(i))) put(root, f, text);
