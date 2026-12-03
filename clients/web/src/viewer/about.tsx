@@ -1,16 +1,13 @@
-// What a component is and takes: its name and facts, description, and an API table read from its types.
 import type { ReactNode } from "react";
 import { Inline, Markdown } from "./markdown";
 import type { Info } from "./state";
 
-/** The doc's description, or the component's doc comment, as Markdown. */
 export const About = ({ text }: { text: string }) => (
   <div className="about">
     <Markdown text={text} />
   </div>
 );
 
-/** What the component takes, read from its types: no writing needed. */
 export function Api({ types }: { types: NonNullable<Info["types"]> }) {
   return (
     <div className="api">
@@ -55,7 +52,6 @@ const PLATFORM: Record<string, string> = {
   android: "Android",
 };
 
-/** Name, status, where it runs, what it is for and what the doc adds. */
 export function Head({ doc, children }: { doc: Info; children?: ReactNode }) {
   const meta = Object.entries(doc.meta ?? {});
   const links = Object.entries(doc.links ?? {}).filter(([, href]) => /^https?:\/\//.test(href));

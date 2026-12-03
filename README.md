@@ -175,6 +175,18 @@ A real `<button>`: focus, Enter and Space.
 
 Shots are taken from the simulator's screen, about half a second each. Add `react-native-view-shot` to the app (`npx expo install react-native-view-shot`, then rebuild) and the app takes its own, as SwiftUI and Compose apps do: no device screenshot, and no status bar or keyboard in the picture. Without it, nothing else changes.
 
+The viewer shows React Native docs live, on web. Add `react-dom` and `react-native-web` to the app (`npx expo install react-dom react-native-web`); there is nothing to configure. The first preview starts the app's own Expo on a free port, and stopping case stops it. Previews use a page `withCase` adds (`/case.html`), not your route, so the app's root layout doesn't need to run on web. A doc whose imports can't run on web shows "Didn't render" and the rest still render. To make it render, give the native-only module a `.web.tsx` file. [ARCH.md](ARCH.md) shows how the pieces connect.
+
+If components need a theme or context around them, add it in `case.config.tsx`. It wraps every doc, on the device and on web:
+
+```tsx
+export default defineConfig({
+  reactNative: {
+    provider: ({ children }: { children: ReactNode }) => <ThemeProvider>{children}</ThemeProvider>,
+  },
+});
+```
+
 A cold start mounts only the host. With a home screen under it, a component that throws takes the whole app down. A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart Metro. Each booted simulator with the route open gets its own shot.
 
 ## SwiftUI
@@ -250,22 +262,26 @@ This adds or updates `skills/case/SKILL.md` in each tool's folder.
 
 ## Commands
 
-| Command                            | What it does                                   |
-| ---------------------------------- | ---------------------------------------------- |
-| `casekit init`                     | Write `case.config.tsx`                        |
-| `casekit skill`                    | Teach your agent case                          |
-| `casekit ls`                       | List docs and variants                         |
-| `casekit shot <id>[:variant]`      | Screenshot one, several, or `--all`            |
-| `casekit inspect <id>`             | Props, types, defaults, variants, files        |
-| `casekit read [<id>]`              | The docs as Markdown, for an agent to browse   |
-| `casekit open [<id>]`              | The viewer, in your browser                    |
-| `casekit start`                    | The server in this terminal, and the viewer    |
-| `casekit show <id>` / `set <id> …` | Drive an open viewer: pick a doc, change props |
-| `casekit build`                    | A static copy of the viewer                    |
-| `casekit status` / `logs` / `stop` | The server                                     |
-| `casekit doctor [--install]`       | What's missing; `--install` gets the browser   |
+| Command                            | What it does                                  |
+| ---------------------------------- | --------------------------------------------- |
+| `casekit init`                     | Write `case.config.tsx`                       |
+| `casekit skill`                    | Teach your agent case                         |
+| `casekit ls`                       | List docs and variants                        |
+| `casekit shot <id>[:variant]`      | Screenshot one, several, or `--all`           |
+| `casekit inspect <id>`             | Props, types, defaults, variants, files       |
+| `casekit inspect [<id>] --md`      | The docs as Markdown, for an agent to browse  |
+| `casekit open [<id>]`              | Show a doc in the open viewer, else a browser |
+| `casekit start`                    | The server in this terminal, and the viewer   |
+| `casekit set <id> …`               | Change props in an open viewer                |
+| `casekit build`                    | A static copy of the viewer, web docs only    |
+| `casekit status` / `logs` / `stop` | The server                                    |
+| `casekit doctor [--install]`       | What's missing; `--install` gets the browser  |
 
-`casekit help <command>` lists flags. Every command takes `--json`. Exit codes: 0 ok, 1 internal, 2 usage, 3 no client, 4 render error, 5 not fresh.
+`casekit help <command>` lists flags; `casekit --help --json` is the whole interface as data. Every command takes `--json`.
+
+`casekit build` writes the web viewer with web docs. React Native docs preview live through the app's Expo, so a static build leaves them out for now; the viewer and CLI are the same either way.
+
+Exit codes: 0 ok, 1 internal, 2 usage, 3 no client, 4 render error, 5 not fresh.
 
 ## Performance
 
@@ -349,7 +365,7 @@ pnpm bench:native      # React Native, iOS, Android, no device needed
 | `examples`             | Projects using case, all built and shot by the tests ([more](examples/README.md)) |
 | `docs`                 | [Plan](docs/plan.md), [progress](docs/progress.md), [benchmarks](docs/bench.md)   |
 
-Why it exists: [VISION.md](VISION.md).
+Why it exists: [VISION.md](VISION.md). How the server, viewer and clients connect: [ARCH.md](ARCH.md).
 
 ## Work on case
 

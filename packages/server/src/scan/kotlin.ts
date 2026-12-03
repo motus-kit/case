@@ -1,4 +1,3 @@
-// How Kotlin writes a doc.
 import type { Token } from "./lex";
 import { type Decl, type Enum, type Field, fail, type Grammar, is, skip, type Type, word } from "./parse";
 

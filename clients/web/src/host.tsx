@@ -54,7 +54,6 @@ const frame = () => new Promise((r) => requestAnimationFrame(r));
 type Scope = Record<string, unknown>;
 type Loaded = { doc: Doc; scope: Scope };
 
-/** Runs compiled JSX with the names the doc imports. */
 const runner =
   (scope: Scope): Run =>
   (js) => {
@@ -157,6 +156,8 @@ export class Host {
 
   /** `fresh` remounts, so a shot never sees state left by the last one. */
   async render(target: Target, fresh: boolean): Promise<Outcome> {
+    // A boundary that caught stays down; mount again so the error is seen again.
+    const again = fresh || Boolean(this.#error);
     this.#error = undefined;
     try {
       if (this.failed) throw this.failed;
@@ -165,7 +166,7 @@ export class Host {
       this.#box.style.width = width ? `${width}px` : "";
       this.#box.toggleAttribute("data-width", Boolean(width));
       document.body.style.padding = target.width ? "0" : "";
-      const key = fresh ? String(++this.#mounts) : `${target.id}:${target.variant}`;
+      const key = again ? String(++this.#mounts) : `${target.id}:${target.variant}`;
       const el = createElement(
         doc.component as ComponentType<object>,
         propsOf(doc, target.variant, target.props, runner(scope)),
@@ -190,7 +191,6 @@ const toError = (e: Error): Infer<typeof RenderError> => ({
   ...(e?.stack ? { stack: e.stack } : {}),
 });
 
-/** Two frames, then fonts and images. */
 async function settle(): Promise<void> {
   await frame();
   const loads = [document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))];
@@ -199,7 +199,6 @@ async function settle(): Promise<void> {
   await frame();
 }
 
-/** The component plus anything it put in a portal. */
 function bounds(box: HTMLElement): Outcome["rect"] {
   const rects = [...document.body.children]
     .filter((e) => e === box || !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName))

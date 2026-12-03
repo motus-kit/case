@@ -18,7 +18,7 @@ const info = {
 
 test("index: a line per doc", () => {
   expect(index([info])).toBe(
-    "# Components\n\n- **Button** (beta) · web — Does a thing.\n\ncasekit read <id> for one.",
+    "# Components\n\n- **Button** (beta) · web — Does a thing.\n\ncasekit inspect <id> --md for one.",
   );
 });
 

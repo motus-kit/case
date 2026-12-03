@@ -4,7 +4,6 @@ import XCTest
 
 @MainActor
 final class RegistryTests: XCTestCase {
-  /// What the plugin wrote for this target compiles, and holds the docs as they are.
   func testPlugin() throws {
     _ = CaseHost()
     let folder = URL(filePath: #filePath).deletingLastPathComponent()

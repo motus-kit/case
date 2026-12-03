@@ -1,12 +1,8 @@
-// How a `.doc.md` lays out the page. Text before the first `##` sits under the title. Each `## Heading`
-// is a section of the page, in the order written. A heading named after one of the page's own parts
-// (Playground, Variants, API, Screenshots) puts that part there, with the text above it. Parts not
-// named keep their place: Playground and Variants first, API and Screenshots last.
+// A `.doc.md`'s `## Heading`s are page sections in order; one named like a page part places that part.
 
 export const BUILT_IN = ["playground", "variants", "api", "screenshots"] as const;
 export type BuiltIn = (typeof BUILT_IN)[number];
 
-/** One section of the page: the doc's own text, one of the page's parts, or both. */
 export type Part = { id: string; title: string; text: string; part?: BuiltIn };
 
 const slug = (s: string) =>
@@ -15,7 +11,6 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "section";
 
-/** Splits at `## ` headings outside code fences. */
 function split(md: string): { intro: string; parts: { title: string; text: string }[] } {
   const parts: { title: string; text: string }[] = [];
   const intro: string[] = [];

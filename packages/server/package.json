@@ -5,9 +5,11 @@
   "version": "0.0.0",
   "exports": {
     ".": "./src/index.ts",
-    "./log": "./src/log.ts"
+    "./log": "./src/log.ts",
+    "./config": "./src/config.ts"
   },
   "dependencies": {
-    "@motus-kit/case": "workspace:*"
+    "@motus-kit/case": "workspace:*",
+    "@motus-kit/case-web": "workspace:*"
   }
 }

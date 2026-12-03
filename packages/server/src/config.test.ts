@@ -18,10 +18,9 @@ test("an empty config gets every default, found from a subfolder", async () => {
     ignore: IGNORE,
     out: join(root, ".case"),
     port: "auto",
+    providers: {},
     idle: { server: 1_800_000, browser: 300_000 },
-    pages: 4,
     browser: "pinned",
-    prewarm: true,
   });
 });
 
@@ -31,23 +30,25 @@ test("a full config, with flags on top", async () => {
       import { roots } from "./roots";
       export default defineConfig({
         docs: { roots, match: /\\.story\\.tsx$/, ignore: ["vendor"] },
-        out: "out", port: 5000, web: { provider: "./case.provider.tsx" },
-        idle: { server: "off", browser: "90s" }, pages: 2, browser: "system", prewarm: false,
+        out: "out", web: { provider: "./case.provider.tsx" },
       });`,
     "roots.ts": `export const roots = ["src", "lib"];`,
   });
-  const c = await loadConfig(root, undefined, { port: 6000, idleBrowser: "1m" });
+  const c = await loadConfig(root, undefined, {
+    port: "6000",
+    "idle-server": "off",
+    "idle-browser": "1m",
+    browser: "system",
+  });
   expect(c).toMatchObject({
     roots: [join(root, "src"), join(root, "lib")],
     match: /\.story\.tsx$/,
     ignore: ["vendor"],
     out: join(root, "out"),
     port: 6000,
-    provider: join(root, "case.provider.tsx"),
+    providers: { web: { file: join(root, "case.provider.tsx"), read: ".default" } },
     idle: { server: Number.POSITIVE_INFINITY, browser: 60_000 },
-    pages: 2,
     browser: "system",
-    prewarm: false,
   });
 });
 
@@ -59,7 +60,7 @@ test("a provider written in the config: packages and styles it imports are stubb
     "theme.ts": `import { createContext } from "react"; export const Theme = createContext("light").Provider;`,
   });
   const c = await loadConfig(root);
-  expect(c).toMatchObject({ provider: join(root, "case.config.tsx"), inline: true });
+  expect(c.providers.web).toEqual({ file: join(root, "case.config.tsx"), read: ".default.web.provider" });
 });
 
 test("no config: cwd is the root. Bad input says what is wrong", async () => {
@@ -67,6 +68,7 @@ test("no config: cwd is the root. Bad input says what is wrong", async () => {
   expect((await loadConfig(root)).root).toBe(root);
   expect(loadConfig(root, "nope.ts")).rejects.toThrow("no config at");
   expect(() => duration("soon")).toThrow('bad duration "soon"');
+  expect(loadConfig(root, undefined, { port: "x" })).rejects.toThrow('bad port "x"');
   expect(autoPort("/a")).toBe(autoPort("/a"));
   const bad = project({ "case.config.ts": "export const x = 1" });
   expect(loadConfig(bad)).rejects.toThrow("no default export");

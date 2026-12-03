@@ -10,12 +10,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Renders what the server asks for, and says where it is on the screen. */
 internal class CaseModel(private val registry: CaseRegistry, private val stage: Stage) {
   private var id = ""
   private var peer: Peer? = null
 
-  /** Stays connected until cancelled. */
   suspend fun run() {
     current = this
     var wait = 100L
@@ -31,7 +29,6 @@ internal class CaseModel(private val registry: CaseRegistry, private val stage: 
     }
   }
 
-  /** True when it got through. */
   private suspend fun connect(): Boolean = coroutineScope {
     val socket = WebSocket(registry.url.replaceFirst("http", "ws") + "/rpc")
     val peer = Peer(sendBytes = socket::send, send = socket::send)
@@ -46,7 +43,6 @@ internal class CaseModel(private val registry: CaseRegistry, private val stage: 
           messages.send("")
           socket.read { messages.trySend(it) }
         } catch (_: java.io.IOException) {
-          // No server, or no longer.
         } finally {
           messages.close()
         }
@@ -59,7 +55,6 @@ internal class CaseModel(private val registry: CaseRegistry, private val stage: 
     } finally {
       this@CaseModel.peer = null
       peer.close()
-      // Ends the reader.
       socket.close()
       reader.join()
     }

@@ -1,5 +1,4 @@
-// Find the project's server over its unix socket, starting one if there is none.
-// Every command loads this file, so it avoids what is slow to load: node:fs, node:path, node:child_process, fetch.
+// Finds or starts the project's server; loaded by every command, so it avoids slow-to-load modules.
 import { type Params, type Result, RpcError, type ServerMethods, VERSION } from "@motus-kit/case";
 import { postText } from "./http";
 
@@ -13,7 +12,6 @@ type Reply = {
 
 const MARKS = ["case.config.tsx", "case.config.ts", ".case/run/server.json"];
 
-/** The nearest folder with a config or a running server; else where we are. */
 export async function findRoot(cwd: string): Promise<string> {
   for (let dir = cwd; ; dir = dir.slice(0, dir.lastIndexOf("/")) || "/") {
     for (const m of MARKS) if (await Bun.file(`${dir}/${m}`).exists()) return dir;
@@ -29,7 +27,6 @@ export async function readState(root: string): Promise<State | undefined> {
   }
 }
 
-/** The state of a server that answers; a dead one's server.json is ignored. */
 export async function running(root: string): Promise<State | undefined> {
   const s = await readState(root);
   if (!s) return undefined;
@@ -43,7 +40,6 @@ export async function running(root: string): Promise<State | undefined> {
   }
 }
 
-/** A reply that arrives in parts. */
 const stream = (s: State, body: object): Promise<Response> =>
   fetch("http://localhost/rpc", {
     unix: s.socket,
@@ -52,7 +48,6 @@ const stream = (s: State, body: object): Promise<Response> =>
     body: JSON.stringify(body),
   });
 
-/** Start detached and wait until it listens. */
 export async function launch(root: string, flags: string[] = []): Promise<State> {
   const { spawn } = await import("node:child_process");
   const main = `${import.meta.dir}/main.ts`;

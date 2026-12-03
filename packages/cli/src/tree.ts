@@ -1,4 +1,3 @@
-// What a doc rendered, as text: read it instead of opening the picture.
 import { join } from "node:path";
 import { type Args, Usage } from "./args";
 import { shotLines } from "./format";

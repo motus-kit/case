@@ -1,14 +1,15 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { VERSION } from "@motus-kit/case";
+import { Code, RpcError, VERSION } from "@motus-kit/case";
 import { type Args, Usage } from "./args";
 import { launch, readState, running, stop as stopServer } from "./client";
+import { ref } from "./docs";
 import { span } from "./format";
 import type { Io } from "./main";
 
 const url = (port: number) => `http://127.0.0.1:${port}`;
-const PASS = ["port", "out", "pages", "idle-server", "idle-browser", "browser", "log-level", "config"];
+const PASS = ["port", "out", "idle-server", "idle-browser", "browser", "log-level", "config"];
 
 export async function start(a: Args, io: Io): Promise<number> {
   const on = await running(io.client.root);
@@ -17,18 +18,19 @@ export async function start(a: Args, io: Io): Promise<number> {
     if (!io.data(on, a)) io.out(`running ${url(on.port)} pid ${on.pid} up ${up}`);
     return 0;
   }
+  const given = PASS.filter((f) => a[f] !== undefined);
   if (a.detach) {
     const t = performance.now();
-    const flags = PASS.filter((f) => a[f] !== undefined).map((f) => `--${f}=${a[f]}`);
-    if (a.prewarm === false) flags.push("--no-prewarm");
-    const s = await launch(io.client.root, flags);
+    const s = await launch(
+      io.client.root,
+      given.map((f) => `--${f}=${a[f]}`),
+    );
     if (io.data(s, a)) return 0;
     const docs = await io.client.call("docs.list", {});
     io.out(`ready ${url(s.port)} docs ${docs.length} ${Math.round(performance.now() - t)}ms`);
     return 0;
   }
   const server = await import("@motus-kit/case-server");
-  const port = a.port === undefined ? {} : { port: a.port === "auto" ? ("auto" as const) : Number(a.port) };
   const ran = await server.start({
     cwd: io.client.root,
     ...(a.config ? { config: String(a.config) } : {}),
@@ -36,17 +38,8 @@ export async function start(a: Args, io: Io): Promise<number> {
     ...(a.log === "json" ? { json: true } : {}),
     ...(a.quiet ? {} : { print: io.out }),
     ...(a.color === false ? {} : { color: true }),
-    // Someone at a terminal wants to see it. The server other commands start (--quiet) doesn't.
     ...(a.quiet || a.open === false ? {} : { ready: (at: string) => browse(`${at}/`) }),
-    flags: {
-      ...port,
-      ...(a.pages === undefined ? {} : { pages: Number(a.pages) }),
-      ...(a.out ? { out: String(a.out) } : {}),
-      ...(a.browser ? { browser: String(a.browser) } : {}),
-      ...(a["idle-server"] ? { idleServer: String(a["idle-server"]) } : {}),
-      ...(a["idle-browser"] ? { idleBrowser: String(a["idle-browser"]) } : {}),
-      ...(a.prewarm === false ? { prewarm: false } : {}),
-    },
+    flags: Object.fromEntries(given.map((f) => [f, String(a[f])])),
   });
   const other = ran ? undefined : await readState(io.client.root);
   if (other) io.out(`running ${url(other.port)} pid ${other.pid}`);
@@ -68,12 +61,18 @@ export async function config(a: Args, io: Io): Promise<number> {
   return 0;
 }
 
+async function ago(s: string) {
+  const { duration } = await import("@motus-kit/case-server/config");
+  try {
+    return duration(s);
+  } catch (e) {
+    throw new Usage(`--since: ${(e as Error).message}`);
+  }
+}
+
 export async function logs(a: Args, io: Io): Promise<number> {
-  const m = /^(\d+)(s|m|h)$/.exec(String(a.since ?? ""));
-  if (a.since && !m) throw new Usage(`--since takes 30s, 5m or 1h, got "${a.since}"`);
-  const unit = { s: 1000, m: 60_000, h: 3_600_000 }[(m?.[2] ?? "s") as "s" | "m" | "h"];
-  let since = m ? Date.now() - Number(m[1]) * unit : undefined;
   const { formatLine } = await import("@motus-kit/case-server/log");
+  let since = a.since ? Date.now() - (await ago(String(a.since))) : undefined;
   for (let first = true; first || a.follow; first = false) {
     const lines = await io.client.call("logs.list", {
       limit: a.req ? 200 : Number(a.limit ?? 50),
@@ -131,8 +130,15 @@ export async function open(a: Args, io: Io): Promise<number> {
   const s = await io.client.state();
   const [id, variant] = (a._[0] ?? "").split(":");
   const at = `${url(s.port)}/${id ? `#/c/${encodeURIComponent(id)}${variant ? `/${encodeURIComponent(variant)}` : ""}` : ""}`;
-  if (a.launch !== false) browse(at);
-  if (!io.data({ url: at }, a)) io.out(`open ${at}`);
+  const shown =
+    id && a.launch !== false
+      ? await io.client.call("docs.show", { ref: ref(a._[0]) }).then(
+          () => true,
+          (e) => (e instanceof RpcError && e.code === Code.noClient ? false : Promise.reject(e)),
+        )
+      : false;
+  if (!shown && a.launch !== false) browse(at);
+  if (!io.data({ url: at, shown }, a)) io.out(`${shown ? "show" : "open"} ${at}`);
   return 0;
 }
 

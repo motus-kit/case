@@ -13,7 +13,6 @@ import type { FindEnum, ScanError, Scanned } from "./parse";
 import { scan } from "./scan";
 import { swift } from "./swift";
 
-/** `.kt` files are Kotlin. */
 const grammar = (file: string) => (file.endsWith(".kt") ? kotlin : swift);
 
 export const isNative = (file: string): boolean => /\.(swift|kt)$/.test(file);

@@ -12,10 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
-/**
- * The screen case shoots. Give it the whole screen, in debug builds, inside the theme your
- * components need. case-ksp adds `CaseHost()`, which fills the registry in.
- */
+/** The screen case shoots: whole screen, debug builds, inside your theme; case-ksp fills the registry. */
 @Composable
 fun CaseHost(registry: CaseRegistry, background: Color = Color.White) {
   val context = LocalContext.current

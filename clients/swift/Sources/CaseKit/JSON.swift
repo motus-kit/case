@@ -1,6 +1,5 @@
 import Foundation
 
-/// Any JSON value.
 enum JSON: Codable, Equatable, Sendable {
   case null
   case bool(Bool)
@@ -38,7 +37,6 @@ enum JSON: Codable, Equatable, Sendable {
     }
   }
 
-  /// What another value is as JSON.
   init(of value: some Encodable) throws {
     self = try JSONDecoder().decode(JSON.self, from: JSONEncoder().encode(value))
   }
@@ -61,7 +59,6 @@ enum JSON: Codable, Equatable, Sendable {
 }
 
 extension DecodingError {
-  /// Where and what, as the server words it: `ref.id: expected string`.
   var problem: String {
     switch self {
     case .typeMismatch(let type, let at): return "\(path(at.codingPath)): expected \(name(type))"

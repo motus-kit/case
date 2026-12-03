@@ -1,5 +1,4 @@
-// The whole web path, in a real browser. Without the pinned browser (casekit doctor --install) it is skipped,
-// or fails under pnpm check --e2e.
+// The whole web path in a real browser; skipped without the pinned browser, fails under --e2e.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { closeSync, existsSync, openSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +23,7 @@ const provider = `import "./app.css"; export default (p: { children: unknown }) 
 
 function make(): string {
   const root = project({
-    "case.config.tsx": `export default { web: { provider: "./case.provider.tsx" }, prewarm: false, pages: 2 };`,
+    "case.config.tsx": `export default { web: { provider: "./case.provider.tsx" } };`,
     "case.provider.tsx": provider,
     "public/face.svg": "<svg/>",
     "app.css": "b { font-size: 20px }",

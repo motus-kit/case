@@ -19,7 +19,6 @@ internal class WebSocket(url: String) : Closeable {
   private lateinit var input: DataInputStream
   private lateinit var output: DataOutputStream
 
-  /** Blocks. Throws when there is no server. */
   fun open() {
     val port = if (uri.port < 0) 80 else uri.port
     socket.connect(InetSocketAddress(uri.host, port), 2000)
@@ -51,7 +50,6 @@ internal class WebSocket(url: String) : Closeable {
     }
   }
 
-  /** Blocks until the server is gone, with each message in turn. */
   fun read(receive: (String) -> Unit) {
     val message = ByteArrayOutputStream()
     while (true) {

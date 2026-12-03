@@ -1,4 +1,3 @@
-// What both grammars share.
 import type { Json } from "@motus-kit/case";
 import type { Prop } from "../props";
 import type { Language, Token } from "./lex";
@@ -54,7 +53,6 @@ export type Grammar = {
   /** Between a name and its value in a call, and between a key and its value. */
   is: string;
   to: string;
-  /** Ends a list. */
   close: string;
   declarations(tokens: Token[], from: number, to: number): Decl[];
   /** The doc, by what it inherits or is marked with. */

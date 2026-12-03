@@ -49,7 +49,6 @@ internal suspend fun View.snapshot(q: CaseRPC.Snapshot): ByteArray {
   }
 }
 
-/** Of the screen, in dp, to the window's pixels. */
 private fun View.rect(r: CaseRPC.Rect, decor: View): Rect {
   val at = IntArray(2).also(decor::getLocationOnScreen)
   val d = resources.displayMetrics.density.toDouble()

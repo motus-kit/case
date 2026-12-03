@@ -26,7 +26,7 @@ export type StartOptions = {
   json?: boolean;
   /** Print a summary, then the log. Off when detached. */
   print?: (line: string) => void;
-  /** Paint each hot reload line orange. */
+  /** Paint hot reloads orange and errors red. */
   color?: boolean;
   /** Called once the server listens, with its URL. */
   ready?: (url: string) => void;
@@ -134,10 +134,16 @@ export async function start(o: StartOptions): Promise<boolean> {
           .filter((l) => l.trim() && !l.includes("/node_modules/"))
           .join("\n")
           .replaceAll(`${config.root}/`, "");
-      const orange = (s: string) => (/ \[reload\] /.test(s) ? `\x1b[38;5;208m${s}\x1b[39m` : s);
+      // Hot reloads orange; errors and their stacks red.
+      const paint = (s: string) =>
+        / \[reload\] /.test(s)
+          ? `\x1b[38;5;208m${s}\x1b[39m`
+          : /^\S+ {2}error /.test(s)
+            ? `\x1b[31m${s}\x1b[39m`
+            : s;
       // Unchanged shots stay in the log file: the terminal shows what changed.
       const skip = ["case", "listen", "docs", "same", "cached"];
-      log.tail(o.color ? (s) => print(orange(tidy(s))) : (s) => print(tidy(s)), skip);
+      log.tail(o.color ? (s) => print(paint(tidy(s))) : (s) => print(tidy(s)), skip);
     }
     o.ready?.(app.url);
     await done;

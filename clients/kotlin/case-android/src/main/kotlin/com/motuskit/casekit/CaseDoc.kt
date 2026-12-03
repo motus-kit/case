@@ -2,16 +2,9 @@ package com.motuskit.casekit
 
 import androidx.compose.runtime.Composable
 
-/**
- * Shows one component. The file is `Name.doc.kt`, and `Name` is its id unless it has a `val id`.
- *
- * It is an object with a `data class Props`, a `@Composable` function that takes one, and maybe
- * `val variants = mapOf("name" to Props(…))`. Props hold literals only: the server reads them from
- * the source and sends them to the app.
- */
+/** One component in `Name.doc.kt`: an object with `data class Props` (literals only), a `@Composable` taking one, and optional `variants`. */
 @Target(AnnotationTarget.CLASS) @Retention(AnnotationRetention.SOURCE) annotation class CaseDoc
 
-/** One doc as the app compiled it. */
 class CaseEntry(
   internal val id: String,
   internal val path: String,

@@ -4,7 +4,6 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { type Args, Usage } from "./args";
 import type { Io } from "./main";
 
-/** The component's file: a path to it, or its name, found under cwd. */
 function find(arg: string, cwd: string): string {
   const path = resolve(cwd, arg);
   if (/\.(tsx|jsx)$/.test(arg)) {

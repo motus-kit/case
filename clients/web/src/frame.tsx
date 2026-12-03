@@ -1,15 +1,8 @@
 // The page that renders one doc: a capture page (driven over RPC) or a viewer frame (driven by its parent).
-import { action, type Json } from "@motus-kit/case";
-import { Host, type Outcome, type Provider, type Target } from "./host";
+import { action, type FrameTarget, type FromFrame, type Json, type ToFrame } from "@motus-kit/case";
+import { Host, type Provider } from "./host";
 import { connect } from "./socket";
 import { tree } from "./tree";
-
-export type ToFrame = { case: "render"; target: Target; mode: "light" | "dark" } | { case: "reload" };
-export type FromFrame =
-  | { case: "ready" }
-  | { case: "size"; rect: Outcome["rect"] }
-  | ({ case: "done" } & Outcome)
-  | { case: "action"; name: string; args: Json[] };
 
 /** Events and elements can't cross the wire; keep what is data. */
 function plain(v: unknown): Json {
@@ -79,7 +72,7 @@ function capture(host: Host, device: string): void {
 
 function embedded(host: Host): void {
   const send = (m: FromFrame) => parent.postMessage(m, location.origin);
-  let target: Target | undefined;
+  let target: FrameTarget | undefined;
   const render = async () => {
     if (target) send({ case: "done", ...(await host.render(target, false)) });
   };

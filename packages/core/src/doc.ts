@@ -51,17 +51,10 @@ action.report = (_name: string, _args: unknown[]): void => {};
 export type UserConfig = {
   docs?: { roots?: string[]; match?: RegExp; ignore?: string[] };
   out?: string;
-  port?: number | "auto";
-  /**
-   * What wraps every web doc: theme, context, global styles. A component written right here, or the
-   * path of a file whose default export is one. The server reads this file with packages and
-   * styles stubbed, so keep top-level code in your own modules free of browser-only work.
-   */
+  /** Wraps every web doc: a component here, or a file whose default export is one. Read with packages stubbed. */
   web?: { provider?: string | ((props: { children: never }) => unknown) };
-  idle?: { server?: string; browser?: string };
-  pages?: number;
-  browser?: string;
-  prewarm?: boolean;
+  /** Wraps every React Native doc, on the device and in the viewer. Loaded by the app's Metro. */
+  reactNative?: { provider?: string | ((props: { children: never }) => unknown) };
 };
 
 export const defineConfig = (config: UserConfig): UserConfig => config;
@@ -85,10 +78,7 @@ export function slotProps(slots: unknown): Record<string, unknown> {
 /** Runs JSX the server compiled (`$js`, calling `h` and `F`) with the names a doc imports. */
 export type Run = (js: string) => unknown;
 
-/**
- * An override as the component gets it: `{ $action }` a callback, `{ $slot }` one of the slot's fills,
- * `{ $jsx }` JSX typed in the viewer, which only a host that can `run` it renders.
- */
+/** An override as the component gets it: `$action`, `$slot` fill, or `$jsx` when `run` is given. */
 export function revive(v: unknown, slot?: unknown, run?: Run): unknown {
   if (!v || typeof v !== "object" || Array.isArray(v)) return v;
   const o = v as Record<string, unknown>;

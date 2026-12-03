@@ -3,7 +3,6 @@ import { ran } from "./ran";
 
 export type Remote = Peer<ServerMethods, typeof contract.client>;
 
-/** Connects, says hello, reconnects with backoff. Returns what ends it. */
 export function connect(
   url: string,
   handlers: Handlers<typeof contract.client, undefined>,
