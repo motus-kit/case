@@ -114,6 +114,9 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
     test(`outline: ${name}`, async () => {
       await go(hash);
       if (name === "throws") await until(`/no luck/.test(document.querySelector("main").innerText)`);
+      // The API table comes with the doc's types, after the preview.
+      if (hash.startsWith("#/c/Button"))
+        await until(`[...document.querySelectorAll("h2")].some((h) => h.innerText === "API")`);
       expectGolden(import.meta.dir, `viewer-${name}`, String(await inPage(OUTLINE)));
     });
 
