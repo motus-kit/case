@@ -182,7 +182,7 @@ export type Note<P extends Shape> = { params: P; note: true };
 const fn = <P extends Shape, R>(params: P, result: Schema<R>): Fn<P, R> => ({ params, result });
 const note = <P extends Shape>(params: P): Note<P> => ({ params, note: true });
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export const contract = {
   protocol: 1,
