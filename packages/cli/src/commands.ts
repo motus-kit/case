@@ -45,8 +45,9 @@ eg: casekit skill claude`,
     async () => (await import("./skill")).skill,
   ],
   start: [
-    `[--no-open] [--detach]
+    `[--platform ios] [--no-open] [--detach]
 run the server here and open the viewer
+  --platform ios                  also launch the app on a simulator as the case host
   --no-open                       leave the viewer closed
   --detach                        run in the background
   --quiet                         print nothing, open nothing
@@ -59,7 +60,7 @@ run the server here and open the viewer
   --browser pinned|system|<path>  which browser shoots
   --log text|json                 log format
   --log-level info                least level logged
-eg: casekit start --detach`,
+eg: casekit start --platform ios`,
     0,
     server("start"),
   ],

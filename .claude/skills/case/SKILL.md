@@ -52,7 +52,7 @@ PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is cop
 Sharing the server with other agents? Add `--session <you>` to `set` and `shot`: your props stay yours, and shots go to `<target>@<you>/`, held against the one baseline but never accepted.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
 
-React Native: `--target react-native` needs the app running in a simulator with its case route open. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
+React Native: `--target react-native` needs the app running as the case host: `casekit start --platform ios` (stop a running server first). `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
 
 SwiftUI: `--target ios` needs the app running in a simulator on its `CaseHost` screen. New values in a `.doc.swift` need no rebuild. `rebuild the app` means it: build, install, launch, shoot again.
 

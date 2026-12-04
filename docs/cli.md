@@ -9,7 +9,7 @@
 | `casekit inspect <id>`             | Props, types, defaults, variants, files       |
 | `casekit inspect [<id>] --md`      | The docs as Markdown, for an agent to browse  |
 | `casekit open [<id>]`              | Show a doc in the open viewer, else a browser |
-| `casekit start`                    | The server in this terminal, and the viewer   |
+| `casekit start [--platform ios]`   | The server in this terminal, and the viewer   |
 | `casekit set <id> …`               | Change props in an open viewer                |
 | `casekit build`                    | A static copy of the viewer, web docs only    |
 | `casekit status` / `logs` / `stop` | The server                                    |
