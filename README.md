@@ -16,11 +16,13 @@
 
 Write a small doc beside a component. case renders it in a real browser, simulator or emulator, and gives you back a PNG, a diff against the last accepted shot, and a live page.
 
-- **Shoot**: `casekit shot Button:danger` writes a PNG. A shot that hasn't changed isn't taken again.
-- **Compare**: the first shot of each variant becomes its baseline in `.case/baseline/`. A later shot that differs gets a diff image; Accept in the viewer takes it.
-- **Inspect**: `casekit inspect Button` prints props, types, defaults and variants, read from your TypeScript.
-- **View**: `casekit open` shows every component, a playground to edit props, and light and dark mode.
-- **Built for agents**: short output, `--json` everywhere, fixed exit codes, and a skill that teaches an agent the CLI.
+| Feature    | What it does                                                                    | Try                          |
+| ---------- | ------------------------------------------------------------------------------- | ---------------------------- |
+| Shoot      | A PNG of any component in any state. One that hasn't changed isn't taken again  | `casekit shot Button:danger` |
+| Compare    | The first shot is the baseline; a later one that differs gets a diff image      | `casekit check`              |
+| Inspect    | Props, types, defaults and variants, read from your TypeScript                  | `casekit inspect Button`     |
+| View       | Every component, a playground to edit props, light and dark mode                | `casekit open`               |
+| For agents | Short output, `--json` everywhere, fixed exit codes, and a skill for your agent | `casekit skill`              |
 
 | Platform     | Runs on                    | Setup                                                            |
 | ------------ | -------------------------- | ---------------------------------------------------------------- |
