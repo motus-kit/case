@@ -1,14 +1,14 @@
-# Merging a release pull request (pnpm release, RELEASE.md) tags its version and makes a GitHub Release.
-# npm gets it only once the repo is public. By hand: a dry run of the npm build, or a publish.
+# Merging a release pull request (pnpm release, RELEASE.md) tags its version, makes a GitHub Release and publishes to npm.
+# By hand: a dry run of the npm build, or a publish.
 name: release
 on:
   push: { branches: [main], paths: [CHANGELOG.md] }
   workflow_dispatch:
     inputs:
-      publish: { type: boolean, default: false, description: "publish to npm (needs the NPM_TOKEN secret)" }
+      publish: { type: boolean, default: false, description: "publish to npm (trusted publishing)" }
 permissions:
   contents: write # tags and releases
-  id-token: write # npm provenance
+  id-token: write # npm trusted publishing and provenance
 jobs:
   tag:
     if: github.event_name == 'push'
@@ -51,9 +51,6 @@ jobs:
         with: { name: npm, path: dist/*.tgz }
       # Binaries first: an install between two of these must not miss one.
       - if: github.event_name == 'push' || inputs.publish
-        # npm signs provenance only for a public repo.
-        run: for d in case-darwin-* case-linux-* case case-web case-react-native; do npm publish "./$d" $PROVENANCE; done
+        # No token: each package trusts this workflow on npm, which adds provenance.
+        run: for d in case-darwin-* case-linux-* case case-web case-react-native; do npm publish "./$d"; done
         working-directory: dist/npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          PROVENANCE: ${{ github.event.repository.private && '' || '--provenance' }}

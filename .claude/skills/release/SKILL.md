@@ -26,7 +26,7 @@ Full process: [RELEASE.md](../../../RELEASE.md). Minor or patch only; never majo
 
 3. `pnpm release open`: checks, commits, pushes, opens the PR titled `Release x.y.z`. If it fails, fix what it names and run it again.
 
-4. Merging it tags `vx.y.z`, makes the GitHub Release, and publishes to npm only if the repo is public. Merge only with the user's go-ahead.
+4. Merging it tags `vx.y.z`, makes the GitHub Release, and publishes to npm straight away (no staging). Merge only with the user's go-ahead.
 
 `pnpm release verify` runs the checks alone and prints the notes.
 

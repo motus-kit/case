@@ -28,7 +28,7 @@ All packages share one version: `VERSION` in `packages/core/src/contract.ts`. Re
 
    It checks the version is a minor or patch on the last tag, the notes exist and aren't a draft, and only `VERSION` and `CHANGELOG.md` changed. It also runs the example gate (below). Then it commits, pushes and opens `Release x.y.z`.
 
-4. Merge it. `.github/workflows/release.yml` runs the same checks (`pnpm release verify`), tags `vx.y.z`, and makes a GitHub Release from the notes. If the repo is public, it also builds, tests in a new project, and publishes to npm.
+4. Merge it. `.github/workflows/release.yml` runs the same checks (`pnpm release verify`), tags `vx.y.z`, makes a GitHub Release from the notes, builds, tests in a new project, and publishes to npm. Merging a release pull request is the release: npm gets it straight away, with no approval step after the merge (see [npm](#npm)).
 
 ## The example gate
 
@@ -43,6 +43,14 @@ casekit accept Button   # or Accept in the viewer
 ```
 
 The native examples (`expo`, `swiftui`, `compose`) need a simulator or emulator; CI only reads their docs. Shoot them by hand before a release that touches their client.
+
+## npm
+
+Each package (`case`, `case-web`, `case-react-native`, `case-darwin-arm64`, `case-darwin-x64`, `case-linux-arm64`, `case-linux-x64`, all under `@motus-kit`) trusts this repo's `release.yml` as its publisher (npmjs.com, the package's Settings, Trusted Publisher). No npm token is stored.
+
+- Publish is allowed directly, not staged. npm recommends staging, which holds each new version until a maintainer approves it with 2FA; we chose not to, so the gate is the release pull request. Whoever can merge to `main` can publish.
+- A new package can't be published by trusted publishing until it exists: publish it once by hand, then add the same trusted publisher (`motus-kit` / `case` / `release.yml`) in its settings.
+- Each package also lists a `0.0.0-stage` version, made when it was first published. It is harmless: `latest` is the real one.
 
 ## When something fails
 
