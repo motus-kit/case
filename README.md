@@ -69,7 +69,7 @@ The server starts when a command needs it and stops when idle.
 - [Performance](docs/performance.md): what each step costs
 - [Architecture](ARCH.md): how the server, viewer and clients connect
 - [Why case exists](VISION.md)
-- [Examples](examples/README.md): working projects for each platform
+- [Examples](examples/README.md): working projects for each platform, a React Router shop, and a monorepo with shared UI
 
 ## Contributing
 

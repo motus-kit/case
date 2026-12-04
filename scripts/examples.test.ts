@@ -59,8 +59,8 @@ describe.each(names)("example %s", (name) => {
   });
 });
 
-test("the runnable app bundles", async () => {
-  const r = await Bun.build({ entrypoints: [join(EXAMPLES, "app/index.html")] });
+test.each(["app", "react-router"])("the runnable %s bundles", async (name) => {
+  const r = await Bun.build({ entrypoints: [join(EXAMPLES, name, "index.html")] });
   expect(r.success).toBe(true);
 });
 

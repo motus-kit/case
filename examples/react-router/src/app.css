@@ -1,0 +1,123 @@
+:root {
+  --ink: #1f2a1c;
+  --muted: #5d6b57;
+  --paper: #f6f8f2;
+  --line: #d9e1d1;
+  --leaf: #3f7d3a;
+  --sun: #c9a227;
+  font:
+    15px / 1.45 system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+a {
+  color: var(--leaf);
+}
+.layout header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+}
+.cart {
+  color: var(--muted);
+}
+main {
+  padding: 16px;
+  transition: opacity 0.2s;
+}
+main.busy {
+  opacity: 0.5;
+}
+.search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  text-decoration: none;
+}
+.card em,
+.plant em {
+  color: var(--muted);
+  font-size: 13px;
+}
+.price {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.leaf {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 0 60% 0 60%;
+  background: var(--leaf);
+  margin-bottom: 6px;
+}
+.leaf[data-light="bright"] {
+  background: var(--sun);
+}
+.leaf.big {
+  width: 56px;
+  height: 56px;
+  margin-top: 12px;
+}
+.plant h1,
+.error h1 {
+  margin: 8px 0 0;
+  font-size: 22px;
+}
+.plant dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+}
+.plant dt {
+  color: var(--muted);
+}
+.plant dd {
+  margin: 0;
+}
+button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--leaf);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+}
+button:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
+.empty {
+  color: var(--muted);
+}
+.error {
+  padding: 16px;
+}
