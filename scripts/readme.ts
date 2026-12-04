@@ -1,4 +1,4 @@
-// pnpm readme: takes the README's header from the real viewer and CLI, on examples/web.
+// pnpm readme: takes the README's header from the real viewer, on examples/web.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $ } from "bun";
@@ -36,31 +36,23 @@ async function shot(file: string, jpeg = false): Promise<string> {
 }
 
 await ready();
-const pages: Record<string, string> = {};
 await run(`localStorage["case.mode"] = "dark"`);
-for (const [name, hash] of [
-  ["overview", "#/"],
-  ["component", "#/c/Button"],
-] as const) {
-  await send("Page.navigate", { url: `${url}/?${Math.random()}${hash}` });
-  await Bun.sleep(300);
-  await ready();
-  pages[name] = await shot("");
-}
+// At twice the size, so the viewer stays sharp when the header shrinks it.
+const scale = (width: number, height: number) =>
+  send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
+await scale(1280, 800);
+await send("Page.navigate", { url: `${url}/?${Math.random()}#/c/Button` });
+await Bun.sleep(300);
+await ready();
+const component = await shot("");
 
-const text = await cli("ls").text();
-await browser.viewport(session, 1280, 640);
+await scale(1280, 850);
 await send("Page.navigate", { url: `file://${IMAGES}/header.html` });
 await Bun.sleep(300);
-const cliText = `$ casekit ls
-${text}`;
 await run(`(async () => {
-  for (const [id, src] of Object.entries(${JSON.stringify(pages)})) {
-    const img = document.getElementById(id);
-    img.src = src;
-    await img.decode();
-  }
-  document.getElementById("cli").textContent = ${JSON.stringify(cliText)};
+  const img = document.getElementById("component");
+  img.src = ${JSON.stringify(component)};
+  await img.decode();
 })()`);
 await shot("header.jpg", true);
 await browser.close();

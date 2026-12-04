@@ -1,7 +1,6 @@
-<p align="center"><img src="docs/images/header.jpg" alt="case: the viewer's overview, a component page and casekit ls in a terminal" width="100%"></p>
+<p align="center"><img src="docs/images/header.jpg" alt="case: every component, in any state, one command away. The viewer's Button page, with shoot, compare, inspect, view and agent features below" width="100%"></p>
 
 <p align="center">
-  <b>Component docs and screenshots, for agents and people.</b><br>
   One small server and a CLI. Any component, in any state, as a PNG or a live page.
 </p>
 
