@@ -1,5 +1,5 @@
 // Wraps an app's Metro config: where the docs are, and proof of which text of each file the app ran.
-const { existsSync, mkdirSync, writeFileSync } = require("node:fs");
+const { existsSync, mkdirSync, realpathSync, writeFileSync } = require("node:fs");
 const { join, relative, resolve, sep } = require("node:path");
 
 const REGISTRY = "@motus-kit/case/registry";
@@ -7,7 +7,22 @@ const REGISTRY = "@motus-kit/case/registry";
 const SHARED = /^(react|react-native)(\/|$)/;
 const PAGE = "/case.html";
 /** Used when the app has it, and an empty module when not. */
-const OPTIONAL = new Set(["react-native-view-shot"]);
+const OPTIONAL = new Set(["react-native-view-shot", "expo-splash-screen"]);
+
+/** The repo has the source; the published package only its build. */
+const source = (name) =>
+  [`src/${name}.tsx`, `src/${name}.ts`, `dist/${name}.js`].map((f) => join(__dirname, f)).find(existsSync);
+
+/** The app's main module, as Metro names it. */
+const main = (projectRoot) => {
+  try {
+    const { main = "index" } = require(join(projectRoot, "package.json"));
+    const at = main.startsWith(".") ? resolve(projectRoot, main) : main;
+    return realpathSync(require.resolve(at, { paths: [projectRoot] }));
+  } catch {
+    return undefined;
+  }
+};
 
 /** `root` is the folder of case.config.tsx, when it isn't the app's. */
 exports.withCase = (config, { root = "." } = {}) => {
@@ -22,10 +37,16 @@ exports.withCase = (config, { root = "." } = {}) => {
     );
   const wrapped = join(dir, "transformer.js");
   const upstream = transformer.babelTransformerPath;
-  const from = JSON.stringify([require.resolve("./transformer"), upstream, resolve(dir, "..")]);
+  const from = JSON.stringify([
+    require.resolve("./transformer"),
+    upstream,
+    resolve(dir, ".."),
+    main(projectRoot),
+    source("launch"),
+  ]);
   writeFileSync(
     wrapped,
-    `const [ours, theirs, root] = ${from};\nmodule.exports = require(ours)(require(theirs), root);\n`,
+    `const [ours, theirs, root, entry, launch] = ${from};\nmodule.exports = require(ours)(require(theirs), root, entry, launch);\n`,
   );
   const app = join(projectRoot, "package.json");
   const resolveRequest = (context, name, platform) => {
@@ -42,9 +63,7 @@ exports.withCase = (config, { root = "." } = {}) => {
   };
   // The web page is CaseHost alone, served by the app's dev server, so a doc that can't run on web fails alone.
   const entry = join(dir, "web.js");
-  // The repo has the source; the published package only its build.
-  const web = [join(__dirname, "src/web.tsx"), join(__dirname, "dist/web.js")].find((f) => existsSync(f));
-  writeFileSync(entry, `require(${JSON.stringify(web)});\n`);
+  writeFileSync(entry, `require(${JSON.stringify(source("web"))});\n`);
   const path = relative(config.server?.unstable_serverRoot ?? projectRoot, entry)
     .split(sep)
     .join("/");

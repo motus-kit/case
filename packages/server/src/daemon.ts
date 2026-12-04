@@ -28,6 +28,8 @@ export type StartOptions = {
   print?: (line: string) => void;
   /** Paint hot reloads orange and errors red. */
   color?: boolean;
+  /** Launch the app on this platform as the case host: ios. */
+  platform?: string;
   /** Called once the server listens, with its URL. */
   ready?: (url: string) => void;
 };
@@ -83,7 +85,7 @@ export async function start(o: StartOptions): Promise<boolean> {
     stopped = r;
   });
   try {
-    const { app, stop, port, socket } = await serve(config, log);
+    const { app, stop, port, socket, launch } = await serve(config, log);
     const state = {
       pid: process.pid,
       port,
@@ -146,6 +148,8 @@ export async function start(o: StartOptions): Promise<boolean> {
       log.tail(o.color ? (s) => print(paint(tidy(s))) : (s) => print(tidy(s)), skip);
     }
     o.ready?.(app.url);
+    if (o.platform && o.platform !== "web")
+      void launch(o.platform).catch((e: Error) => log.error("launch", e.message));
     await done;
     await stop();
   } finally {

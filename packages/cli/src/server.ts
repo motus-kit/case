@@ -9,13 +9,14 @@ import { span } from "./format";
 import type { Io } from "./main";
 
 const url = (port: number) => `http://127.0.0.1:${port}`;
-const PASS = ["port", "out", "idle-server", "idle-browser", "browser", "log-level", "config"];
+const PASS = ["port", "out", "idle-server", "idle-browser", "browser", "log-level", "config", "platform"];
 
 export async function start(a: Args, io: Io): Promise<number> {
   const on = await running(io.client.root);
   if (on) {
     const up = span(Date.now() - on.started);
-    if (!io.data(on, a)) io.out(`running ${url(on.port)} pid ${on.pid} up ${up}`);
+    const again = a.platform ? `; casekit stop first to launch ${a.platform}` : "";
+    if (!io.data(on, a)) io.out(`running ${url(on.port)} pid ${on.pid} up ${up}${again}`);
     return 0;
   }
   const given = PASS.filter((f) => a[f] !== undefined);
@@ -34,12 +35,13 @@ export async function start(a: Args, io: Io): Promise<number> {
   const ran = await server.start({
     cwd: io.client.root,
     ...(a.config ? { config: String(a.config) } : {}),
+    ...(a.platform ? { platform: String(a.platform) } : {}),
     ...(a["log-level"] ? { level: a["log-level"] as "info" } : {}),
     ...(a.log === "json" ? { json: true } : {}),
     ...(a.quiet ? {} : { print: io.out }),
     ...(a.color === false ? {} : { color: true }),
     ...(a.quiet || a.open === false ? {} : { ready: (at: string) => browse(`${at}/`) }),
-    flags: Object.fromEntries(given.map((f) => [f, String(a[f])])),
+    flags: Object.fromEntries(given.filter((f) => f !== "platform").map((f) => [f, String(a[f])])),
   });
   const other = ran ? undefined : await readState(io.client.root);
   if (other) io.out(`running ${url(other.port)} pid ${other.pid}`);

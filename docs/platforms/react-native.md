@@ -3,14 +3,14 @@
 `examples/expo` is a working setup. In short:
 
 1. `npm i @motus-kit/case-react-native` and `npm i -D @motus-kit/case`. In `metro.config.js`, wrap the config: `module.exports = withCase(getDefaultConfig(__dirname))`, with `withCase` from `@motus-kit/case-react-native/metro`.
-2. Add a route that renders only the host, such as `app/case.tsx`: `export default () => <CaseHost />` from `@motus-kit/case-react-native`.
-3. Run a dev build in a simulator, then open the route from a cold start:
+2. Build the dev app once (`npx expo run:ios`), then:
 
    ```sh
-   xcrun simctl terminate booted <bundle id>
-   xcrun simctl openurl booted <scheme>://case
+   casekit start --platform ios   # starts Metro, launches the app as the case host
    casekit shot --target react-native --all
    ```
+
+`--platform ios` uses the booted simulator, or boots one. The app starts from its own Metro with `-case 1`, so it mounts only the host: no route, no "Open in" dialog. Launch it as usual and it is your app again. Android isn't supported yet.
 
 Shots are taken from the simulator's screen, about half a second each. Add `react-native-view-shot` to the app (`npx expo install react-native-view-shot`, then rebuild) and the app takes its own, as SwiftUI and Compose apps do: no device screenshot, and no status bar or keyboard in the picture. Without it, nothing else changes.
 
@@ -30,13 +30,13 @@ The provider's root view sizes every doc. `GestureHandlerRootView` and `SafeArea
 
 In a repo with several apps, a `case.config.ts` at the root shows them all: see [A repo with several projects](../cli.md#a-repo-with-several-projects).
 
-A cold start mounts only the host. With a home screen under it, a component that throws takes the whole app down. A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart Metro. Each booted simulator with the route open gets its own shot.
+A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart case. Each simulator running the host gets its own shot.
 
 ## Try it
 
 ```sh
 cd examples/expo
-pnpm install --ignore-workspace && pnpm ios   # builds, installs and starts Metro
-xcrun simctl openurl booted caseexpo://case
+pnpm install --ignore-workspace && npx expo run:ios --no-bundler   # builds and installs, once
+casekit start --platform ios
 casekit shot --target react-native --all
 ```

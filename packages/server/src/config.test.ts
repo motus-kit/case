@@ -29,7 +29,7 @@ test("a full config, with flags on top", async () => {
     "case.config.tsx": `import { defineConfig } from "@motus-kit/case";
       import { roots } from "./roots";
       export default defineConfig({
-        docs: roots.map((r) => r + "/**/*.story.tsx"), ignore: ["vendor"],
+        docs: roots.map((r) => r + "/**/*.doc.tsx"), ignore: ["vendor"],
         out: "out", web: { provider: "./case.provider.tsx" },
       });`,
     "roots.ts": `export const roots = ["src", "lib"];`,
@@ -42,8 +42,8 @@ test("a full config, with flags on top", async () => {
   });
   expect(c).toMatchObject({
     docs: [
-      { base: join(root, "src"), glob: "**/*.story.tsx" },
-      { base: join(root, "lib"), glob: "**/*.story.tsx" },
+      { base: join(root, "src"), glob: "**/*.doc.tsx" },
+      { base: join(root, "lib"), glob: "**/*.doc.tsx" },
     ],
     ignore: ["vendor"],
     out: join(root, "out"),
@@ -88,7 +88,7 @@ test("configs below the root are its projects: their docs, out folders and provi
   const cfg = (o: string) => `export default ${o};`;
   const root = project({
     "case.config.ts": cfg(`{ web: { provider: "./theme.tsx" } }`),
-    "apps/web/case.config.ts": cfg(`{ web: { provider: "./app.tsx" }, docs: "**/*.story.tsx" }`),
+    "apps/web/case.config.ts": cfg(`{ web: { provider: "./app.tsx" }, docs: "src/**/*.doc.tsx" }`),
     "apps/mobile/case.config.tsx": cfg(
       `{ docs: ["**/*.doc.tsx", "../../packages/ui/**/*.doc.tsx"], out: "shots" }`,
     ),
@@ -102,9 +102,9 @@ test("configs below the root are its projects: their docs, out folders and provi
   ]);
   expect(mobile?.out).toBe(join(root, "apps/mobile/shots"));
   expect(web?.providers.web).toEqual({ file: join(root, "apps/web/app.tsx"), read: ".default" });
-  expect(isDoc(c, join(root, "apps/web/B.story.tsx")) && isDoc(c, join(root, "a/B.doc.tsx"))).toBe(true);
+  expect(isDoc(c, join(root, "apps/web/src/B.doc.tsx")) && isDoc(c, join(root, "a/B.doc.tsx"))).toBe(true);
   expect(projectOf(c, join(root, "packages/ui/Button.doc.tsx"))).toBe(mobile);
-  expect(projectOf(c, join(root, "apps/web/Card.story.tsx"))).toBe(web);
+  expect(projectOf(c, join(root, "apps/web/src/Card.doc.tsx"))).toBe(web);
   expect(projectOf(c, join(root, "src/Root.doc.tsx"))).toBeUndefined();
   // Run in a project, it is the whole config, as before.
   expect((await loadConfig(join(root, "apps/web"))).projects).toEqual([]);

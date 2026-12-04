@@ -30,10 +30,11 @@
     },
     {
       "name": "start",
-      "usage": "[--no-open] [--detach]",
+      "usage": "[--platform ios] [--no-open] [--detach]",
       "about": "run the server here and open the viewer",
       "args": 0,
       "flags": {
+        "platform": "string",
         "open": "bool",
         "detach": "bool",
         "quiet": "bool",

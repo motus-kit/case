@@ -14,7 +14,14 @@ import { find, page } from "./web";
 
 type Data = { conn?: Conn; port?: number | undefined };
 type Message = { id?: number; method?: string; params?: unknown };
-export type Running = { app: App; port: number; socket: string; stop(): Promise<void> };
+export type Running = {
+  app: App;
+  port: number;
+  socket: string;
+  /** The app on a device or simulator, as the case host. */
+  launch(platform: string): Promise<void>;
+  stop(): Promise<void>;
+};
 
 const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/;
 
@@ -72,7 +79,7 @@ async function rpc(app: App, req: Request, touch: () => void): Promise<Response>
 
 /** A platform's previews, served by the package that knows it, loaded when one is first asked for. */
 const PREVIEWS: Record<string, string> = { "react-native": "@motus-kit/case-react-native/expo" };
-type Previews = { url(): Promise<string>; stop(): void };
+type Previews = { url(): Promise<string>; launch(platform: string): Promise<void>; stop(): void };
 
 async function get(
   app: App,
@@ -197,7 +204,8 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     await Promise.all([tcp.stop(true), unix.stop(true)]);
     rmSync(socket, { force: true });
   };
-  return { app, port: tcp.port ?? 0, socket, stop };
+  const launch = async (platform: string) => (await previews("react-native")).launch(platform);
+  return { app, port: tcp.port ?? 0, socket, launch, stop };
 }
 
 /** The auto port is stable per project; a clash moves to the next one. */
