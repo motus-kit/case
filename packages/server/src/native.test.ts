@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Code, type Json, RpcError } from "@motus-kit/case";
 import { bmp } from "../../../scripts/bmp";
@@ -124,6 +124,19 @@ test("code that never arrives is not fresh, unless asked for", async () => {
   expect(s?.error?.code).toBe(Code.notFresh);
   expect(s?.error?.message).toMatch(/^not fresh: Button.tsx saved \d\.\ds ago, no reload from rn-1$/);
   expect((await shoot(false))[0]?.status).toBe("shot");
+});
+
+test("older text run long after the save is Metro's cache: fails at once, says how to fix", async () => {
+  writeFileSync(source(), "v2");
+  const past = new Date(Date.now() - 60_000);
+  utimesSync(source(), past, past);
+  connect("rn-1", "D1", "v1");
+  const t = performance.now();
+  const [s] = await shoot();
+  expect(s?.error?.message).toMatch(
+    /the app ran an older copy from Metro's cache; restart Metro with --clear$/,
+  );
+  expect(performance.now() - t).toBeLessThan(1000);
 });
 
 test("a save while rendering renders again", async () => {
