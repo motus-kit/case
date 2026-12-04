@@ -48,7 +48,7 @@ The native examples (`expo`, `swiftui`, `compose`) need a simulator or emulator;
 
 Each package (`case`, `case-web`, `case-react-native`, `case-darwin-arm64`, `case-darwin-x64`, `case-linux-arm64`, `case-linux-x64`, all under `@motus-kit`) trusts this repo's `release.yml` as its publisher (npmjs.com, the package's Settings, Trusted Publisher). No npm token is stored.
 
-- Publish is allowed directly, not staged. npm recommends staging, which holds each new version until a maintainer approves it with 2FA; we chose not to, so the gate is the release pull request. Whoever can merge to `main` can publish.
+- Publish is allowed directly, not staged. npm recommends staging, which holds each new version until a maintainer approves it with 2FA; we chose not to, so the gate is the release pull request. Only the owner (`Ed135`) releases: `release.yml` skips its jobs for anyone else, and every pull request needs the owner's approval (`.github/CODEOWNERS`, branch protection on `main`).
 - A new package can't be published by trusted publishing until it exists: publish it once by hand, then add the same trusted publisher (`motus-kit` / `case` / `release.yml`) in its settings.
 - Each package also lists a `0.0.0-stage` version, made when it was first published. It is harmless: `latest` is the real one.
 

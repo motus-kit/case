@@ -11,7 +11,7 @@ permissions:
   id-token: write # npm trusted publishing and provenance
 jobs:
   tag:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.triggering_actor == 'Ed135' # only the owner releases
     runs-on: ubuntu-latest
     outputs:
       new: ${{ steps.v.outputs.new }}
@@ -33,7 +33,7 @@ jobs:
     needs: tag
     # A private repo isn't published, so it doesn't spend macOS minutes building for npm.
     if: >-
-      always() && (github.event_name == 'workflow_dispatch' ||
+      always() && github.triggering_actor == 'Ed135' && (github.event_name == 'workflow_dispatch' ||
       (needs.tag.outputs.new == 'true' && !github.event.repository.private))
     runs-on: macos-latest # signs the macOS binaries
     steps:
