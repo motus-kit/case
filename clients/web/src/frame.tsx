@@ -1,5 +1,6 @@
 // The page that renders one doc: a capture page (driven over RPC) or a viewer frame (driven by its parent).
 import { action, type FrameTarget, type FromFrame, type Json, type ToFrame } from "@motus-kit/case";
+import { createElement } from "react";
 import { Host, type Provider } from "./host";
 import { connect } from "./socket";
 import { tree } from "./tree";
@@ -23,7 +24,14 @@ window.addEventListener("error", (e) => {
   if (!booted) boot(undefined, e.error as Error);
 });
 
-export function boot(provider?: Provider, failed?: Error): void {
+/** One provider around another: a repo's root config, then a project's. */
+export const compose = (outer?: Provider, inner?: Provider): Provider | undefined =>
+  outer && inner
+    ? ({ children }) => createElement(outer, null, createElement(inner, null, children))
+    : (outer ?? inner);
+
+/** One provider for every doc, or a list a doc picks from by the manifest's `provider`. */
+export function boot(provider?: Provider | (Provider | undefined)[], failed?: Error): void {
   booted = true;
   const page = new URLSearchParams(location.search).get("capture");
   if (page) capture(new Host(provider, true, failed), page);

@@ -49,7 +49,10 @@ export function action(name: string): Action {
 action.report = (_name: string, _args: unknown[]): void => {};
 
 export type UserConfig = {
-  docs?: { roots?: string[]; match?: RegExp; ignore?: string[] };
+  /** Doc files, as globs from this config's folder: "src/**\/*.doc.tsx", "../../packages/ui/**\/*.doc.tsx". Default: every .doc.tsx, .doc.swift and .doc.kt below it. */
+  docs?: string | string[];
+  /** Folder names never searched. .gitignore is honoured too. */
+  ignore?: string[];
   out?: string;
   /** Wraps every web doc: a component here, or a file whose default export is one. Read with packages stubbed. */
   web?: { provider?: string | ((props: { children: never }) => unknown) };

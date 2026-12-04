@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Code, RpcError } from "@motus-kit/case";
+import { Code, RpcError, VERSION } from "@motus-kit/case";
 import { expectGolden } from "../../../scripts/golden";
 import { parseArgs, Usage } from "./args";
 import type { Client } from "./client";
@@ -238,6 +238,12 @@ test("--help --json: the whole interface", async () => {
   const f = fake();
   expect(await main(["--help", "--json"], f.io)).toBe(0);
   expectGolden(import.meta.dir, "manifest", `${JSON.stringify(JSON.parse(f.lines.join("")), null, 2)}\n`);
+});
+
+test("--version prints the version", async () => {
+  const f = fake();
+  expect(await main(["--version"], f.io)).toBe(0);
+  expect(f.lines).toEqual([VERSION]);
 });
 
 test("help stays short", () => {

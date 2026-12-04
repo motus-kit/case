@@ -21,6 +21,28 @@
 
 Exit codes: 0 ok, 1 internal, 2 usage, 3 no client, 4 render error, 5 not fresh.
 
+## A repo with several projects
+
+Each app keeps its own `case.config.tsx` and runs alone from its folder. To see them all at once, add a `case.config.ts` at the root and run `casekit start` there:
+
+```ts
+// case.config.ts
+import { defineConfig } from "@motus-kit/case";
+
+export default defineConfig({
+  docs: "**/*.doc.{tsx,swift}", // the default is every .doc.tsx, .doc.swift and .doc.kt below
+}); // a web or reactNative provider here wraps every project's
+```
+
+The root server finds every `case.config.ts(x)` below it (skipping `ignore` and `.gitignore`). Each project keeps its own:
+
+- Docs: its `docs` globs, added to the root's. A doc two projects match goes to the one whose glob starts closest to it.
+- Providers, inside the root's.
+- Out folder, so baselines are the same from the root or the app.
+- React Native registry, pointing its app at the root server.
+
+A root without a config works the same way. Without the root config, `casekit start` in an app's folder sees only that app.
+
 ## Use it with an agent
 
 ```sh

@@ -101,12 +101,12 @@ const Provider = t.object({ file: t.string, read: t.string });
 export const Config = t.object({
   root: t.string,
   path: t.opt(t.string),
-  roots: t.array(t.string),
-  match: t.string,
+  docs: t.array(t.string),
   ignore: t.array(t.string),
   out: t.string,
   port: t.json,
   providers: t.object({ web: t.opt(Provider), "react-native": t.opt(Provider) }),
+  projects: t.opt(t.array(t.string)),
   idle: t.object({ server: t.string, browser: t.string }),
   browser: t.string,
 });
@@ -171,6 +171,8 @@ export const Manifest = t.object({
       js: t.opt(t.string),
       css: t.opt(t.string),
       error: t.opt(t.string),
+      /** Which of boot's providers wraps it; 0 when left out. */
+      provider: t.opt(t.int),
     }),
   ),
 });

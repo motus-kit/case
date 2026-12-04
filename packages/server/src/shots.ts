@@ -28,18 +28,25 @@ export type Env = Record<string, string>;
 export class Shots {
   #entries = new Map<string, Entry>();
   #file: string;
-  #envs: Record<string, Env> | undefined;
+  #envs = new Map<string, Record<string, Env>>();
   #timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly outs: string[];
 
+  /** `outOf` puts a doc's shots in its own project's out folder, so its baselines are the same run from either. */
   constructor(
     private readonly root: string,
     private readonly out: string,
+    private readonly outOf: (id: string) => string = () => out,
+    projects: string[] = [],
   ) {
+    this.outs = [out, ...projects];
     this.#file = join(out, "cache/shots.json");
-    mkdirSync(out, { recursive: true });
-    const ignore = join(out, ".gitignore");
-    const had = existsSync(ignore) ? readFileSync(ignore, "utf8") : "# Made by case";
-    if (had !== IGNORE && had.startsWith("# Made by case")) writeFileSync(ignore, IGNORE);
+    for (const o of this.outs) {
+      mkdirSync(o, { recursive: true });
+      const ignore = join(o, ".gitignore");
+      const had = existsSync(ignore) ? readFileSync(ignore, "utf8") : "# Made by case";
+      if (had !== IGNORE && had.startsWith("# Made by case")) writeFileSync(ignore, IGNORE);
+    }
     try {
       const data = JSON.parse(readFileSync(this.#file, "utf8")) as Entry[];
       for (const e of data) this.#entries.set(`${folder(e)} ${e.ref}`, e);
@@ -64,7 +71,7 @@ export class Shots {
   file(folder: string, ref: string): string {
     const [id = "", variant = "default"] = ref.split(":");
     const safe = (s: string) => s.replace(/[^\w.-]+|^\.+/g, "_");
-    const plain = join(this.out, "shots", safe(id), folder, safe(variant));
+    const plain = join(this.outOf(id), "shots", safe(id), folder, safe(variant));
     // "a b" and "a_b" make the same name, and macOS ignores case: the later one gets a suffix.
     const path = relative(this.root, `${plain}.png`).toLowerCase();
     const taken = [...this.#entries].some(
@@ -93,16 +100,24 @@ export class Shots {
   }
 
   /** Why shots taken in `env` can't be held against the baselines; the first env, or `newEnv`, becomes theirs. A session only reads. */
-  env(folder: string, env: Env, job: { newEnv?: boolean; session?: string } = {}): string | undefined {
+  env(
+    folder: string,
+    env: Env,
+    job: { newEnv?: boolean; session?: string; ref?: { id: string } } = {},
+  ): string | undefined {
     if (!Object.keys(env).length) return undefined;
     const { session } = job;
-    const file = join(this.out, "baseline/env.json");
-    try {
-      this.#envs ??= JSON.parse(readFileSync(file, "utf8")) as Record<string, Env>;
-    } catch {
-      this.#envs = {};
+    const file = join(job.ref ? this.outOf(job.ref.id) : this.out, "baseline/env.json");
+    let envs = this.#envs.get(file);
+    if (!envs) {
+      try {
+        envs = JSON.parse(readFileSync(file, "utf8")) as Record<string, Env>;
+      } catch {
+        envs = {};
+      }
+      this.#envs.set(file, envs);
     }
-    const was = this.#envs[folder];
+    const was = envs[folder];
     const keys = [...new Set([...Object.keys(was ?? {}), ...Object.keys(env)])];
     const changed = keys.filter((k) => was?.[k] !== env[k]);
     if (was && (!job.newEnv || session)) {
@@ -111,9 +126,9 @@ export class Shots {
       return `baselines are from another environment: ${what}. --new-env makes this one theirs`;
     }
     if (!changed.length || session) return undefined;
-    this.#envs[folder] = env;
+    envs[folder] = env;
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(this.#envs, null, 2)}\n`);
+    writeFileSync(file, `${JSON.stringify(envs, null, 2)}\n`);
     return undefined;
   }
 
@@ -149,11 +164,8 @@ export class Shots {
 
   /** Where a capture's baseline is. A session's shot is held against the one baseline, and never makes it. */
   #base(file: string): string {
-    return join(
-      this.out,
-      "baseline",
-      relative(join(this.out, "shots"), file).replace(/@[\w-]+(?=\/[^/]+$)/, ""),
-    );
+    const out = this.outs.find((o) => file.startsWith(join(o, "shots/"))) ?? this.out;
+    return join(out, "baseline", relative(join(out, "shots"), file).replace(/@[\w-]+(?=\/[^/]+$)/, ""));
   }
 
   #tree(shot: ShotData, png: string, text: string): NonNullable<ShotData["tree"]> {

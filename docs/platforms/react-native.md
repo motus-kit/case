@@ -26,6 +26,10 @@ export default defineConfig({
 });
 ```
 
+The provider's root view sizes every doc. `GestureHandlerRootView` and `SafeAreaProvider` default to `flex: 1`, which makes each shot the screen's height, or nothing at all with `--width`. Give them `style={{ flex: 0 }}`. A component that fills its parent's width needs `canvas: { width }` in its doc.
+
+In a repo with several apps, a `case.config.ts` at the root shows them all: see [A repo with several projects](../cli.md#a-repo-with-several-projects).
+
 A cold start mounts only the host. With a home screen under it, a component that throws takes the whole app down. A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart Metro. Each booted simulator with the route open gets its own shot.
 
 ## Try it

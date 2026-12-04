@@ -3,8 +3,9 @@ import { ran } from "./ran";
 
 export type Remote = Peer<ServerMethods, typeof contract.client>;
 
+/** `url` is read again on each try: a server started elsewhere, say the repo's root, rewrites the registry. */
 export function connect(
-  url: string,
+  url: () => string,
   handlers: Handlers<typeof contract.client, undefined>,
   onOpen: (peer: Remote) => void,
 ): () => void {
@@ -13,7 +14,7 @@ export function connect(
   let ws: WebSocket;
   let timer: ReturnType<typeof setTimeout>;
   const open = () => {
-    const mine = new WebSocket(`${url.replace(/^http/, "ws")}/rpc`);
+    const mine = new WebSocket(`${url().replace(/^http/, "ws")}/rpc`);
     ws = mine;
     mine.binaryType = "arraybuffer";
     const peer: Remote = new Peer(contract.client, handlers, undefined, (data) => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { isatty } from "node:tty";
-import { Code, RpcError } from "@motus-kit/case";
+import { Code, RpcError, VERSION } from "@motus-kit/case";
 import { type Args, parseArgs, specOf, Usage } from "./args";
 import { Client, findRoot } from "./client";
 import { COMMANDS } from "./commands";
@@ -52,6 +52,10 @@ export async function main(argv: string[], io: Io): Promise<number> {
   const [name = "help", ...rest] = argv;
   try {
     const json = rest.includes("--json");
+    if (name === "--version" || name === "-v") {
+      io.out(VERSION);
+      return 0;
+    }
     if (name === "help" || name === "--help")
       return await help(
         rest.find((r) => r !== "--json"),

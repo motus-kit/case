@@ -1,7 +1,7 @@
 import { type FSWatcher, statSync, watch } from "node:fs";
 import { join, relative } from "node:path";
 import type { Config } from "./config";
-import { ignored } from "./discover";
+import { ignored, rootsOf } from "./discover";
 
 /** Recursive watch. Coalesces an editor's write-then-rename into one call. */
 export function watchFiles(config: Config, onChange: (files: string[]) => void): () => void {
@@ -25,7 +25,7 @@ export function watchFiles(config: Config, onChange: (files: string[]) => void):
   };
   const skip = (f: string) =>
     ignored(config, f) || f.includes("/__screenshots__/") || !relative(config.out, f).startsWith("..");
-  const watchers: FSWatcher[] = config.roots.map((root) =>
+  const watchers: FSWatcher[] = rootsOf(config).map((root) =>
     watch(root, { recursive: true }, (_event, name) => {
       const file = join(root, String(name));
       if (!name || skip(file) || !moved(file)) return;

@@ -42,7 +42,9 @@ exports.withCase = (config, { root = "." } = {}) => {
   };
   // The web page is CaseHost alone, served by the app's dev server, so a doc that can't run on web fails alone.
   const entry = join(dir, "web.js");
-  writeFileSync(entry, `require(${JSON.stringify(join(__dirname, "src/web.tsx"))});\n`);
+  // The repo has the source; the published package only its build.
+  const web = [join(__dirname, "src/web.tsx"), join(__dirname, "dist/web.js")].find((f) => existsSync(f));
+  writeFileSync(entry, `require(${JSON.stringify(web)});\n`);
   const path = relative(config.server?.unstable_serverRoot ?? projectRoot, entry)
     .split(sep)
     .join("/");

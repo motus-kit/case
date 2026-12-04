@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { project } from "../../../scripts/tmp";
-import { autoPort, duration, IGNORE, loadConfig } from "./config";
-import { hasWeb } from "./discover";
+import { autoPort, duration, IGNORE, loadConfig, projectOf } from "./config";
+import { hasWeb, isDoc } from "./discover";
 
 test("an empty config gets every default, found from a subfolder", async () => {
   const root = project({
@@ -13,12 +13,12 @@ test("an empty config gets every default, found from a subfolder", async () => {
   expect(c).toEqual({
     root,
     path: join(root, "case.config.ts"),
-    roots: [root],
-    match: /\.doc\.(tsx|swift|kt)$/,
+    docs: [{ base: root, glob: "**/*.doc.{tsx,swift,kt}" }],
     ignore: IGNORE,
     out: join(root, ".case"),
     port: "auto",
     providers: {},
+    projects: [],
     idle: { server: 1_800_000, browser: 300_000 },
     browser: "pinned",
   });
@@ -29,7 +29,7 @@ test("a full config, with flags on top", async () => {
     "case.config.tsx": `import { defineConfig } from "@motus-kit/case";
       import { roots } from "./roots";
       export default defineConfig({
-        docs: { roots, match: /\\.story\\.tsx$/, ignore: ["vendor"] },
+        docs: roots.map((r) => r + "/**/*.story.tsx"), ignore: ["vendor"],
         out: "out", web: { provider: "./case.provider.tsx" },
       });`,
     "roots.ts": `export const roots = ["src", "lib"];`,
@@ -41,8 +41,10 @@ test("a full config, with flags on top", async () => {
     browser: "system",
   });
   expect(c).toMatchObject({
-    roots: [join(root, "src"), join(root, "lib")],
-    match: /\.story\.tsx$/,
+    docs: [
+      { base: join(root, "src"), glob: "**/*.story.tsx" },
+      { base: join(root, "lib"), glob: "**/*.story.tsx" },
+    ],
     ignore: ["vendor"],
     out: join(root, "out"),
     port: 6000,
@@ -80,4 +82,30 @@ test("only a project whose docs are all native has no web", async () => {
   expect(await web({})).toBe(true);
   expect(await web({ "A.doc.swift": "", "b/B.doc.kt": "" })).toBe(false);
   expect(await web({ "A.doc.swift": "", "B.doc.tsx": "" })).toBe(true);
+});
+
+test("configs below the root are its projects: their docs, out folders and providers", async () => {
+  const cfg = (o: string) => `export default ${o};`;
+  const root = project({
+    "case.config.ts": cfg(`{ web: { provider: "./theme.tsx" } }`),
+    "apps/web/case.config.ts": cfg(`{ web: { provider: "./app.tsx" }, docs: "**/*.story.tsx" }`),
+    "apps/mobile/case.config.tsx": cfg(
+      `{ docs: ["**/*.doc.tsx", "../../packages/ui/**/*.doc.tsx"], out: "shots" }`,
+    ),
+    "apps/mobile/case.config.ts": cfg("{}"),
+  });
+  const c = await loadConfig(root);
+  const [mobile, web] = c.projects;
+  expect(c.projects.map((p) => p.path)).toEqual([
+    join(root, "apps/mobile/case.config.tsx"),
+    join(root, "apps/web/case.config.ts"),
+  ]);
+  expect(mobile?.out).toBe(join(root, "apps/mobile/shots"));
+  expect(web?.providers.web).toEqual({ file: join(root, "apps/web/app.tsx"), read: ".default" });
+  expect(isDoc(c, join(root, "apps/web/B.story.tsx")) && isDoc(c, join(root, "a/B.doc.tsx"))).toBe(true);
+  expect(projectOf(c, join(root, "packages/ui/Button.doc.tsx"))).toBe(mobile);
+  expect(projectOf(c, join(root, "apps/web/Card.story.tsx"))).toBe(web);
+  expect(projectOf(c, join(root, "src/Root.doc.tsx"))).toBeUndefined();
+  // Run in a project, it is the whole config, as before.
+  expect((await loadConfig(join(root, "apps/web"))).projects).toEqual([]);
 });
