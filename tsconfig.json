@@ -5,6 +5,7 @@
     "clients/*/src/**/*",
     "examples/*/src/**/*",
     "examples/*/*.tsx",
+    "examples/monorepo/**/*.ts*",
     "scripts/**/*"
   ],
   "exclude": ["**/node_modules", "examples/expo"]
