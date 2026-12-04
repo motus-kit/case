@@ -19,6 +19,7 @@ import { images } from "./images";
 import { quiet } from "./quiet";
 import { ran } from "./ran";
 import { Still } from "./Still";
+import { settle } from "./settle";
 import { bytes, viewShot } from "./snapshot";
 import { type Host, tree } from "./tree";
 
@@ -127,7 +128,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
       const late = new Promise<true>((r) => setTimeout(r, IMAGES_MS, true));
       if ((await Promise.race([images(box.current), late])) && !failure.current)
         throw new RpcError(Code.renderTimeout, `images took over ${IMAGES_MS} ms`);
-      await frame();
+      await settle(box.current, frame);
       const rect = await measure();
       const f = failure.current as Failure | undefined;
       const error = f && (await explain(f.e, f.componentStack));
