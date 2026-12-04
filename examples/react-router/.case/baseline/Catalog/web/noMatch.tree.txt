@@ -1,0 +1,5 @@
+search 0,0 420x40
+  textbox "Search plants" value "cactus" 0,0 420x40
+text "No plants match “" 0,56 122x18
+text "cactus" 122,56 46x18
+text "”." 167,56 8x18

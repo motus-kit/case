@@ -1,5 +1,5 @@
 // pnpm release minor|patch: branches release/x.y.z from main, raises VERSION and drafts its CHANGELOG.md section.
-// pnpm release open: checks the release, commits, pushes and opens the release pull request.
+// pnpm release open: checks the release and the examples' baselines, commits, pushes and opens the release pull request.
 // pnpm release verify: the same checks, printing the notes; CI runs it before tagging. See RELEASE.md.
 // Everything here is fixed steps. The only free-form part is the notes someone writes in the draft.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -106,6 +106,9 @@ async function open() {
   const changed = (await $`git status --porcelain --untracked-files=no`.text()).trim().split("\n");
   const extra = changed.filter((l) => l && !l.endsWith(CONTRACT) && !l.endsWith(LOG));
   if (extra.length) fail(`a release changes only ${CONTRACT} and ${LOG}:\n${extra.join("\n")}`);
+  // The gate: every example still shoots and matches its committed baselines, pixel for pixel on their OS.
+  const gate = await $`bun scripts/test.ts examples`.env({ ...process.env, REQUIRE_BROWSER: "1" }).nothrow();
+  if (gate.exitCode) fail("an example no longer matches its baselines: pnpm test examples");
   await $`git commit -q -m ${`Release ${v}`} -- ${CONTRACT} ${LOG}`;
   await $`git push -q -u origin release/${v}`;
   await $`gh pr create --base main --title ${`Release ${v}`} --body ${notes}`;

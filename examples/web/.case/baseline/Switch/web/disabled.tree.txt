@@ -1,0 +1,3 @@
+label 0,0 205x24
+  switch disabled checked unnamed 0,0 40x24
+  text "Managed by your admin" 50,3 155x17

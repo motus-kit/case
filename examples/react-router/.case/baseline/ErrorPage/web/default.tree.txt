@@ -1,0 +1,6 @@
+alert 0,0 360x145
+  heading 16,24 328x32
+    text "Not found" 16,26 101x26
+  text "There's no plant called “cactus”." 16,72 219x18
+  link small 16,109 115x18
+    text "Back to the shop" 16,109 115x18

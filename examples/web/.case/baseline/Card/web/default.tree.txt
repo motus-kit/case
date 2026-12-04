@@ -1,0 +1,7 @@
+heading 21,21 278x22
+  text "Invite team" 21,22 79x18
+text "Two seats left on this plan." 21,50 182x18
+button 165,89 62x36
+  text "Later" 179,97 34x17
+button 235,89 64x36
+  text "Invite" 249,97 36x17

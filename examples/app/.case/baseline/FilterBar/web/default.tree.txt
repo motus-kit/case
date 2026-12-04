@@ -1,0 +1,8 @@
+button 0,0 37x30
+  text "all" 10,5 17x18
+button 41,0 57x30
+  text "open" 51,5 37x18
+button 102,0 56x30
+  text "done" 112,5 36x18
+text "2" 310,7 8x15
+text "left" 317,7 23x15

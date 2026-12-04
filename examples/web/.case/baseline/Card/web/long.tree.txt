@@ -1,0 +1,7 @@
+heading 21,21 278x22
+  text "Invite team" 21,22 79x18
+text "Anyone you invite can see every project in this workspace. Anyone you invite can see every project in this workspace. Anyone you invite can see every project in this workspace. Anyone you invite can see every project in this workspace." 21,50 276x127
+button 165,197 62x36
+  text "Later" 179,206 34x17
+button 235,197 64x36
+  text "Invite" 249,206 36x17

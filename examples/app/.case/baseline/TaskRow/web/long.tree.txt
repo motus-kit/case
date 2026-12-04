@@ -1,0 +1,5 @@
+listitem 0,0 340x65
+  label 0,10 292x44
+    checkbox small unnamed 4,13 13x13
+    text "Ask the landlord about the boiler, the gate and the second set of keys" 30,11 252x40
+  text "Friday" 304,14 36x15

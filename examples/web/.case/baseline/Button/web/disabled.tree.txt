@@ -1,0 +1,2 @@
+button disabled 0,0 60x36
+  text "Save" 14,9 32x17

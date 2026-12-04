@@ -1,0 +1,4 @@
+image "Ada Lovelace" 0,1 36x36
+text "Ada Lovelace" 48,1 91x17
+text "ada@company.com" 48,21 107x13
+text "Admin" 314,11 36x15

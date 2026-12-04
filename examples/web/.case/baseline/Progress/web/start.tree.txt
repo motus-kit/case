@@ -1,0 +1,2 @@
+progressbar "Waiting to upload" 0,0 220x34
+  text "Waiting to upload" 0,1 113x17

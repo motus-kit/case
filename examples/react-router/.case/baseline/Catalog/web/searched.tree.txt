@@ -1,0 +1,6 @@
+search 0,0 420x40
+  textbox "Search plants" value "fig" 0,0 420x40
+link 0,52 204x134
+  text "Fiddle-leaf fig" 13,102 102x18
+  text "Ficus lyrata" 13,126 69x16
+  text "£64" 13,152 29x18

@@ -1,0 +1,3 @@
+label 0,0 108x24
+  switch unnamed 0,0 40x24
+  text "Email me" 50,3 58x17

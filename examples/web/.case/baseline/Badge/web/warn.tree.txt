@@ -1,0 +1,1 @@
+text "Expires soon" 10,3 74x15

@@ -1,0 +1,4 @@
+link 0,0 200x134
+  text "Boston fern" 13,50 85x18
+  text "Nephrolepis exaltata" 13,74 125x16
+  text "Sold out" 13,101 59x18

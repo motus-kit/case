@@ -1,0 +1,2 @@
+status 0,0 86x28
+  text "Waiting" 38,5 48x17

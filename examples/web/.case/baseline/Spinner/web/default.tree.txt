@@ -1,0 +1,2 @@
+status 0,0 89x28
+  text "Loading" 38,5 51x17

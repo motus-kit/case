@@ -1,0 +1,6 @@
+alert 0,0 360x145
+  heading 16,24 328x32
+    text "Something went wrong" 16,26 237x26
+  text "The stock service didn't answer." 16,72 220x18
+  link small 16,109 115x18
+    text "Back to the shop" 16,109 115x18

@@ -1,0 +1,4 @@
+text "99" 0,9 18x17
+text "light" 21,9 28x17
+button 53,0 54x36
+  text "Add" 67,9 26x17

@@ -1,0 +1,3 @@
+textbox "New errand" 0,0 273x40
+button 281,0 59x40
+  text "Add" 297,10 27x18

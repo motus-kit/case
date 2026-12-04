@@ -1,0 +1,3 @@
+label 0,0 240x64
+  text "Work email" 0,1 73x17
+  textbox "you@company.com" disabled value "ada@company.com" 0,26 240x38

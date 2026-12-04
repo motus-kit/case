@@ -1,0 +1,2 @@
+button 0,0 71x36
+  text "Delete" 14,9 43x17

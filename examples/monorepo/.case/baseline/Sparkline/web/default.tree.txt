@@ -1,0 +1,1 @@
+img "Trend from 12 to 41" 0,0 240x64

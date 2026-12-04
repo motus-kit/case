@@ -26,9 +26,23 @@ All packages share one version: `VERSION` in `packages/core/src/contract.ts`. Re
    pnpm release open
    ```
 
-   It checks the version is a minor or patch on the last tag, the notes exist and aren't a draft, and only `VERSION` and `CHANGELOG.md` changed. Then it commits, pushes and opens `Release x.y.z`.
+   It checks the version is a minor or patch on the last tag, the notes exist and aren't a draft, and only `VERSION` and `CHANGELOG.md` changed. It also runs the example gate (below). Then it commits, pushes and opens `Release x.y.z`.
 
 4. Merge it. `.github/workflows/release.yml` runs the same checks (`pnpm release verify`), tags `vx.y.z`, and makes a GitHub Release from the notes. If the repo is public, it also builds, tests in a new project, and publishes to npm.
+
+## The example gate
+
+The web examples (`app`, `web`, `react-router`, `monorepo`, `plain`) are the release baseline. Every variant in them must shoot without error, have a committed baseline, and match it. On a Mac, where the baselines were taken, pixels and trees must match exactly. On Linux (CI), fonts differ, so the trees must have the same roles and text. A release is good to go when `pnpm test examples` passes on a Mac and the release PR's `check` is green.
+
+A change that is meant to change how an example looks: shoot it and accept it in that example, then commit the baseline.
+
+```sh
+cd examples/web
+casekit shot --all
+casekit accept Button   # or Accept in the viewer
+```
+
+The native examples (`expo`, `swiftui`, `compose`) need a simulator or emulator; CI only reads their docs. Shoot them by hand before a release that touches their client.
 
 ## When something fails
 

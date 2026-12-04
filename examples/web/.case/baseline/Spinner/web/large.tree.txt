@@ -1,0 +1,2 @@
+status 0,0 166x56
+  text "Syncing photos" 66,19 100x17

@@ -1,0 +1,4 @@
+link 0,0 200x134
+  text "Fiddle-leaf fig" 13,50 102x18
+  text "Ficus lyrata" 13,74 69x16
+  text "£64" 13,101 29x18

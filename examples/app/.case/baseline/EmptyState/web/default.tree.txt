@@ -1,0 +1,3 @@
+text "✓" 110,35 25x33
+text "Nothing here" 135,47 95x18
+text "Add an errand above." 97,78 146x18

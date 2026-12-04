@@ -1,0 +1,7 @@
+tablist 0,0 360x37
+  tab selected 0,0 60x36
+    text "Overview" 0,9 60x17
+  tab 80,0 48x36
+    text "Activity" 80,9 48x17
+  tab 148,0 53x36
+    text "Settings" 148,9 53x17
