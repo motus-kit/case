@@ -2,6 +2,26 @@
 
 Every package shares one version. Each release covers the pull requests merged since the one before; `pnpm release` drafts it ([RELEASE.md](RELEASE.md)).
 
+## 0.2.0 (2026-12-04)
+
+### Added
+
+- A config at a repo's root finds every `case.config.ts(x)` below it, so one server shows every app. Each app keeps its own docs, baselines and providers; the root's provider wraps each app's (#30)
+- `casekit start --platform ios` starts the app's Expo and launches it on the simulator as the case host. Launched normally, the app is itself. With a server already running, it launches the app on that server (#31, #33)
+- Examples for a React Router shop and a monorepo with shared UI (#32)
+
+### Changed
+
+- `docs` in the config is a glob or a list of globs, such as `"**/*.doc.{tsx,swift}"`, replacing `docs.roots` and `docs.match`. `ignore` moves to the top level (#30)
+
+### Fixed
+
+- Web shots of a Suspense boundary show its data, not the fallback (#33)
+- React Native shots wait for a component that measures itself to draw again (#33)
+- A React Native app reconnects to whichever server last started (#30)
+- A file Metro serves from an old cache fails at once and names `--clear`, instead of waiting on each shot (#33)
+- A component with no size says what to do: `flex: 0` on the provider's root, or `canvas: { width }` (#30)
+
 ## 0.1.0 (2026-12-03)
 
 First release: tagged on GitHub, not on npm while the repo is private.
