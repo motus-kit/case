@@ -69,7 +69,7 @@
       "about": "the config in effect",
       "args": 0,
       "flags": {},
-      "output": "{ root: string; path?: string; roots: string[]; match: string; ignore: string[]; out: string; port: unknown; providers: { web?: { file: string; read: string }; react-native?: { file: string; read: string } }; idle: { server: string; browser: string }; browser: string }"
+      "output": "{ root: string; path?: string; docs: string[]; ignore: string[]; out: string; port: unknown; providers: { web?: { file: string; read: string }; react-native?: { file: string; read: string } }; projects?: string[]; idle: { server: string; browser: string }; browser: string }"
     },
     {
       "name": "doctor",

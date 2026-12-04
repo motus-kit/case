@@ -2,12 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import type { Platform } from "@motus-kit/case";
 import { $, Glob } from "bun";
-import type { Config } from "./config";
+import type { Config, DocGlob } from "./config";
 
-/** Files under `roots`, minus `ignore` and .gitignore (through git, when there is a repo). */
+/** Files below the docs globs' bases, minus `ignore` and .gitignore (through git, when there is a repo). */
 export async function listFiles(config: Config): Promise<string[]> {
   const found = new Set<string>();
-  for (const dir of config.roots) {
+  for (const dir of rootsOf(config)) {
     const git = await $`git -C ${dir} ls-files -z --cached --others --exclude-standard`.quiet().nothrow();
     const files =
       git.exitCode === 0
@@ -23,8 +23,25 @@ export function ignored(config: Config, file: string): boolean {
   return parts.some((p) => config.ignore.includes(p));
 }
 
+/** The folders to search: each glob's base, outermost only. */
+export function rootsOf(config: Config): string[] {
+  const bases = [...new Set(config.docs.map((d) => d.base))];
+  return bases.filter((b) => existsSync(b) && !bases.some((o) => b.startsWith(`${o}/`)));
+}
+
+const globs = new Map<string, Glob>();
+/** True when one of `docs` matches the file. */
+export function matches(docs: DocGlob[], file: string): boolean {
+  return docs.some((d) => {
+    if (!file.startsWith(`${d.base}/`)) return false;
+    const g = globs.get(d.glob) ?? new Glob(d.glob);
+    globs.set(d.glob, g);
+    return g.match(relative(d.base, file));
+  });
+}
+
 export const isDoc = (config: Config, file: string): boolean =>
-  config.match.test(file) && /\.(tsx|swift|kt)$/.test(file);
+  /\.(tsx|swift|kt)$/.test(file) && matches(config.docs, file);
 
 export const stem = (file: string): string => basename(file).replace(/\.doc\.[^.]+$/, "");
 

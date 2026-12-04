@@ -52,7 +52,7 @@ const restart = (): Promise<never> => {
 };
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 type Scope = Record<string, unknown>;
-type Loaded = { doc: Doc; scope: Scope };
+type Loaded = { doc: Doc; scope: Scope; provider?: Provider | undefined };
 
 const runner =
   (scope: Scope): Run =>
@@ -84,7 +84,7 @@ export class Host {
   #error: Outcome["error"];
 
   constructor(
-    private readonly provider: Provider | undefined,
+    private readonly provider: Provider | (Provider | undefined)[] | undefined,
     still: boolean,
     private readonly failed?: Error,
   ) {
@@ -138,7 +138,12 @@ export class Host {
       import(new URL(entry.js, document.baseURI).href) as Promise<{ default: Doc; __caseScope?: Scope }>,
       this.#css(entry.css),
     ]);
-    return { doc: mod.default, scope: mod.__caseScope ?? {} };
+    const p = this.provider;
+    return {
+      doc: mod.default,
+      scope: mod.__caseScope ?? {},
+      provider: Array.isArray(p) ? p[entry.provider ?? 0] : p,
+    };
   }
 
   /** Only this doc's stylesheet is on, so docs can't style each other. */
@@ -161,7 +166,7 @@ export class Host {
     this.#error = undefined;
     try {
       if (this.failed) throw this.failed;
-      const { doc, scope } = await this.#load(target.id);
+      const { doc, scope, provider: P } = await this.#load(target.id);
       const width = target.width ?? doc.canvas?.width;
       this.#box.style.width = width ? `${width}px` : "";
       this.#box.toggleAttribute("data-width", Boolean(width));
@@ -174,7 +179,7 @@ export class Host {
       const onError = (e: Error, componentStack: string) => {
         this.#error = { ...toError(e), componentStack };
       };
-      const tree = this.provider ? <this.provider>{el}</this.provider> : el;
+      const tree = P ? <P>{el}</P> : el;
       flushSync(() => this.#root.render(createElement(Boundary, { key, onError }, tree)));
     } catch (e) {
       this.#error ??= toError(e as Error);

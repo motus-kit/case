@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Infer, Manifest } from "@motus-kit/case";
 import type { BuildOutput, BunPlugin } from "bun";
 import { buildError, displayPath } from "./bundle";
-import type { Config } from "./config";
+import { type Config, projectOf } from "./config";
 import { hash } from "./util";
 
 export type ManifestData = Infer<typeof Manifest>;
@@ -65,7 +65,7 @@ function singletons(config: Config, main: string): BunPlugin {
       b.onResolve({ filter: /^@motus-kit\/case$/ }, (a) => ({ path: find(a.path, dirname(web)) }));
       b.onResolve({ filter: /^case-main$/ }, () => ({ path: "case-main", namespace: "case" }));
       // Each doc also exports what it imports, so JSX typed in the viewer can use the same names.
-      b.onLoad({ filter: config.match }, async (a) => {
+      b.onLoad({ filter: /\.doc\.tsx$/ }, async (a) => {
         const source = await Bun.file(a.path).text();
         const loader = a.path.slice(a.path.lastIndexOf(".") + 1) as "tsx";
         return {
@@ -212,13 +212,21 @@ export class Web {
   }
 
   async #bundle(docs: WebEntry[]): Promise<Built> {
-    const { providers, root } = this.config;
-    sameReact(root);
-    const frame = find("@motus-kit/case-web/frame", root);
-    const p = providers.web;
-    const main = p
-      ? `import { boot } from ${JSON.stringify(frame)}; import * as P from ${JSON.stringify(p.file)}; boot(P${p.read});`
-      : `import { boot } from ${JSON.stringify(frame)}; boot();`;
+    const { providers, root, projects } = this.config;
+    // A repo's root may not install React; the first project that does decides.
+    const from = [root, ...projects.map((p) => p.root)].find((d) =>
+      existsSync(join(d, "node_modules/react")),
+    );
+    sameReact(from ?? root);
+    const frame = find("@motus-kit/case-web/frame", from ?? root);
+    // The root's provider, then each project's inside it.
+    const list = [providers.web, ...projects.map((p) => p.providers.web)];
+    const imports = list.map((p, i) => (p ? `import * as P${i} from ${JSON.stringify(p.file)};` : ""));
+    const ref = (i: number) => (list[i] ? `P${i}${list[i]?.read}` : "undefined");
+    const arg = projects.length
+      ? `[${[ref(0), ...projects.map((_, i) => `compose(${ref(0)}, ${ref(i + 1)})`)].join(", ")}]`
+      : ref(0);
+    const main = `import { boot, compose } from ${JSON.stringify(frame)}; ${imports.join(" ")} boot(${arg});`;
     const go = (d: WebEntry[]) => run(this.config, [MAIN, ...d.map((x) => x.file)], this.prod, main);
     const failed: ManifestData["docs"] = {};
     let r = await go(docs);
@@ -257,7 +265,9 @@ export class Web {
       const rev = hash(
         [out.js, out.css ?? "", manifest.main, manifest.css ?? "", manifest.assets ?? ""].join(),
       ).slice(0, 8);
-      manifest.docs[id] = { rev, ...out };
+      const project = projectOf(this.config, docs.find((d) => d.id === id)?.file ?? "");
+      const provider = project ? this.config.projects.indexOf(project) + 1 : 0;
+      manifest.docs[id] = { rev, ...out, ...(provider ? { provider } : {}) };
     }
     const inputs = new Map([...inputFiles(r), ...assets].map((f) => [f, 0]));
     // Files of failed docs aren't in this build: watch the docs, and what the last build read, so a fix is seen.

@@ -153,7 +153,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     if (viewer) return embed(win ?? window, viewer, render);
     const capture = viewShot();
     return connect(
-      address,
+      () => url ?? registry().url ?? address,
       {
         render: async ({ ref, props, width }) => {
           current = ref.id;
@@ -173,7 +173,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
           peer.notify("client.action", { ref: { id: current }, name, args: args.map(plain) });
       },
     );
-  }, [address, viewer, win]);
+  }, [address, url, viewer, win]);
 
   const onError = (f: Failure) => {
     failure.current = f;

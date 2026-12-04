@@ -39,6 +39,8 @@ type Rendered = Result<ClientMethods["render"]>;
 type Taken = { png?: Picture; r: Rendered; app: App; key: string };
 
 const FRESH_MS = 5000;
+const NO_SIZE =
+  "rendered nothing: the component has no size. One that fills its parent needs `canvas: { width }`; a provider rooted in `flex: 1` (GestureHandlerRootView, SafeAreaProvider) needs `style={{ flex: 0 }}`";
 /** An app that lost its server tries again within 2 s. */
 const JOIN_MS = 3000;
 
@@ -239,8 +241,7 @@ export class Native {
       const key = this.#key(app, job, props);
       if (!(r instanceof Error) && (!fresh || !this.#stale(app))) {
         if (r.error) return { r, app, key };
-        if (!r.rect.width || !r.rect.height)
-          throw new RpcError(Code.capture, "rendered nothing: the component has no size");
+        if (!r.rect.width || !r.rect.height) throw new RpcError(Code.capture, NO_SIZE);
         const t = performance.now();
         const png = await picture(this.d.devices, app, job, r);
         took(Math.round(performance.now() - t));

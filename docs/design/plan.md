@@ -28,11 +28,8 @@ Config-driven component showcase: one Bun server, a first-class CLI, and thin cl
 ```tsx
 import { defineConfig } from "@motus-kit/case";
 export default defineConfig({
-  docs: {
-    roots: ["."], // default: project root
-    match: /\.doc\.(tsx|swift|kt)$/,
-    ignore: ["node_modules", ".git", "build", "dist", "Pods", "DerivedData", ".gradle", ".case"], // + .gitignore
-  },
+  docs: "**/*.doc.{tsx,swift,kt}", // globs from this folder; a list is fine: ["src/**/*.doc.tsx", "../../packages/ui/**/*.doc.tsx"]
+  ignore: ["node_modules", ".git", "build", "dist", "Pods", "DerivedData", ".gradle", ".case"], // + .gitignore
   out: ".case",
   web: { provider: ({ children }) => <Theme>{children}</Theme> }, // optional: theme, query client, etc. Or a file path.
   reactNative: { provider: "./src/Providers.tsx" }, // the same, for React Native docs

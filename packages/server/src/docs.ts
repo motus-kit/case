@@ -97,6 +97,10 @@ export class Docs {
   }
 
   /** Sorted entries. A second doc with the same id on the same platform carries an error. */
+  fileOf(id: string): string {
+    return [...this.entries.values()].find((e) => e.id === id)?.file ?? "";
+  }
+
   all(): DocEntry[] {
     const seen = new Map<string, DocEntry>();
     return [...this.entries.values()]
