@@ -32,12 +32,37 @@ const freePort = () =>
     s.on("error", fail);
   });
 
+async function run(cmd: string[], cwd?: string): Promise<string> {
+  const p = Bun.spawn(cmd, { ...(cwd ? { cwd } : {}), stdout: "pipe", stderr: "pipe" });
+  const [out, err] = [await new Response(p.stdout).text(), await new Response(p.stderr).text()];
+  if (await p.exited) throw new Error(`${cmd.slice(0, 3).join(" ")} failed: ${err.trim() || out.trim()}`);
+  return out;
+}
+
+type Device = { udid: string; name: string; state: string; isAvailable: boolean };
+
+/** The booted simulator, else the first iPhone, booted and shown. */
+async function simulator(): Promise<string> {
+  const list = JSON.parse(await run(["xcrun", "simctl", "list", "devices", "available", "-j"])) as {
+    devices: Record<string, Device[]>;
+  };
+  const all = Object.values(list.devices).flat();
+  const booted = all.find((d) => d.state === "Booted");
+  if (booted) return booted.udid;
+  const phone = all.findLast((d) => d.name.startsWith("iPhone"));
+  if (!phone) throw new Error("No iOS simulator: add one in Xcode.");
+  await run(["xcrun", "simctl", "boot", phone.udid]);
+  await run(["open", "-a", "Simulator"]);
+  return phone.udid;
+}
+
 type Log = { info(event: string, message: string): void };
 
 export class Expo {
   private started: Promise<string> | undefined;
   private proc?: Subprocess;
   private out = "";
+  private app?: string;
 
   constructor(
     private readonly root: string,
@@ -57,6 +82,7 @@ export class Expo {
     const app = findApp(this.root);
     if (!app)
       throw new Error("No React Native app here: case looks for a metro.config.js that uses withCase.");
+    this.app = app;
     const port = await freePort();
     const cli = Bun.resolveSync("expo/bin/cli", app);
     this.log.info("expo", `starting ${app} on ${port}`);
@@ -82,6 +108,33 @@ export class Expo {
     }
     this.log.info("expo", `ready at ${url}`);
     return url;
+  }
+
+  /** The app on a simulator, as CaseHost alone, from this Expo: no route, no "Open in" dialog. */
+  async launch(platform: string): Promise<void> {
+    if (platform !== "ios") throw new Error(`--platform ${platform}: only ios for now`);
+    const url = await this.url();
+    const app = this.app as string;
+    const cli = Bun.resolveSync("expo/bin/cli", app);
+    const config = await run(["node", cli, "config", "--json", "--type", "public"], app);
+    const bundle = (JSON.parse(config) as { ios?: { bundleIdentifier?: string } }).ios?.bundleIdentifier;
+    if (!bundle) throw new Error("No ios.bundleIdentifier in the app's Expo config.");
+    const udid = await simulator();
+    await run([
+      "xcrun",
+      "simctl",
+      "launch",
+      "--terminate-running-process",
+      udid,
+      bundle,
+      "--initialUrl",
+      url,
+      "-case",
+      "1",
+    ]).catch((e: Error) => {
+      throw new Error(`${e.message}\nIs the dev build installed? Build it once: npx expo run:ios`);
+    });
+    this.log.info("launch", `${bundle} on ${udid}`);
   }
 
   private async keep(s: ReadableStream<Uint8Array>) {

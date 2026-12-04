@@ -60,7 +60,7 @@ export async function shot(a: Args, io: Io, strict = false): Promise<number> {
 }
 
 const APPS: Record<string, string> = {
-  "react-native": "run the app in a simulator with its case route open",
+  "react-native": "casekit stop, then casekit start --platform ios",
   ios: "run the app in a simulator on its CaseHost screen",
   android: "run the app on its CaseHost screen, on an emulator or device (adb devices)",
 };

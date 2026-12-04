@@ -5,11 +5,11 @@ import type { Failure } from "./lint/rules";
 
 export const BUDGETS: Record<string, number> = {
   "packages/core": 900,
-  "packages/server": 5040,
-  "packages/cli": 1275,
+  "packages/server": 5050,
+  "packages/cli": 1280,
   "packages/gen": 500,
   "clients/web": 2450,
-  "clients/react-native": 920,
+  "clients/react-native": 975,
 };
 
 export function countLines(text: string): number {
