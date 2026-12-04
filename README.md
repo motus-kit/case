@@ -5,6 +5,7 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/@motus-kit/case"><img alt="npm" src="https://img.shields.io/npm/v/@motus-kit/case?color=000&logo=npm"></a>
   <img alt="Bun 1.3" src="https://img.shields.io/badge/Bun-1.3-000?logo=bun">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-000?logo=react">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-000?logo=typescript">
