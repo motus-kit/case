@@ -1,0 +1,8 @@
+dialog "Discard draft?" 0,0 302x142
+  heading 21,21 260x22
+    text "Discard draft?" 21,22 102x18
+  text "You will lose what you wrote." 21,50 196x18
+  button 133,85 61x36
+    text "Keep" 147,93 33x17
+  button 203,85 78x36
+    text "Discard" 217,93 50x17

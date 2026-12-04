@@ -1,6 +1,6 @@
 # Examples
 
-Small projects that use case the way any project would: their own package, their own config, docs beside the components. Tests build, type and shoot all of them, so a change that breaks one shows up in `pnpm check --e2e`.
+Small projects that use case the way any project would: their own package, their own config, docs beside the components. Tests build, type and shoot all of them. The web ones are the release gate: each variant must match its committed baseline in `.case/baseline/` ([RELEASE.md](../RELEASE.md#the-example-gate)). A change that breaks one shows up in `pnpm check --e2e`.
 
 | Folder         | What it covers                                                                                                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,4 +49,4 @@ adb shell am start -n com.example.app/.CaseActivity
 casekit shot --all
 ```
 
-A new example is a new folder with a `package.json` like the others. Run `pnpm install` from the root; the tests pick it up.
+A new example is a new folder with a `package.json` like the others. Run `pnpm install` from the root, then `casekit shot --all` in it, and commit its `.case/baseline/`; the tests pick it up.

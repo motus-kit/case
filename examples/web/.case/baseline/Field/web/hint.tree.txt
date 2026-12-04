@@ -1,0 +1,4 @@
+label 0,0 240x87
+  text "Work email" 0,1 73x17
+  textbox "you@company.com" 0,26 240x38
+  text "We send the invoice here." 0,71 142x13

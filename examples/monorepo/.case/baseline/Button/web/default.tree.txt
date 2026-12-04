@@ -1,0 +1,2 @@
+button 0,0 70x42
+  text "Save" 18,11 34x18

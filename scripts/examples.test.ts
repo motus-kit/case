@@ -1,6 +1,6 @@
 // Every example project builds, and every variant in it can be shot.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "../packages/server/src/config";
 import { Docs } from "../packages/server/src/docs";
@@ -13,6 +13,8 @@ import { copy, EXAMPLES } from "./tmp";
 setDefaultTimeout(60_000);
 /** Docs that are meant to fail. */
 const BROKEN = ["Price:broken"];
+/** Under --e2e and pnpm release open, a missing browser fails instead of skipping. */
+const browser = Boolean(findBrowser("pinned")) || process.env.REQUIRE_BROWSER === "1";
 
 const has = (n: string, f: string) => existsSync(join(EXAMPLES, n, f));
 // One with its own workspace isn't installed here.
@@ -43,16 +45,44 @@ describe.each(names)("example %s", (name) => {
     expect(Object.values(m.docs as Record<string, { error?: string }>).filter((d) => d.error)).toEqual([]);
   });
 
-  test.skipIf(!findBrowser("pinned"))("shoots", async () => {
-    const run = await serve(await loadConfig(copy(name)), new Log());
+  // The release gate: every variant shoots, has a committed baseline, and looks as it did.
+  test.skipIf(!browser)("matches its baselines", async () => {
+    const root = copy(name);
+    const bases = [
+      ...new Bun.Glob("**/.case/baseline").scanSync({
+        cwd: join(EXAMPLES, name),
+        dot: true,
+        onlyFiles: false,
+      }),
+    ];
+    for (const b of bases)
+      if (!b.includes("node_modules")) cpSync(join(EXAMPLES, name, b), join(root, b), { recursive: true });
+    // Fonts differ between systems: elsewhere, only the trees' roles and text must match.
+    const same = bases.every((b) => {
+      const env = join(EXAMPLES, name, b, "env.json");
+      return !existsSync(env) || JSON.parse(readFileSync(env, "utf8")).web?.os === process.platform;
+    });
+    const run = await serve(await loadConfig(root), new Log());
     try {
       await run.app.start();
       const refs = run.app.docs.everyRef().map((r) => (r.variant ? `${r.id}:${r.variant}` : r.id));
-      const b = await run.app.handlers["shot.capture"]?.({ refs }, { req: "" });
-      expect(b?.shots.filter((s) => s.status === "error").map((s) => s.ref)).toEqual(
+      const b = await run.app.handlers["shot.capture"]?.({ refs, newEnv: !same }, { req: "" });
+      const shots = b?.shots ?? [];
+      expect(shots.length).toBe(refs.length);
+      expect(shots.filter((s) => s.status === "error").map((s) => s.ref)).toEqual(
         BROKEN.filter((r) => refs.includes(r)),
       );
-      expect(b?.shots.length).toBe(refs.length);
+      const bad = shots.flatMap((s) => {
+        if (s.status === "error") return [];
+        const tree = s.tree?.path ?? "";
+        const base = tree.replace(/(^|\/)\.case\/shots\//, "$1.case/baseline/");
+        if (s.status === "skip" || !existsSync(join(EXAMPLES, name, base)))
+          return [`${s.ref}: ${s.reason ?? "no committed baseline"}`];
+        if (same) return s.diff || s.tree?.changes ? [`${s.ref}: changed`] : [];
+        const bare = (f: string) => readFileSync(f, "utf8").replace(/ -?\d+,-?\d+ \d+x\d+/g, "");
+        return bare(join(EXAMPLES, name, base)) === bare(join(root, tree)) ? [] : [`${s.ref}: tree changed`];
+      });
+      expect(bad).toEqual([]);
     } finally {
       await run.stop();
     }

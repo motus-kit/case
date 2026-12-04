@@ -1,0 +1,14 @@
+search 0,0 420x40
+  textbox "Search plants" 0,0 420x40
+link 0,52 204x134
+  text "Boston fern" 13,102 85x18
+  text "Nephrolepis exaltata" 13,126 125x16
+  text "£18" 13,152 27x18
+link 216,52 204x134
+  text "Fiddle-leaf fig" 229,102 102x18
+  text "Ficus lyrata" 229,126 69x16
+  text "£64" 229,152 29x18
+link 0,198 204x134
+  text "Snake plant" 13,248 86x18
+  text "Dracaena trifasciata" 13,272 121x16
+  text "Sold out" 13,299 59x18

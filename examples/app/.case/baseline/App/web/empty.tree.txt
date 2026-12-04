@@ -1,0 +1,15 @@
+heading 0,0 390x35
+  text "Errands" 0,3 87x28
+textbox "New errand" 0,51 323x40
+button 331,51 59x40
+  text "Add" 347,61 27x18
+button 0,103 37x30
+  text "all" 10,108 17x18
+button 41,103 57x30
+  text "open" 51,108 37x18
+button 102,103 56x30
+  text "done" 112,108 36x18
+text "0" 359,109 8x15
+text "left" 367,109 23x15
+text "Nothing here" 148,177 95x18
+text "Add an errand above." 122,203 146x18

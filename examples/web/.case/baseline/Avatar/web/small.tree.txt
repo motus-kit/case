@@ -1,0 +1,2 @@
+img "Ada Lovelace" 0,0 28x28
+  text "AL" 7,7 15x13

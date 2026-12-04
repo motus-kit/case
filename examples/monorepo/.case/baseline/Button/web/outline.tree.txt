@@ -1,0 +1,2 @@
+button 0,0 85x42
+  text "Cancel" 18,11 49x18

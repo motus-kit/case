@@ -29,6 +29,8 @@ Write a small doc beside a component. case renders it in a real browser, simulat
 | SwiftUI      | iOS simulator              | [docs/platforms/swiftui.md](docs/platforms/swiftui.md)           |
 | Compose      | Android emulator or device | [docs/platforms/compose.md](docs/platforms/compose.md)           |
 
+On the web, case works with React for now. Vue and other frameworks are planned for a later release.
+
 ## Start
 
 Not on npm yet; until it is, run it from a clone ([SETUP.md](SETUP.md)).

@@ -1,0 +1,12 @@
+heading 16,16 520x26
+  text "This week" 16,18 86x21
+text "Orders" 32,69 47x18
+text "402" 32,95 51x30
+text "▼" 32,133 11x18
+text "31" 47,133 16x18
+text "%" 63,133 14x18
+text "Revenue" 208,69 59x18
+text "£48.2k" 208,95 89x30
+text "Refunds" 384,69 57x18
+text "37" 384,95 34x30
+img "Trend from 90 to 52" 16,179 520x64

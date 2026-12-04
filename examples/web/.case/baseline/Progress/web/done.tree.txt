@@ -1,0 +1,2 @@
+progressbar "Uploaded" 0,0 220x34
+  text "Uploaded" 0,1 62x17

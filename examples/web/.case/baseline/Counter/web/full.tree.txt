@@ -1,0 +1,4 @@
+text "10" 0,9 15x17
+text "light" 19,9 28x17
+button disabled 51,0 54x36
+  text "Add" 65,9 26x17

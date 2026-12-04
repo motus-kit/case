@@ -1,0 +1,11 @@
+link small 0,1 80x18
+  text "← All plants" 0,1 80x18
+heading 0,98 360x32
+  text "Fiddle-leaf fig" 0,100 143x26
+text "Ficus lyrata" 0,133 69x16
+text "Light" 0,167 34x18
+text "Wants a bright window" 66,167 156x18
+text "In stock" 0,193 54x18
+text "2" 66,193 9x18
+button 0,229 149x42
+  text "Add to cart · £64" 14,240 121x18

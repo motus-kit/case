@@ -1,0 +1,23 @@
+heading 0,0 390x35
+  text "Errands" 0,3 87x28
+textbox "New errand" 0,51 323x40
+button 331,51 59x40
+  text "Add" 347,61 27x18
+button 0,103 37x30
+  text "all" 10,108 17x18
+button 41,103 57x30
+  text "open" 51,108 37x18
+button 102,103 56x30
+  text "done" 112,108 36x18
+text "1" 362,109 6x15
+text "left" 367,109 23x15
+list 0,144 390x86
+  listitem 0,144 390x43
+    label 0,154 194x22
+      checkbox small unnamed 4,157 13x13
+      text "Return the library books" 30,155 164x18
+    text "Today" 355,158 35x15
+  listitem 0,187 390x43
+    label 0,197 153x22
+      checkbox checked small unnamed 4,200 13x13
+      text "Post Sam's parcel" 30,198 123x18

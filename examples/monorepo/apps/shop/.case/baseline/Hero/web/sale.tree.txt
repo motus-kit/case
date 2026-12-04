@@ -1,0 +1,5 @@
+text "20% off until Sunday" 24,25 150x18
+heading 24,50 332x64
+  text "Cast iron that outlives you" 24,49 285x65
+button 24,130 145x42
+  text "Shop the range" 42,141 109x18

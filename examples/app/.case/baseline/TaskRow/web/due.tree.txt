@@ -1,0 +1,5 @@
+listitem 0,0 340x43
+  label 0,10 194x22
+    checkbox small unnamed 4,13 13x13
+    text "Return the library books" 30,11 164x18
+  text "Today" 305,14 35x15

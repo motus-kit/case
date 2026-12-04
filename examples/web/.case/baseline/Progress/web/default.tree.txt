@@ -1,0 +1,2 @@
+progressbar "Uploading photos" 0,0 220x34
+  text "Uploading photos" 0,1 114x17
