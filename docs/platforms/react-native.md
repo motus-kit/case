@@ -30,7 +30,7 @@ The provider's root view sizes every doc. `GestureHandlerRootView` and `SafeArea
 
 In a repo with several apps, a `case.config.ts` at the root shows them all: see [A repo with several projects](../cli.md#a-repo-with-several-projects).
 
-A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first, then restart case. Each simulator running the host gets its own shot.
+A shot waits for Fast Refresh, so Metro must be running; if every shot says `not fresh`, look for a syntax error first. One that says "Metro's cache" needs `npx expo start --clear`. Each simulator running the host gets its own shot.
 
 ## Try it
 

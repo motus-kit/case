@@ -53,6 +53,14 @@ test("a malformed url is refused", async () => {
   await run.stop();
 });
 
+test("a running server launches the app when asked", async () => {
+  const run = await serve(await loadConfig(make()), new Log());
+  // It reaches React Native's previews; this project hasn't installed them.
+  const launch = run.app.handlers["app.launch"]?.({ platform: "ios" }, { req: "" });
+  await expect(launch).rejects.toThrow("cannot find @motus-kit/case-react-native");
+  await run.stop();
+});
+
 test("a save no watcher reports still reaches an open viewer", async () => {
   const root = make();
   // Outside the project, so no watcher sees it.
@@ -201,6 +209,20 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     const stack = `Error: no luck\n    at Throws (${run.app.url}/${js}:${line + 1}:9)`;
     const reply = await run.app.handlers["error.explain"]?.({ error: { message: "x", stack } }, ctx);
     expect(reply?.stack).toMatch(/^Error: no luck\n {4}at Throws \(Throws\.doc\.tsx:2:\d+\)$/);
+  });
+
+  test("a Suspense boundary shows its data, and one that never loads still shoots", async () => {
+    put(
+      root,
+      "Report.doc.tsx",
+      `import { doc } from "@motus-kit/case"; import { Suspense, use } from "react";
+      const Body = (p: { data: Promise<string> }) => <b>{use(p.data)}</b>;
+      const Report = (p: { data: Promise<string> }) => <Suspense fallback={<i>wait</i>}><Body data={p.data} /></Suspense>;
+      export default doc(Report, { props: { data: Promise.resolve("ready") }, variants: { never: { data: new Promise(() => {}) } } });`,
+    );
+    const tree = async (ref: string) => readFileSync(join(root, (await shot(ref)).tree?.path ?? ""), "utf8");
+    expect(await tree("Report")).toContain("ready");
+    expect(await tree("Report:never")).toContain("wait");
   });
 
   test("a shot right after a save is never stale", async () => {

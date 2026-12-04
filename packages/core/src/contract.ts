@@ -191,6 +191,8 @@ export const contract = {
     "server.status": fn({}, Status),
     "server.stop": fn({}, t.void),
     "config.get": fn({}, Config),
+    /** The app on a simulator as the case host: ios. */
+    "app.launch": fn({ platform: t.string }, t.void),
     "docs.list": fn(
       { target: t.opt(Target), props: t.opt(t.bool), types: t.opt(t.bool), grep: t.opt(t.string) },
       t.array(DocInfo),

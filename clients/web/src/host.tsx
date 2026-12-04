@@ -185,7 +185,7 @@ export class Host {
       this.#error ??= toError(e as Error);
     }
     const start = performance.now();
-    await settle();
+    await settle(this.#box);
     const settled = Math.round(performance.now() - start);
     return { rect: bounds(this.#box), settle: settled, ...(this.#error ? { error: this.#error } : {}) };
   }
@@ -196,11 +196,22 @@ const toError = (e: Error): Infer<typeof RenderError> => ({
   ...(e?.stack ? { stack: e.stack } : {}),
 });
 
-async function settle(): Promise<void> {
+/** React has work it hasn't shown yet, such as a Suspense boundary whose data came (it waits ~300 ms to reveal it). */
+function pending(box: HTMLElement): boolean {
+  const key = Object.keys(box).find((k) => k.startsWith("__reactContainer$"));
+  const fiber = key
+    ? (box as unknown as Record<string, { stateNode?: { pendingLanes?: number } }>)[key]
+    : undefined;
+  return Boolean(fiber?.stateNode?.pendingLanes);
+}
+
+async function settle(box: HTMLElement): Promise<void> {
   await frame();
+  // A request or a promise that never ends must not hang the shot.
+  const end = performance.now() + 1500;
   const loads = [document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))];
-  // A request that never ends must not hang the shot.
   await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 1500))]);
+  while (pending(box) && performance.now() < end) await frame();
   await frame();
 }
 

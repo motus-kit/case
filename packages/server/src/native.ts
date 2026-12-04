@@ -29,6 +29,7 @@ type App = {
   client: Client;
   found: Promise<void>;
   files: Map<string, string>;
+  since: number;
   /** Docs as a native app compiled them. */
   docs?: Files;
   /** Moves when a file the app already ran runs again with other text. New files can't change old shots. */
@@ -39,6 +40,8 @@ type Rendered = Result<ClientMethods["render"]>;
 type Taken = { png?: Picture; r: Rendered; app: App; key: string };
 
 const FRESH_MS = 5000;
+/** Saved before the app started, yet it ran older text: no reload fixes that. */
+const CACHED = "the app ran an older copy from Metro's cache; restart Metro with --clear";
 const NO_SIZE =
   "rendered nothing: the component has no size. One that fills its parent needs `canvas: { width }`; a provider rooted in `flex: 1` (GestureHandlerRootView, SafeAreaProvider) needs `style={{ flex: 0 }}`";
 /** An app that lost its server tries again within 2 s. */
@@ -64,7 +67,7 @@ export class Native {
       if (find) this.d.log.info("device", `${info.id} ${device ?? "not found"}`);
     });
     const session = crypto.randomUUID();
-    const app = { info, client, found, files: new Map(), epoch: 0, session };
+    const app = { info, client, found, files: new Map(), epoch: 0, session, since: Date.now() };
     this.#apps.set(client, docs ? { ...app, docs } : app);
     info.rev = this.ran(client, files) ?? info.rev;
   }
@@ -208,16 +211,8 @@ export class Native {
   }
 
   #key(app: App, job: Job, props: Record<string, Json> | undefined): string {
-    const inputs = [
-      job.name,
-      app.session,
-      app.epoch,
-      props ?? null,
-      job.width ?? 0,
-      job.maxEdge,
-      job.capture ?? "",
-    ];
-    return hash(JSON.stringify(inputs));
+    const { name, width = 0, maxEdge, capture = "" } = job;
+    return hash(JSON.stringify([name, app.session, app.epoch, props ?? null, width, maxEdge, capture]));
   }
 
   /** Render and shoot, again if the code changed meanwhile or the app reloaded. */
@@ -264,11 +259,13 @@ export class Native {
       const old = now?.docs && (await this.d.docs.sources.outdated(doc, now.docs, fresh));
       if (old) throw old;
       if (now && !stale) return now;
-      if (Date.now() >= end || (stale && now?.docs)) {
+      const saved = stale ? Number(stamp(stale).split(" ")[0]) : 0;
+      const cached = stale && now && saved + 2000 < now.since;
+      if (Date.now() >= end || (stale && (now?.docs || cached))) {
         if (!stale) throw new RpcError(Code.noClient, `${app.info.id} disconnected; it may have crashed`);
-        const ago = ((Date.now() - Number(stamp(stale).split(" ")[0])) / 1000).toFixed(1);
+        const ago = ((Date.now() - saved) / 1000).toFixed(1);
         const file = displayPath(this.d.root, stale);
-        const why = now?.docs ? "rebuild the app" : `no reload from ${now?.info.id}`;
+        const why = now?.docs ? "rebuild the app" : cached ? CACHED : `no reload from ${now?.info.id}`;
         throw new RpcError(Code.notFresh, `not fresh: ${file} saved ${ago}s ago, ${why}`);
       }
       await Bun.sleep(10);

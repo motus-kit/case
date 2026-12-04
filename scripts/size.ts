@@ -8,8 +8,8 @@ export const BUDGETS: Record<string, number> = {
   "packages/server": 5050,
   "packages/cli": 1280,
   "packages/gen": 500,
-  "clients/web": 2450,
-  "clients/react-native": 975,
+  "clients/web": 2460,
+  "clients/react-native": 1000,
 };
 
 export function countLines(text: string): number {
