@@ -24,7 +24,7 @@ jobs:
       - run: ~/.cache/case/browsers/*/*/chrome-headless-shell --dump-dom about:blank
       - run: pnpm check --e2e
       # Ubuntu's image has the Android SDK.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17, cache: gradle }
       - run: pnpm test:kotlin
       # What npm would get, installed into a new project without Bun.
