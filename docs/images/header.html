@@ -1,39 +1,70 @@
 <!doctype html>
-<!-- The README header. `pnpm readme` fills in the pictures and the text, and writes header.jpg. -->
+<!-- The README header. `pnpm readme` fills in the viewer's picture and writes header.jpg. -->
 <meta charset="utf-8" />
 <style>
-  * { box-sizing: border-box; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     position: relative;
     width: 1280px;
-    height: 640px;
+    height: 850px;
     overflow: hidden;
     color: #f2f1ee;
-    background: radial-gradient(700px 420px at 0 0, #0c2a3a, transparent 70%), #0b0b0c;
+    background: radial-gradient(760px 460px at 0 0, #0c2a3a, transparent 70%), #0b0b0c;
     font-family: -apple-system, system-ui, sans-serif;
-    text-align: center;
   }
-  h1 { margin-top: 38px; font-size: 68px; letter-spacing: -3px; line-height: 1; }
+  code, pre { font-family: ui-monospace, Menlo, monospace; }
+  .about { position: absolute; left: 56px; top: 92px; width: 380px; }
+  h1 { font-size: 76px; letter-spacing: -3.5px; line-height: 1; }
   h1 i { color: #7cc7ff; font-style: normal; }
-  h1 + p { margin-top: 18px; color: #a3a3a0; font-size: 21px; }
-  .w {
-    position: absolute;
-    overflow: hidden;
-    border: 1px solid #34353a;
-    border-radius: 14px;
-    background: #111113;
-    box-shadow: 0 24px 70px #000c;
-  }
-  .w img { display: block; width: 100%; }
-  .left { left: 24px; top: 262px; width: 500px; transform: rotate(-5deg); }
-  .right { right: 8px; top: 262px; width: 560px; height: 420px; transform: rotate(5deg); text-align: left; }
-  .mid { left: 350px; top: 204px; width: 580px; }
-  pre { padding: 22px 12px 0 236px; color: #cfd3d8; font: 10.5px / 1.9 ui-monospace, Menlo, monospace; }
-  .fade { position: absolute; inset: auto 0 0; height: 150px; background: linear-gradient(transparent, #0b0b0c); }
+  .tag { margin-top: 18px; color: #b4b4b0; font-size: 21px; line-height: 1.4; }
+  .sub { margin-top: 16px; color: #8b949e; font-size: 15px; line-height: 1.5; }
+  .cmd { display: inline-block; margin-top: 34px; padding: 10px 14px; border: 1px solid #2a2b30; border-radius: 8px; background: #111113; color: #cfd3d8; font-size: 14px; }
+  s { color: #6b7280; text-decoration: none; }
+  .win { position: absolute; left: 470px; top: 60px; width: 770px; height: 481px; overflow: hidden; border: 1px solid #34353a; border-radius: 14px; box-shadow: 0 30px 80px #000d, 0 0 0 1px #000; }
+  .win img { display: block; width: 100%; }
+  .tiles { position: absolute; left: 40px; right: 40px; top: 590px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  .tile { padding: 14px; border: 1px solid #2a2b30; border-radius: 12px; background: #111113; }
+  .pic { display: grid; place-items: center; height: 118px; overflow: hidden; border-radius: 8px; background: #0b0b0c; }
+  h3 { margin-top: 13px; font-size: 16px; font-weight: 600; }
+  h3 + code { display: block; margin-top: 5px; color: #8b949e; font-size: 12px; }
+  .btn { padding: 8px 14px; border-radius: 8px; background: #f2f1ee; color: #111; font-size: 14px; font-weight: 600; }
+  .pair { display: flex; gap: 12px; align-items: center; }
+  .changed { background: #e5484d; color: #fff; outline: 2px dashed #ffb020; outline-offset: 4px; }
+  .modes { grid-template-columns: 1fr 1fr; place-items: stretch; }
+  .modes > span { display: grid; place-items: center; }
+  .modes > span:first-child { background: #f6f6f4; }
+  .modes .btn.dark { background: #111; color: #fff; }
+  pre { color: #cfd3d8; font-size: 11px; line-height: 1.7; }
+  pre i { color: #7cc7ff; font-style: normal; }
 </style>
-<h1>case<i>.</i></h1>
-<p>Every component, in any state, one command away.</p>
-<div class="w left"><img id="overview" alt="" /></div>
-<div class="w right"><pre id="cli"></pre></div>
-<div class="w mid"><img id="component" alt="" /></div>
-<div class="fade"></div>
+<div class="about">
+  <h1>case<i>.</i></h1>
+  <p class="tag">Every component, in any state, one command away.</p>
+  <p class="sub">Component docs and screenshots, for agents and people. React, React Native, SwiftUI and Compose.</p>
+  <code class="cmd"><s>$</s> npx casekit init</code>
+</div>
+<div class="win"><img id="component" alt="" /></div>
+<div class="tiles">
+  <div class="tile"><div class="pic"><span class="btn">Save</span></div><h3>Shoot</h3><code>casekit shot Button</code></div>
+  <div class="tile">
+    <div class="pic"><div class="pair"><span class="btn">Save</span><span class="btn changed">Save</span></div></div>
+    <h3>Compare</h3><code>casekit check</code>
+  </div>
+  <div class="tile">
+    <div class="pic"><pre><i>title</i>    string  <s>"Save"</s>
+<i>disabled</i> boolean <s>false</s>
+<i>tone</i>     <s>"normal" | …</s></pre></div>
+    <h3>Inspect</h3><code>casekit inspect Button</code>
+  </div>
+  <div class="tile">
+    <div class="pic modes"><span><span class="btn dark">Save</span></span><span><span class="btn">Save</span></span></div>
+    <h3>View</h3><code>casekit open</code>
+  </div>
+  <div class="tile">
+    <div class="pic"><pre>$ casekit check --json
+<s>[{"ref":"Button",</s>
+<s>  "status":"same"}]</s>
+<s>exit</s> <i>0</i></pre></div>
+    <h3>For agents</h3><code>--json, exit codes, a skill</code>
+  </div>
+</div>
