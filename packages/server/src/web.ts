@@ -5,6 +5,7 @@ import type { Infer, Manifest } from "@motus-kit/case";
 import type { BuildOutput, BunPlugin } from "bun";
 import { buildError, displayPath } from "./bundle";
 import { type Config, projectOf } from "./config";
+import { isDoc } from "./discover";
 import { hash } from "./util";
 
 export type ManifestData = Infer<typeof Manifest>;
@@ -65,13 +66,11 @@ function singletons(config: Config, main: string): BunPlugin {
       b.onResolve({ filter: /^@motus-kit\/case$/ }, (a) => ({ path: find(a.path, dirname(web)) }));
       b.onResolve({ filter: /^case-main$/ }, () => ({ path: "case-main", namespace: "case" }));
       // Each doc also exports what it imports, so JSX typed in the viewer can use the same names.
-      b.onLoad({ filter: /\.doc\.tsx$/ }, async (a) => {
+      b.onLoad({ filter: /\.tsx$/ }, async (a) => {
         const source = await Bun.file(a.path).text();
-        const loader = a.path.slice(a.path.lastIndexOf(".") + 1) as "tsx";
-        return {
-          contents: `${source}\nexport const __caseScope = { ${scopeOf(source, loader).join(", ")} };\n`,
-          loader,
-        };
+        if (!isDoc(config, a.path)) return { contents: source, loader: "tsx" };
+        const scope = `export const __caseScope = { ${scopeOf(source, "tsx").join(", ")} };`;
+        return { contents: `${source}\n${scope}\n`, loader: "tsx" };
       });
       b.onLoad({ filter: /.*/, namespace: "case" }, () => ({
         contents: main,
