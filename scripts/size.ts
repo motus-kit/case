@@ -5,7 +5,7 @@ import type { Failure } from "./lint/rules";
 
 export const BUDGETS: Record<string, number> = {
   "packages/core": 900,
-  "packages/server": 4920,
+  "packages/server": 4940,
   "packages/cli": 1275,
   "packages/gen": 500,
   "clients/web": 2440,

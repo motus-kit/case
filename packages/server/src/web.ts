@@ -1,5 +1,5 @@
 // The browser bundle: one entry per doc plus a main entry, so a doc's rev is the hash of what it loads.
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Infer, Manifest } from "@motus-kit/case";
 import type { BuildOutput, BunPlugin } from "bun";
@@ -41,6 +41,18 @@ function resolveEarly(root: string): void {
   } catch {
     // The build reports it.
   }
+}
+
+/** React refuses to run beside a react-dom of another version, and the page stays blank. */
+export function sameReact(root: string): void {
+  const v = (name: string): string | undefined =>
+    JSON.parse(readFileSync(find(`${name}/package.json`, root), "utf8")).version;
+  let react: string | undefined, dom: string | undefined;
+  try {
+    [react, dom] = [v("react"), v("react-dom")];
+  } catch {} // Not installed: the build says so.
+  if (react !== dom)
+    throw new Error(`react ${react} and react-dom ${dom} differ; install react-dom@${react}`);
 }
 
 /** One React and one case core, whoever imports them. */
@@ -201,6 +213,7 @@ export class Web {
 
   async #bundle(docs: WebEntry[]): Promise<Built> {
     const { providers, root } = this.config;
+    sameReact(root);
     const frame = find("@motus-kit/case-web/frame", root);
     const p = providers.web;
     const main = p
