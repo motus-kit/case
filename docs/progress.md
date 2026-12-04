@@ -75,7 +75,7 @@ Handoff notes for the next agent. Read [VISION.md](../VISION.md) and [plan.md](d
 
 ## Next
 
-1. User's call (2026-11-30): MIT, repo stays private, npm only. Once the user has the `@motus-kit` scope and the `NPM_TOKEN` secret: run `release` with `publish` ticked, then tag `v0.1.0`. No provenance while private. Maven Central (namespace, domain proof, signing key) and a public SwiftPM package wait.
+1. Done (2026-12-04): the repo is public and 0.2.0 is on npm under `@motus-kit`, with provenance. Each package trusts `release.yml` (trusted publishing, no token). Maven Central (namespace, domain proof, signing key) and a public SwiftPM package wait.
 
 ## Notes
 
