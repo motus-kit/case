@@ -205,6 +205,7 @@ export async function serve(config: Config, log: Log): Promise<Running> {
     rmSync(socket, { force: true });
   };
   const launch = async (platform: string) => (await previews("react-native")).launch(platform);
+  app.launch = launch;
   return { app, port: tcp.port ?? 0, socket, launch, stop };
 }
 

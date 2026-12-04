@@ -32,6 +32,7 @@ export class App {
   readonly conns = new Set<Conn>();
   url = "";
   onStop: () => void = () => {};
+  launch: (platform: string) => Promise<void> = async () => {};
   #capture: Capture;
   #started = Date.now();
   #req = 0;
@@ -211,6 +212,7 @@ export class App {
       setTimeout(() => this.onStop(), 10);
     },
     "config.get": () => showConfig(this.config),
+    "app.launch": ({ platform }) => this.launch(platform),
     "docs.list": async (q) => {
       await this.#scanned;
       return this.inspect.list(q);

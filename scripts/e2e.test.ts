@@ -53,6 +53,14 @@ test("a malformed url is refused", async () => {
   await run.stop();
 });
 
+test("a running server launches the app when asked", async () => {
+  const run = await serve(await loadConfig(make()), new Log());
+  // It reaches React Native's previews; this project hasn't installed them.
+  const launch = run.app.handlers["app.launch"]?.({ platform: "ios" }, { req: "" });
+  await expect(launch).rejects.toThrow("cannot find @motus-kit/case-react-native");
+  await run.stop();
+});
+
 test("a save no watcher reports still reaches an open viewer", async () => {
   const root = make();
   // Outside the project, so no watcher sees it.

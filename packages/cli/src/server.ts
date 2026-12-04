@@ -15,8 +15,10 @@ export async function start(a: Args, io: Io): Promise<number> {
   const on = await running(io.client.root);
   if (on) {
     const up = span(Date.now() - on.started);
-    const again = a.platform ? `; casekit stop first to launch ${a.platform}` : "";
-    if (!io.data(on, a)) io.out(`running ${url(on.port)} pid ${on.pid} up ${up}${again}`);
+    if (a.platform && a.platform !== "web")
+      await io.client.call("app.launch", { platform: String(a.platform) });
+    const app = a.platform && a.platform !== "web" ? `; launched ${a.platform}` : "";
+    if (!io.data(on, a)) io.out(`running ${url(on.port)} pid ${on.pid} up ${up}${app}`);
     return 0;
   }
   const given = PASS.filter((f) => a[f] !== undefined);
