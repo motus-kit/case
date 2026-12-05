@@ -30,6 +30,8 @@ public struct CaseHost: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
+    // Light, as the background is: a shot doesn't change with the device's appearance.
+    .environment(\.colorScheme, .light)
     .transaction {
       $0.animation = nil
       $0.disablesAnimations = true
