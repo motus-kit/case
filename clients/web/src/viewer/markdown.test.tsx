@@ -15,6 +15,21 @@ test("blocks: headings, lists, quotes, code and paragraphs", () => {
   ]);
 });
 
+test("tables: a header, a rule, rows; `\\|` is a pipe in a cell", () => {
+  expect(blocks("| Flag | Use |\n| --- | :-: |\n| `--e2e` | a \\| b |\nx | y\n\nafter")).toEqual([
+    {
+      kind: "table",
+      head: ["Flag", "Use"],
+      rows: [
+        ["`--e2e`", "a | b"],
+        ["x", "y"],
+      ],
+    },
+    { kind: "p", text: "after" },
+  ]);
+  expect(blocks("a | b\nc")).toEqual([{ kind: "p", text: "a | b c" }]);
+});
+
 test("inline: code, bold, italic and safe links", () => {
   expect(html("`a*b*` **b** _i_ snake_case [x](https://e.com)")).toBe(
     '<code>a*b*</code> <strong>b</strong> <em>i</em> snake_case <a href="https://e.com" target="_blank" rel="noreferrer">x</a>',

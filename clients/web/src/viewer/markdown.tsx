@@ -52,9 +52,19 @@ type Block =
   | { kind: "p" | "quote"; text: string }
   | { kind: "code"; lang: string; text: string }
   | { kind: "ul"; items: string[] }
-  | { kind: "ol"; items: string[] };
+  | { kind: "ol"; items: string[] }
+  | { kind: "table"; head: string[]; rows: string[][] };
 
 const LIST = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/;
+/** A table's second line: `| --- | :--: |`. */
+const RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+/** A table row's cells; `\|` is a pipe inside one. */
+const cells = (l: string) =>
+  l
+    .trim()
+    .replace(/^\||(?<!\\)\|$/g, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.trim().replace(/\\\|/g, "|"));
 
 export function blocks(md: string): Block[] {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
@@ -77,6 +87,13 @@ export function blocks(md: string): Block[] {
     }
     if (!line.trim()) {
       i++;
+      continue;
+    }
+    if (line.includes("|") && RULE.test(lines[i + 1] ?? "")) {
+      const head = cells(line);
+      const rows: string[][] = [];
+      for (i += 2; i < lines.length && lines[i]?.includes("|"); i++) rows.push(cells(lines[i] ?? ""));
+      out.push({ kind: "table", head, rows });
       continue;
     }
     const list = LIST.exec(line);
@@ -130,6 +147,36 @@ export function Markdown({ text, shift = 2 }: { text: string; shift?: number }) 
             <pre key={k} className="md-code" data-lang={b.lang || undefined}>
               <code>{b.text}</code>
             </pre>
+          );
+        if (b.kind === "table")
+          return (
+            <div key={k} className="md-table">
+              <table>
+                <thead>
+                  <tr>
+                    {b.head.map((c, j) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a table never reorders
+                      <th key={`${j}${c}`}>
+                        <Inline text={c} />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {b.rows.map((r, j) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a table never reorders
+                    <tr key={`${j}${r[0]}`}>
+                      {b.head.map((_, n) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: a table never reorders
+                        <td key={`${n}${r[n]}`}>
+                          <Inline text={r[n] ?? ""} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           );
         if ("items" in b) {
           const L = b.kind;

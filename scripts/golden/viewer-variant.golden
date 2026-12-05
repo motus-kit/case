@@ -4,7 +4,7 @@ button Light
 button Dark
 nav
   input search ""
-  a Overview
+  a Components
   summary Components
   a Bad
   a Button

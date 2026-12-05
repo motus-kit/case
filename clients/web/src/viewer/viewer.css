@@ -1014,6 +1014,32 @@ nav .none {
   font-size: 13px;
   line-height: 1.5;
 }
+/* A table scrolls on its own when wider than the page. */
+.md-table {
+  margin: 0 0 16px;
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.md :is(th, td) {
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.md th {
+  font-weight: 600;
+}
+.md td code {
+  white-space: nowrap;
+}
+/* `home` as a component: the page is the component, edge to edge. */
+.home {
+  padding: 8px 0 48px;
+}
 /* A Markdown page: headings keep their sizes, as the page is the doc. */
 /* A page reads as one centred column: its title, path and text share the same edges. */
 .doc-page :is(.hero > *, .md) {

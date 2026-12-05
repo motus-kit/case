@@ -20,7 +20,7 @@ test("an empty config gets every default, found from a subfolder", async () => {
     port: "auto",
     providers: {},
     css: [],
-    overview: "grid",
+    tiles: "grid",
     projects: [],
     idle: { server: 1_800_000, browser: 300_000 },
     browser: "pinned",
@@ -78,11 +78,13 @@ test("web.css: the root's stylesheets, then those of the configs below it", asyn
   expect(c.css).toEqual([join(root, "src/site.css"), join(root, "app/a.css"), join(root, "app/b.css")]);
 });
 
-test("overview: rows only when asked for", async () => {
-  const rows = await loadConfig(project({ "case.config.ts": `export default { overview: "rows" };` }));
-  expect(rows.overview).toBe("rows");
-  const odd = await loadConfig(project({ "case.config.ts": `export default { overview: "list" };` }));
-  expect(odd.overview).toBe("grid");
+test("tiles: rows only when asked for. home: as written", async () => {
+  const c = await loadConfig(
+    project({ "case.config.ts": `export default { tiles: "rows", home: "docs/a.md" };` }),
+  );
+  expect([c.tiles, c.home]).toEqual(["rows", "docs/a.md"]);
+  const odd = await loadConfig(project({ "case.config.ts": `export default { tiles: "list" };` }));
+  expect([odd.tiles, odd.home]).toEqual(["grid", undefined]);
 });
 
 test("no config: cwd is the root. Bad input says what is wrong", async () => {

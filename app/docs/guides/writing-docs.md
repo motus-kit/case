@@ -48,4 +48,4 @@ export default defineConfig({ docs: "docs/**/*.md" });
 
 Front matter sets `title`, `folder` and `order`. Pages and components share folders.
 
-The overview packs its tiles, each as wide as its component. `overview: "rows"` in the config puts one a row, as wide as the page.
+Components packs its tiles, each as wide as its component; `tiles: "rows"` puts one a row. `home` opens the site on a page or component instead. See [Config](#/d/docs/guides/config.md).

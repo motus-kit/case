@@ -77,7 +77,9 @@ function Branch({ f }: { f: Folder }) {
 export function Tree({ route, query }: { route: string[]; query: string }) {
   const { docs = [], pages = [], manifest } = useStore();
   const bad = (id: string) => Boolean(manifest?.docs[id]?.error ?? docs.some((d) => d.id === id && d.error));
-  const root = tree(pages, docs, route, query, bad);
+  // The home component is the home page, not one of the components.
+  const listed = docs.filter((d) => d.id !== manifest?.home);
+  const root = tree(pages, listed, route, query, bad);
   if (!root.items.length && !root.folders.length) return <p className="muted none">No matches</p>;
   // A filter opens every folder again, so nothing it finds is hidden.
   return (
@@ -98,7 +100,7 @@ export function DocPage({ path }: { path: string }) {
   if (!page)
     return (
       <p className="pad" role="alert">
-        No page {path}. <a href="#/">Overview</a>
+        No page {path}. <a href="#/">Home</a>
       </p>
     );
   // Its ## and ### headings, for the column on the right.
