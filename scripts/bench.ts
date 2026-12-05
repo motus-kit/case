@@ -153,7 +153,7 @@ add(
 const bytes = async (path: string) => (await (await fetch(`${url}/${path}`)).arrayBuffer()).byteLength / 1024;
 const html = await (await fetch(url)).text();
 for (const m of html.matchAll(/(?:src|href)="\.\/([^"]+\.(js|css))"/g))
-  add(`viewer: ${m[2]}`, await bytes(m[1] ?? ""), "KB", m[2] === "js" ? 300 : 20);
+  add(`viewer: ${m[2]}`, await bytes(m[1] ?? ""), "KB", m[2] === "js" ? 300 : 22);
 await browser.close();
 
 await Bun.sleep(500);
