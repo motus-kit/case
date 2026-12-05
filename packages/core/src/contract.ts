@@ -68,6 +68,8 @@ export const DocInfo = t.object({
   /** Each slot's fills in order, with the JSX they return where it could be read from the doc. */
   fills: t.opt(t.record(t.array(t.object({ name: t.string, code: t.opt(t.string) })))),
   width: t.opt(t.number),
+  /** Where it sits in the viewer, when not the centre. */
+  align: t.opt(t.enum("start")),
   props: t.opt(Props),
   types: t.opt(t.array(PropInfo)),
   variantProps: t.opt(t.record(Props)),

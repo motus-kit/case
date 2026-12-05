@@ -1,4 +1,4 @@
 link small 16,12 57x22
   text "Fernery" 16,13 57x18
 text "Cart empty" 327,13 77x18
-text "The page goes here." 16,79 141x18
+text "The page goes here." 16,64 141x18

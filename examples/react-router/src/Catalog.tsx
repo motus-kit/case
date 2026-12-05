@@ -5,7 +5,7 @@ import { PlantCard } from "./PlantCard";
 /** Every plant, with a search that the route's loader reads from the URL. */
 export function Catalog({ plants, q = "" }: { plants: Plant[]; q?: string }) {
   return (
-    <section>
+    <section className="catalog">
       <Form role="search" className="search">
         <input name="q" defaultValue={q} placeholder="Search plants" aria-label="Search plants" />
       </Form>

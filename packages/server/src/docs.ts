@@ -151,6 +151,7 @@ export class Docs {
       ...(data?.slots.length ? { slots: data.slots } : {}),
       ...(data?.fills && Object.keys(data.fills).length ? { fills: data.fills } : {}),
       ...(data?.width ? { width: data.width } : {}),
+      ...(data?.align ? { align: data.align } : {}),
       ...(full && data ? { props: data.props, variantProps: data.variants } : {}),
       ...(overrides ? { overrides } : {}),
       ...(e.error ? { error: e.error } : {}),

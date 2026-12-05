@@ -103,7 +103,8 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   const { id, variant, src } = p;
   const { docs, manifest } = useStore();
   // The doc's canvas width, as its shots use, unless the viewer sets one.
-  const width = p.width ?? docs?.find((d) => d.id === id)?.width;
+  const info = docs?.find((d) => d.id === id);
+  const width = p.width ?? info?.width;
   const slot = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(0);
@@ -167,7 +168,9 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   useEffect(() => {
     // Something that fills the frame (an overlay) has no size of its own, so the frame keeps its height.
     const fit = (r: Done["rect"]) => {
-      setHeight((h) => (r.y + r.height === h ? h : Math.max(48, Math.ceil(r.y + r.height + 16))));
+      // A set width has no padding round it (the shot's own), so nothing to add below either.
+      const below = ref.current?.hasAttribute("data-sized") ? 0 : 16;
+      setHeight(Math.max(48, Math.ceil(r.y + r.height + below)));
       const frame = ref.current?.clientWidth ?? 0;
       if (r.width) onSize.current?.(r.width, frame, r.width >= frame - 40);
     };
@@ -227,7 +230,7 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   }, [near, ready, p.app]);
 
   return (
-    <div className="preview" ref={box}>
+    <div className="preview" ref={box} data-align={info?.align}>
       {width && (
         <div className="ruler" style={{ width: width * zoom }}>
           <span>

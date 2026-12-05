@@ -91,7 +91,7 @@
         "target": "string",
         "grep": "string"
       },
-      "output": "{ id: string; path: string; platforms: (\"web\" | \"react-native\" | \"ios\" | \"android\")[]; description?: string; status?: string; accessibility?: string; links?: Record<string, string>; meta?: Record<string, string>; guide?: string; variants: string[]; slots?: string[]; fills?: Record<string, { name: string; code?: string }[]>; width?: number; props?: Record<string, unknown>; types?: { name: string; type: string; optional: boolean; kind: \"value\" | \"action\" | \"slot\"; accepts?: string[]; default?: string; value?: unknown; description?: string; deprecated?: string }[]; variantProps?: Record<string, Record<string, unknown>>; overrides?: Record<string, Record<string, unknown>>; error?: string }[]"
+      "output": "{ id: string; path: string; platforms: (\"web\" | \"react-native\" | \"ios\" | \"android\")[]; description?: string; status?: string; accessibility?: string; links?: Record<string, string>; meta?: Record<string, string>; guide?: string; variants: string[]; slots?: string[]; fills?: Record<string, { name: string; code?: string }[]>; width?: number; align?: \"start\"; props?: Record<string, unknown>; types?: { name: string; type: string; optional: boolean; kind: \"value\" | \"action\" | \"slot\"; accepts?: string[]; default?: string; value?: unknown; description?: string; deprecated?: string }[]; variantProps?: Record<string, Record<string, unknown>>; overrides?: Record<string, Record<string, unknown>>; error?: string }[]"
     },
     {
       "name": "inspect",

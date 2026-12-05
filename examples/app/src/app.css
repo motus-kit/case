@@ -43,6 +43,7 @@ small {
 .app {
   max-width: 480px;
   margin: 0 auto;
+  padding: 16px;
 }
 .app h1 {
   font-size: 24px;

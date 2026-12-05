@@ -30,7 +30,6 @@ a {
   color: var(--muted);
 }
 main {
-  padding: 16px;
   transition: opacity 0.2s;
 }
 main.busy {
@@ -118,6 +117,9 @@ button:disabled {
 .empty {
   color: var(--muted);
 }
+/* Each page has its own room, so it looks the same alone as in the layout. */
+.catalog,
+.plant,
 .error {
   padding: 16px;
 }
