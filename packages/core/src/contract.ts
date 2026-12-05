@@ -278,7 +278,7 @@ export const contract = {
     reload: note({ rev: t.string }),
     show: note({ ref: DocRef }),
     "docs.changed": note({ ids: t.array(t.string) }),
-    "pages.changed": note({}),
+    "pages.changed": note({ paths: t.array(t.string) }),
     "props.changed": note({ ref: DocRef, props: Props }),
     "shot.done": note({ shot: Shot, req: t.string }),
   },

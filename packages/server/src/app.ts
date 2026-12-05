@@ -106,7 +106,8 @@ export class App {
     if (path && files.includes(path)) this.log.warn("warn", "config changed; run casekit stop to apply it");
     const docs = new Set(files.flatMap((f) => this.docs.dependents(f)));
     for (const f of files) if (isDoc(this.config, f)) docs.add(f);
-    if (await this.pages.changed(files)) this.broadcast("viewer", (p) => p.notify("pages.changed", {}));
+    const paths = await this.pages.changed(files);
+    if (paths.length) this.broadcast("viewer", (p) => p.notify("pages.changed", { paths }));
     const matters = files.filter((f) => docs.has(f) || this.web.uses(f) || this.docs.dependents(f).length);
     if (!matters.length && !docs.size) return;
     this.#saved = Date.now();

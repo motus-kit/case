@@ -73,6 +73,7 @@ enum CaseRPC {
 
   struct PagesChanged: CaseNote {
     static let method = "pages.changed"
+    var paths: [String]
   }
 
   struct PropsChanged: CaseNote {

@@ -34,11 +34,11 @@ export class Pages {
     await Promise.all(files.map((f) => this.#read(f)));
   }
 
-  /** True when a page was added, saved or removed. */
-  async changed(files: string[]): Promise<boolean> {
+  /** The pages added, saved or removed, by path from the root. */
+  async changed(files: string[]): Promise<string[]> {
     const hits = files.filter((f) => this.#pages.has(f) || isPage(this.config, f));
     await Promise.all(hits.map((f) => this.#read(f)));
-    return hits.length > 0;
+    return hits.map((f) => displayPath(this.config.root, f));
   }
 
   async #read(file: string): Promise<void> {
