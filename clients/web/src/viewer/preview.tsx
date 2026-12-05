@@ -16,7 +16,7 @@ type Props = {
   variant: string;
   width?: number | undefined;
   onAction?(a: Called): void;
-  onSize?(width: number, frame: number, fills: boolean): void;
+  onSize?(width: number, fills: boolean): void;
 };
 
 export function Preview(p: Props) {
@@ -129,6 +129,8 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   const overrides = docs?.find((d) => d.id === id)?.overrides?.[variant];
   const rev = manifest?.docs[id]?.rev;
   const seen = useRef(rev);
+  // A kept frame may still report the size of the doc it showed before: sizes count once this render is done.
+  const drawing = useRef(false);
 
   // The host comes first, so the frame finds it and draws through it rather than loading the app.
   useLayoutEffect(() => {
@@ -172,18 +174,19 @@ function Frame(p: Props & { src: string; app?: boolean }) {
       const below = ref.current?.hasAttribute("data-sized") ? 0 : 16;
       setHeight(Math.max(48, Math.ceil(r.y + r.height + below)));
       const frame = ref.current?.clientWidth ?? 0;
-      if (r.width) onSize.current?.(r.width, frame, r.width >= frame - 40);
+      if (r.width) onSize.current?.(r.width, r.width >= frame - 40);
     };
     const on = (e: MessageEvent<FromFrame>) => {
       if (!ref.current || e.source !== ref.current.contentWindow) return;
       const m = e.data;
       if (m.case === "ready") setReady((n) => n + 1);
       else if (m.case === "done") {
+        drawing.current = false;
         setDone(m);
         fit(m.rect);
         // A later render may have replaced it while the server looked.
         if (m.error) explain(m.error).then((error) => setDone((d) => (d === m ? { ...m, error } : d)));
-      } else if (m.case === "size") fit(m.rect);
+      } else if (m.case === "size" && !drawing.current) fit(m.rect);
       else if (m.case === "action") {
         reportAction(id, m.name, m.args);
         onAction.current?.({ key: ++calls, name: m.name, args: JSON.stringify(m.args) });
@@ -202,6 +205,7 @@ function Frame(p: Props & { src: string; app?: boolean }) {
     if (!ready) return;
     const props = overrides ? { props: overrides } : {};
     const target = { id, variant, ...props, ...(width ? { width } : {}) };
+    drawing.current = true;
     send(ref.current, { case: "render", target, mode });
   }, [ready, id, variant, width, overrides, mode]);
 

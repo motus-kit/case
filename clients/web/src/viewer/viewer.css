@@ -295,15 +295,14 @@ figure .stage[aria-busy="true"] img {
 .preview iframe[data-sized] {
   margin-bottom: 24px;
 }
-/* A doc with `canvas: { align: "start" }`, like a page: top left. */
-.stage:has(> .preview[data-align="start"]) {
+/* A doc with `canvas: { align: "start" }`, like a page: top left on its own page; centred in the index like the rest. */
+:not(.tile) > .stage:has(> .preview[data-align="start"]) {
   align-content: start;
 }
-.preview[data-align="start"] {
+:not(.tile) > .stage > .preview[data-align="start"] {
   padding-inline: 24px;
 }
-.preview[data-align="start"] iframe[data-sized],
-.preview[data-align="start"] .ruler {
+:not(.tile) > .stage > .preview[data-align="start"] :is(iframe[data-sized], .ruler) {
   margin-inline: 0;
 }
 .ruler {
