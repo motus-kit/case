@@ -5,13 +5,15 @@ const SAFE = /^(https?:|mailto:|#|\/|\.{0,2}\/)/i;
 const INLINE =
   /`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|\*([^*\s][^*]*?)\*|(?<!\w)_([^_\s][^_]*?)_(?!\w)|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
-/** Code's comments, strings and keywords, by one pattern for every language: colour, not parsing. */
+/** Code's comments, strings and keywords (in JS and TS only), by one pattern: colour, not parsing. */
 const TOKEN =
   /(\/\*[\s\S]*?\*\/|(?<=^|\s)(?:#|\/\/)[^\n]*|^\$ )|("[^"\n]*"|'[^'\n]*')|\b(import|export|default|from|const|function|return|type)\b/gm;
-const paint = (text: string) => {
+const paint = (text: string, lang: string) => {
+  const js = /^[jt]sx?$/.test(lang);
   const out: ReactNode[] = [];
   let at = 0;
   for (const m of text.matchAll(TOKEN)) {
+    if (m[3] && !js) continue;
     out.push(
       text.slice(at, m.index),
       <span key={m.index} className={m[1] ? "c" : m[2] ? "s" : "k"}>
@@ -173,7 +175,7 @@ export function Markdown({ text, shift = 2, ids = false }: { text: string; shift
         if (b.kind === "code")
           return (
             <pre key={k} className="md-code" data-lang={b.lang || undefined}>
-              <code>{paint(b.text)}</code>
+              <code>{paint(b.text, b.lang)}</code>
             </pre>
           );
         if (b.kind === "table")
