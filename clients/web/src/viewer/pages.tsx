@@ -188,18 +188,18 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
   ));
 }
 
-type Span = { n: number; frame: number };
-
-/** Columns a tile takes: one that fills its tile gets two, and back to one if it still fills. */
-function span(was: Span | undefined, width: number, frame: number, fills: boolean): Span {
-  if (!fills) return { n: width > 540 ? 3 : width > 260 ? 2 : 1, frame };
-  if (!was) return { n: 2, frame };
-  return was.n === 2 && frame > was.frame + 40 ? { n: 1, frame } : was;
+/** Columns a tile takes: as wide as its component, two for one that fills its tile. Only grows, so a tile never flips back and forth. */
+function span(id: string, width: number, fills: boolean): number {
+  spanned[id] = Math.max(spanned[id] ?? 1, fills ? 2 : width > 540 ? 3 : width > 260 ? 2 : 1);
+  return spanned[id];
 }
+
+/** Spans outlive the index, so coming back to it lays the tiles out as they were, without a jump. */
+const spanned: Record<string, number> = {};
 
 export function Index({ query, clear }: { query: string; clear(): void }) {
   const { docs = [] } = useStore();
-  const [spans, setSpans] = useState<Record<string, Span>>({});
+  const [spans, setSpans] = useState<Record<string, number>>(() => ({ ...spanned }));
   const list = docs.filter((d) => d.id.toLowerCase().includes(query.toLowerCase()));
   if (!docs.length)
     return (
@@ -219,7 +219,7 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
   return (
     <div className="grid tiles">
       {list.map((d) => (
-        <article key={d.path} className={`tile w${spans[d.id]?.n ?? 1}`}>
+        <article key={d.path} className={`tile w${spans[d.id] ?? 1}`}>
           <header>
             <h3>
               {/* Stretched over the whole tile, so the tile is the link. */}
@@ -234,11 +234,9 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
               <Preview
                 id={d.id}
                 variant="default"
-                onSize={(w, frame, fills) => {
-                  setSpans((s) => {
-                    const next = span(s[d.id], w, frame, fills);
-                    return s[d.id]?.n === next.n ? s : { ...s, [d.id]: next };
-                  });
+                onSize={(w, fills) => {
+                  const n = span(d.id, w, fills);
+                  setSpans((s) => (s[d.id] === n ? s : { ...s, [d.id]: n }));
                 }}
               />
             )}

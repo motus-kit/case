@@ -1,0 +1,4 @@
+# A project of its own, laid out like a real app repo: Expo is too large for the repo's install.
+packages:
+  - apps/*
+  - packages/*

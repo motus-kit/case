@@ -14,7 +14,7 @@
 
 Shots are taken from the simulator's screen, about half a second each. Add `react-native-view-shot` to the app (`npx expo install react-native-view-shot`, then rebuild) and the app takes its own, as SwiftUI and Compose apps do: no device screenshot, and no status bar or keyboard in the picture. Without it, nothing else changes.
 
-The viewer shows React Native docs live, on web. Add `react-dom` and `react-native-web` to the app (`npx expo install react-dom react-native-web`); there is nothing to configure. The first preview starts the app's own Expo on a free port, and stopping case stops it. Previews use a page `withCase` adds (`/case.html`), not your route, so the app's root layout doesn't need to run on web. A doc whose imports can't run on web shows "Didn't render" and the rest still render. To make it render, give the native-only module a `.web.tsx` file. [ARCH.md](../../ARCH.md) shows how the pieces connect.
+The viewer shows React Native docs live, on web. Add `react-dom` and `react-native-web` to the app (`npx expo install react-dom react-native-web`); there is nothing to configure. The first preview starts the app's own Expo on a free port, and stopping case stops it. Previews use a page `withCase` adds (`/case.html`), not your route, so the app's root layout doesn't need to run on web. A doc whose imports can't run on web shows "Didn't render" and the rest still render. That holds through a package entry or `index.ts` that also re-exports something native-only: only docs that use the native-only export fail. To make it render, give the native-only module a `.web.tsx` file. [ARCH.md](../../ARCH.md) shows how the pieces connect.
 
 If components need a theme or context around them, add it in `case.config.tsx`. It wraps every doc, on the device and on web:
 
@@ -26,7 +26,7 @@ export default defineConfig({
 });
 ```
 
-The provider's root view sizes every doc. `GestureHandlerRootView` and `SafeAreaProvider` default to `flex: 1`, which makes each shot the screen's height, or nothing at all with `--width`. Give them `style={{ flex: 0 }}`. A component that fills its parent's width needs `canvas: { width }` in its doc.
+The provider's root view sizes every doc. `GestureHandlerRootView` and `SafeAreaProvider` default to `flex: 1`, which makes each shot the screen's height, or nothing at all with `--width`. Give them `style={{ flex: 0 }}`. A component that fills its parent's width needs `canvas: { width }` in its doc. The same goes for a component whose own root has `flex: 1`: on the device it has no height of its own, so its shot is empty (on web it still shows). Let the parent give the flex, as `examples/complex-react-native`'s `RunCard` does for `StatTile`.
 
 In a repo with several apps, a `case.config.ts` at the root shows them all: see [A repo with several projects](../cli.md#a-repo-with-several-projects).
 

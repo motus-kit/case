@@ -9,7 +9,7 @@ const plants: Plant[] = [
 ];
 
 export default doc(Catalog, {
-  canvas: { width: 420 },
+  canvas: { width: 420, align: "start" },
   props: { plants },
   variants: { searched: { plants: plants.slice(1, 2), q: "fig" }, noMatch: { plants: [], q: "cactus" } },
 });

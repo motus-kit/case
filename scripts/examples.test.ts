@@ -105,3 +105,14 @@ test("the expo example's docs load without its dependencies", async () => {
   expect(all.every((e) => e.platforms.join() === "react-native")).toBe(true);
   docs.close();
 });
+
+// Laid out like an app repo: the app's config reads docs from a design-system package beside it.
+test("the complex-react-native example's docs load across its packages", async () => {
+  const root = copy("complex-react-native");
+  const docs = new Docs(await loadConfig(join(root, "apps/mobile")));
+  await docs.scan();
+  const all = docs.all();
+  expect(all.map((e) => e.id)).toEqual(["Avatar", "RunCard", "StatTile", "Toggle"]);
+  expect(all.flatMap((e) => e.error ?? [])).toEqual([]);
+  docs.close();
+});

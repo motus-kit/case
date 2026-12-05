@@ -16,7 +16,7 @@ type Props = {
   variant: string;
   width?: number | undefined;
   onAction?(a: Called): void;
-  onSize?(width: number, frame: number, fills: boolean): void;
+  onSize?(width: number, fills: boolean): void;
 };
 
 export function Preview(p: Props) {
@@ -100,8 +100,11 @@ function host(src: string): void {
 }
 
 function Frame(p: Props & { src: string; app?: boolean }) {
-  const { id, variant, width, src } = p;
+  const { id, variant, src } = p;
   const { docs, manifest } = useStore();
+  // The doc's canvas width, as its shots use, unless the viewer sets one.
+  const info = docs?.find((d) => d.id === id);
+  const width = p.width ?? info?.width;
   const slot = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(0);
@@ -126,6 +129,8 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   const overrides = docs?.find((d) => d.id === id)?.overrides?.[variant];
   const rev = manifest?.docs[id]?.rev;
   const seen = useRef(rev);
+  // A kept frame may still report the size of the doc it showed before: sizes count once this render is done.
+  const drawing = useRef(false);
 
   // The host comes first, so the frame finds it and draws through it rather than loading the app.
   useLayoutEffect(() => {
@@ -165,20 +170,23 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   useEffect(() => {
     // Something that fills the frame (an overlay) has no size of its own, so the frame keeps its height.
     const fit = (r: Done["rect"]) => {
-      setHeight((h) => (r.y + r.height === h ? h : Math.max(48, Math.ceil(r.y + r.height + 16))));
+      // A set width has no padding round it (the shot's own), so nothing to add below either.
+      const below = ref.current?.hasAttribute("data-sized") ? 0 : 16;
+      setHeight(Math.max(48, Math.ceil(r.y + r.height + below)));
       const frame = ref.current?.clientWidth ?? 0;
-      if (r.width) onSize.current?.(r.width, frame, r.width >= frame - 40);
+      if (r.width) onSize.current?.(r.width, r.width >= frame - 40);
     };
     const on = (e: MessageEvent<FromFrame>) => {
       if (!ref.current || e.source !== ref.current.contentWindow) return;
       const m = e.data;
       if (m.case === "ready") setReady((n) => n + 1);
       else if (m.case === "done") {
+        drawing.current = false;
         setDone(m);
         fit(m.rect);
         // A later render may have replaced it while the server looked.
         if (m.error) explain(m.error).then((error) => setDone((d) => (d === m ? { ...m, error } : d)));
-      } else if (m.case === "size") fit(m.rect);
+      } else if (m.case === "size" && !drawing.current) fit(m.rect);
       else if (m.case === "action") {
         reportAction(id, m.name, m.args);
         onAction.current?.({ key: ++calls, name: m.name, args: JSON.stringify(m.args) });
@@ -197,6 +205,7 @@ function Frame(p: Props & { src: string; app?: boolean }) {
     if (!ready) return;
     const props = overrides ? { props: overrides } : {};
     const target = { id, variant, ...props, ...(width ? { width } : {}) };
+    drawing.current = true;
     send(ref.current, { case: "render", target, mode });
   }, [ready, id, variant, width, overrides, mode]);
 
@@ -225,7 +234,7 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   }, [near, ready, p.app]);
 
   return (
-    <div className="preview" ref={box}>
+    <div className="preview" ref={box} data-align={info?.align}>
       {width && (
         <div className="ruler" style={{ width: width * zoom }}>
           <span>

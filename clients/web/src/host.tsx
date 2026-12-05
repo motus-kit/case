@@ -171,6 +171,7 @@ export class Host {
       this.#box.style.width = width ? `${width}px` : "";
       this.#box.toggleAttribute("data-width", Boolean(width));
       document.body.style.padding = target.width ? "0" : "";
+      document.body.style.justifyItems = doc.canvas?.align === "start" ? "start" : "";
       const key = again ? String(++this.#mounts) : `${target.id}:${target.variant}`;
       const el = createElement(
         doc.component as ComponentType<object>,

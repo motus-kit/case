@@ -23,7 +23,7 @@ import { settle } from "./settle";
 import { bytes, viewShot } from "./snapshot";
 import { type Host, tree } from "./tree";
 
-type Shown = { key: number; el: ReactNode; width?: number; done(): void };
+type Shown = { key: number; el: ReactNode; width?: number; start?: boolean; done(): void };
 type Rendered = { rect: Rect; settle: number; error?: Infer<typeof RenderError>; tree?: string };
 type Rect = { x: number; y: number; width: number; height: number };
 type Render = (id: string, variant?: string, props?: Props, width?: number) => Promise<Rendered>;
@@ -117,7 +117,8 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
         const el = element(doc, variant, props);
         const wide = width ?? doc.canvas?.width;
         await new Promise<void>((done) => {
-          setShown({ key: ++mounts, el, done, ...(wide ? { width: wide } : {}) });
+          const start = doc.canvas?.align === "start";
+          setShown({ key: ++mounts, el, done, start, ...(wide ? { width: wide } : {}) });
         });
       } catch (e) {
         failure.current = { e: e as Error };
@@ -129,7 +130,9 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
       if ((await Promise.race([images(box.current), late])) && !failure.current)
         throw new RpcError(Code.renderTimeout, `images took over ${IMAGES_MS} ms`);
       await settle(box.current, frame);
-      const rect = await measure();
+      let rect = await measure();
+      // A native view can take its size after React is done (a SwiftUI host, say): give it a second.
+      for (let i = 0; i < 60 && !(rect.width && rect.height); i++) rect = await frame().then(measure);
       const f = failure.current as Failure | undefined;
       const error = f && (await explain(f.e, f.componentStack));
       if (error) return { rect, settle: Date.now() - start, error };
@@ -195,7 +198,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
         ref={framed}
         collapsable={false}
         style={{
-          alignSelf: viewer ? "center" : "flex-start",
+          alignSelf: viewer && !shown?.start ? "center" : "flex-start",
           margin: -PAD,
           padding: PAD,
           backgroundColor: background,

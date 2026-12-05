@@ -1,11 +1,11 @@
-link small 0,1 80x18
-  text "← All plants" 0,1 80x18
-heading 0,98 360x32
-  text "Fiddle-leaf fig" 0,100 143x26
-text "Ficus lyrata" 0,133 69x16
-text "Light" 0,167 34x18
-text "Wants a bright window" 66,167 156x18
-text "In stock" 0,193 54x18
-text "2" 66,193 9x18
-button disabled 0,229 92x42
-  text "Adding…" 14,240 64x18
+link small 16,17 80x18
+  text "← All plants" 16,17 80x18
+heading 16,114 328x32
+  text "Fiddle-leaf fig" 16,116 143x26
+text "Ficus lyrata" 16,149 69x16
+text "Light" 16,183 34x18
+text "Wants a bright window" 82,183 156x18
+text "In stock" 16,209 54x18
+text "2" 82,209 9x18
+button disabled 16,245 92x42
+  text "Adding…" 30,256 64x18

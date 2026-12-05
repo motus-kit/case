@@ -5,3 +5,4 @@ packages:
   - examples/*
   # Expo is large; CI does without it. It has its own lockfile.
   - "!examples/expo"
+  - "!examples/complex-react-native"

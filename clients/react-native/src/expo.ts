@@ -41,14 +41,16 @@ async function run(cmd: string[], cwd?: string): Promise<string> {
 
 type Device = { udid: string; name: string; state: string; isAvailable: boolean };
 
-/** The booted simulator, else the first iPhone, booted and shown. */
-async function simulator(): Promise<string> {
+/** A booted simulator with the app on it, else any booted one, else the first iPhone, booted and shown. */
+async function simulator(bundle: string): Promise<string> {
   const list = JSON.parse(await run(["xcrun", "simctl", "list", "devices", "available", "-j"])) as {
     devices: Record<string, Device[]>;
   };
   const all = Object.values(list.devices).flat();
-  const booted = all.find((d) => d.state === "Booted");
-  if (booted) return booted.udid;
+  const booted = all.filter((d) => d.state === "Booted");
+  for (const d of booted)
+    if (await run(["xcrun", "simctl", "get_app_container", d.udid, bundle]).catch(() => "")) return d.udid;
+  if (booted[0]) return booted[0].udid;
   const phone = all.findLast((d) => d.name.startsWith("iPhone"));
   if (!phone) throw new Error("No iOS simulator: add one in Xcode.");
   await run(["xcrun", "simctl", "boot", phone.udid]);
@@ -119,21 +121,14 @@ export class Expo {
     const config = await run(["node", cli, "config", "--json", "--type", "public"], app);
     const bundle = (JSON.parse(config) as { ios?: { bundleIdentifier?: string } }).ios?.bundleIdentifier;
     if (!bundle) throw new Error("No ios.bundleIdentifier in the app's Expo config.");
-    const udid = await simulator();
-    await run([
-      "xcrun",
-      "simctl",
-      "launch",
-      "--terminate-running-process",
-      udid,
-      bundle,
-      "--initialUrl",
-      url,
-      "-case",
-      "1",
-    ]).catch((e: Error) => {
-      throw new Error(`${e.message}\nIs the dev build installed? Build it once: npx expo run:ios`);
-    });
+    const udid = await simulator(bundle);
+    // RCT_jsLocation is React Native's bundle host: without a dev client, --initialUrl alone doesn't pick the Metro.
+    const args = ["--initialUrl", url, "-case", "1", "-RCT_jsLocation", new URL(url).host];
+    await run(["xcrun", "simctl", "launch", "--terminate-running-process", udid, bundle, ...args]).catch(
+      (e: Error) => {
+        throw new Error(`${e.message}\nIs the dev build installed? Build it once: npx expo run:ios`);
+      },
+    );
     this.log.info("launch", `${bundle} on ${udid}`);
   }
 

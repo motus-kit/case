@@ -291,17 +291,19 @@ figure .stage[aria-busy="true"] img {
   margin: 0 auto;
   border: 0;
 }
-/* A set width is a page of its own: its background, edges you can see, a dimension line above. */
+/* A set width draws only the component, on the canvas like any other; the dimension line above says how wide. */
 .preview iframe[data-sized] {
   margin-bottom: 24px;
-  border-radius: 4px;
-  background: var(--bg);
-  box-shadow:
-    0 0 0 1px var(--edge),
-    0 18px 40px -18px rgb(0 0 0 / 0.45);
 }
-.stage.tall .preview iframe[data-sized] {
-  min-height: 280px;
+/* A doc with `canvas: { align: "start" }`, like a page: top left on its own page; centred in the index like the rest. */
+:not(.tile) > .stage:has(> .preview[data-align="start"]) {
+  align-content: start;
+}
+:not(.tile) > .stage > .preview[data-align="start"] {
+  padding-inline: 24px;
+}
+:not(.tile) > .stage > .preview[data-align="start"] :is(iframe[data-sized], .ruler) {
+  margin-inline: 0;
 }
 .ruler {
   display: flex;

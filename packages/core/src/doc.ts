@@ -31,7 +31,8 @@ export type DocSpec<P> = {
   props?: Partial<P>;
   variants?: Record<string, Partial<P>>;
   slots?: Slots<P>;
-  canvas?: { width?: number };
+  /** `width` sets the component's width, as a page would. `align` is where it sits in the viewer: `"center"` (the default) or `"start"`, top left, for pages. */
+  canvas?: { width?: number; align?: "center" | "start" };
   id?: string;
   platforms?: Platform[];
 };

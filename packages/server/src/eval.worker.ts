@@ -28,6 +28,7 @@ self.onmessage = (e: MessageEvent<{ code: string }>) => {
         links: texts(d.links),
         meta: texts(d.meta),
         width: canvas?.width,
+        align: canvas?.align === "start" ? "start" : undefined,
         props: toProps(props ?? {}),
         variants: toProps(variants ?? {}),
         slots: Object.keys(slots ?? {}),
