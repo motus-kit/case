@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Cells, useTick } from "./tick";
 
 /** What the viewfinder develops, in turn: a shot each, as `casekit shot` prints it. */
@@ -113,6 +114,12 @@ export function Case({
   still = false,
   words = false,
 }: CaseProps) {
+  const [copied, setCopied] = useState(false);
+  const copy = () =>
+    navigator.clipboard.writeText(install).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    });
   if (!words)
     return (
       <section className="panel bare" aria-label="case">
@@ -129,6 +136,23 @@ export function Case({
           <p className="sub">{children}</p>
           <div className="cmd">
             <code>{install}</code>
+            <button
+              type="button"
+              onClick={copy}
+              aria-label={copied ? "Copied" : "Copy"}
+              title={copied ? "Copied" : "Copy"}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                {copied ? (
+                  <path d="M3 8.5l3 3 7-7" />
+                ) : (
+                  <>
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                    <path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" />
+                  </>
+                )}
+              </svg>
+            </button>
           </div>
           <p className="note">React, React Native, SwiftUI and Compose. macOS and Linux. MIT.</p>
         </div>

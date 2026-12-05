@@ -81,7 +81,7 @@ input {
   align-items: center;
   gap: 12px;
   margin-top: 24px;
-  padding: 0 16px;
+  padding: 0 6px 0 16px;
   height: 42px;
   border: 1px solid var(--rule);
   border-radius: 10px;
@@ -91,6 +91,31 @@ input {
 .cmd::before {
   content: "$";
   color: var(--faint);
+}
+.cmd button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+.cmd button:hover {
+  background: var(--rule);
+  color: var(--ink);
+}
+.cmd button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Two halves that stack when narrow. The ASCII grows with the tile, so a wide tile isn't empty. */

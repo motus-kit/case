@@ -9,51 +9,65 @@ order: 2
 
 `case.config.tsx` sits at the root of a project. `casekit init` writes one. Every key is optional; an empty config works.
 
+## Every key
+
 ```tsx
 import { defineConfig } from "@motus-kit/case";
 
 export default defineConfig({
+  // Globs for component docs, from this file's folder.
+  // Default: every .doc.tsx, .doc.swift and .doc.kt.
   components: "src/**/*.doc.tsx",
+
+  // Globs for Markdown pages in the sidebar. Default: none.
   docs: "docs/**/*.md",
+
+  // The page the site opens on: a Markdown page or a component. Default: Components.
   home: "docs/intro.md",
+
+  // How Components lays out its tiles: "grid" or "rows". Default: "grid".
   tiles: "rows",
-  web: { provider: "./case.provider.tsx", css: "src/global.css" },
+
+  // Folder names never searched; .gitignore is read too.
+  // Default: node_modules, .git and the like.
+  ignore: ["fixtures"],
+
+  // Where shots and baselines go. Default: ".case".
+  out: ".case",
+
+  web: {
+    // Wraps every web doc: a component, or a file that exports one.
+    provider: "./case.provider.tsx",
+    // Stylesheets every web preview and shot loads.
+    css: ["src/reset.css", "src/global.css"],
+  },
+
+  reactNative: {
+    // Wraps every React Native doc, on the device and in the viewer.
+    provider: "./case.provider.tsx",
+  },
 });
 ```
 
-## Every key
-
-| Key                    | What it does                                                         | Default                                 |
-| ---------------------- | -------------------------------------------------------------------- | --------------------------------------- |
-| `components`           | Globs for component docs, from the config's folder                   | Every `.doc.tsx`, `.doc.swift`, `.doc.kt` |
-| `docs`                 | Globs for Markdown pages in the sidebar                              | None                                    |
-| `home`                 | The page the site opens on: a Markdown page or a component           | Components                              |
-| `tiles`                | How Components lays out its tiles: `"grid"` or `"rows"`              | `"grid"`                                |
-| `ignore`               | Folder names never searched; `.gitignore` is read too                | `node_modules`, `.git` and the like     |
-| `out`                  | Where shots and baselines go                                         | `.case`                                 |
-| `web.provider`         | Wraps every web doc: a component, or a file that exports one         | None                                    |
-| `web.css`              | Stylesheets every web doc loads                                      | None                                    |
-| `reactNative.provider` | Wraps every React Native doc, on the device and in the viewer        | None                                    |
+`casekit config` prints the config in effect, defaults filled in.
 
 ## Components
 
-Each doc is a tile on the Components page. `tiles` sets how they sit:
-
-- `"grid"` packs them. Each tile is as wide as its component, so small ones share a row.
-- `"rows"` puts one a row, as wide as the page. Good for wide components, like page sections.
+Each doc is a tile on the Components page.
 
 ```tsx
-export default defineConfig({ tiles: "rows" });
+tiles: "grid"   // packed: each tile as wide as its component, small ones share a row
+tiles: "rows"   // one a row, page wide: for wide things, like page sections
 ```
 
 ## Home
 
 Unset, the site opens on Components. `home` opens it on something else, and Components moves to its own link in the sidebar.
 
-| `home`                  | The site opens on                                      |
-| ----------------------- | ------------------------------------------------------ |
-| `"docs/intro.md"`       | That Markdown page, a path from the config's folder. It must match `docs` |
-| `"Home"`                | That component, by its doc's name, full width          |
+```tsx
+home: "docs/intro.md"   // a Markdown page, from this file's folder; docs must match it
+home: "Home"            // a component, by its doc's name, full width
+```
 
 A component home is left out of Components and the sidebar: it is the page. This site's is `Home`, the tour one after another.
 
@@ -63,17 +77,11 @@ A component home is left out of Components and the sidebar: it is the page. This
 
 ```md
 ---
-title: Get started
-folder: Guides
-order: 1
+title: Get started   # the name in the sidebar and at the top; unset, the first # heading
+folder: Guides       # the sidebar folder; "Guides/Setup" nests; unset, the top
+order: 1             # lower first in its folder; unset, A to Z after ordered pages
 ---
 ```
-
-| Field    | What it does                                                  | Default                 |
-| -------- | ------------------------------------------------------------- | ----------------------- |
-| `title`  | The name in the sidebar and at the top                        | The first `#` heading   |
-| `folder` | The sidebar folder: `"Guides"`, or `"Guides/Setup"` to nest   | The top of the sidebar  |
-| `order`  | Lower comes first in its folder                               | A to Z, after ordered pages |
 
 Pages and components share folders. Pages support headings, lists, links, code, quotes and tables; a quote at the top shows as a banner.
 
@@ -103,20 +111,28 @@ The app's own Metro loads it, on the device and in the viewer.
 
 ## Several projects
 
-A config at a monorepo's root finds every `case.config.ts(x)` below it. Each project keeps its own docs, provider and out folder; the root's provider wraps theirs. Every `web.css`, the root's and theirs, loads in every web preview, so keep a project's stylesheet to its own class names. Run `casekit start` at the root to see them all, or in one app's folder to see just it.
+A config at a monorepo's root finds every `case.config.ts(x)` below it.
+
+```text
+case.config.tsx                 # root: its provider wraps every project's
+apps/web/case.config.tsx        # each keeps its own docs, provider and out folder
+apps/mobile/case.config.tsx
+```
+
+Every `web.css`, the root's and theirs, loads in every web preview, so keep a project's stylesheet to its own class names. Run `casekit start` at the root to see them all, or in one app's folder to see just it.
 
 ## Server flags
 
-The server's own settings are flags, not config keys:
+The server's own settings are flags on `casekit start`, not config keys:
 
-| Flag                           | What it does                              | Default   |
-| ------------------------------ | ----------------------------------------- | --------- |
-| `--port n\|auto`               | Where it listens                          | `auto`    |
-| `--config path`                | Which config file                         | Found from the current folder up |
-| `--out dir`                    | Where shots go, over `out`                | `.case`   |
-| `--idle-server 30m`            | Stops when unused this long; `off` never  | `30m`     |
-| `--idle-browser 5m`            | Closes the browser when unused this long  | `5m`      |
-| `--browser pinned\|system\|<path>` | Which browser shoots                  | `pinned`  |
+```sh
+casekit start --port 8140             # where it listens; default auto
+casekit start --config path           # which config; default found from here up
+casekit start --out dir               # where shots go, over out
+casekit start --idle-server 30m       # stop when unused this long; off never stops
+casekit start --idle-browser 5m       # close the browser when unused this long
+casekit start --browser system        # which browser shoots: pinned, system or a path
+```
 
 `casekit help start` lists them all.
 

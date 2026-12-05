@@ -55,3 +55,15 @@ test("headings: anchors from their plain words, unique on the page, never empty"
   expect(ids).toEqual(["ship-a-site-like-this-one", "example", "example-2", "section"]);
   expect(plain("`idle_server` like [this](x.md) _now_")).toBe("idle_server like this now");
 });
+
+test("code: comments, strings and keywords get a class; a # inside a string doesn't", () => {
+  const out = renderToStaticMarkup(
+    <Markdown text={"```sh\n$ casekit shot 'A*'  # one\nconst a = \"#/x\" // two\n```"} />,
+  );
+  expect(out).toContain(
+    '<span class="c">$ </span>casekit shot <span class="s">&#x27;A*&#x27;</span>  <span class="c"># one</span>',
+  );
+  expect(out).toContain(
+    '<span class="k">const</span> a = <span class="s">&quot;#/x&quot;</span> <span class="c">// two</span>',
+  );
+});

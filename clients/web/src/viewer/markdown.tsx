@@ -5,6 +5,24 @@ const SAFE = /^(https?:|mailto:|#|\/|\.{0,2}\/)/i;
 const INLINE =
   /`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|\*([^*\s][^*]*?)\*|(?<!\w)_([^_\s][^_]*?)_(?!\w)|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
+/** Code's comments, strings and keywords, by one pattern for every language: colour, not parsing. */
+const TOKEN =
+  /(\/\*[\s\S]*?\*\/|(?<=^|\s)(?:#|\/\/)[^\n]*|^\$ )|("[^"\n]*"|'[^'\n]*')|\b(import|export|default|from|const|function|return|type)\b/gm;
+const paint = (text: string) => {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const m of text.matchAll(TOKEN)) {
+    out.push(
+      text.slice(at, m.index),
+      <span key={m.index} className={m[1] ? "c" : m[2] ? "s" : "k"}>
+        {m[0]}
+      </span>,
+    );
+    at = m.index + m[0].length;
+  }
+  return [...out, text.slice(at)];
+};
+
 /** A heading's words without its Markdown: a link keeps its label; `_` inside a word stays. */
 export const plain = (text: string) =>
   text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]|(?<!\w)_|_(?!\w)/g, "");
@@ -155,7 +173,7 @@ export function Markdown({ text, shift = 2, ids = false }: { text: string; shift
         if (b.kind === "code")
           return (
             <pre key={k} className="md-code" data-lang={b.lang || undefined}>
-              <code>{b.text}</code>
+              <code>{paint(b.text)}</code>
             </pre>
           );
         if (b.kind === "table")
