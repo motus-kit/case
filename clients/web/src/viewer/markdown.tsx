@@ -5,6 +5,14 @@ const SAFE = /^(https?:|mailto:|#|\/|\.{0,2}\/)/i;
 const INLINE =
   /`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|\*([^*\s][^*]*?)\*|(?<!\w)_([^_\s][^_]*?)_(?!\w)|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
+/** A heading's anchor: its plain words, lowercased and dashed. */
+export const slug = (text: string) =>
+  text
+    .replace(/[`*_]|\]\([^)]*\)|\[/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 export function Inline({ text }: { text: string }): ReactNode {
   const out: ReactNode[] = [];
   let at = 0;
@@ -112,7 +120,7 @@ export function Markdown({ text, shift = 2 }: { text: string; shift?: number }) 
         if (b.kind === "h") {
           const H = `h${Math.min(6, b.level + shift)}` as "h3";
           return (
-            <H key={k}>
+            <H key={k} id={slug(b.text)}>
               <Inline text={b.text} />
             </H>
           );

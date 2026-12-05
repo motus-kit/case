@@ -188,18 +188,8 @@ export function ShotGroups({ shots, live }: { shots: ShotData[]; live: boolean }
   ));
 }
 
-/** Columns a tile takes: as wide as its component, two for one that fills its tile. Only grows, so a tile never flips back and forth. */
-function span(id: string, width: number, fills: boolean): number {
-  spanned[id] = Math.max(spanned[id] ?? 1, fills ? 2 : width > 540 ? 3 : width > 260 ? 2 : 1);
-  return spanned[id];
-}
-
-/** Spans outlive the index, so coming back to it lays the tiles out as they were, without a jump. */
-const spanned: Record<string, number> = {};
-
 export function Index({ query, clear }: { query: string; clear(): void }) {
   const { docs = [] } = useStore();
-  const [spans, setSpans] = useState<Record<string, number>>(() => ({ ...spanned }));
   const list = docs.filter((d) => d.id.toLowerCase().includes(query.toLowerCase()));
   if (!docs.length)
     return (
@@ -219,7 +209,7 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
   return (
     <div className="grid tiles">
       {list.map((d) => (
-        <article key={d.path} className={`tile w${spans[d.id] ?? 1}`}>
+        <article key={d.path} className="tile">
           <header>
             <h3>
               {/* Stretched over the whole tile, so the tile is the link. */}
@@ -228,18 +218,7 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
           </header>
           {/* A look, not a control: Tab goes tile to tile. */}
           <div className="stage" inert>
-            {d.error ? (
-              <Failed message={d.error} />
-            ) : (
-              <Preview
-                id={d.id}
-                variant="default"
-                onSize={(w, fills) => {
-                  const n = span(d.id, w, fills);
-                  setSpans((s) => (s[d.id] === n ? s : { ...s, [d.id]: n }));
-                }}
-              />
-            )}
+            {d.error ? <Failed message={d.error} /> : <Preview id={d.id} variant="default" />}
           </div>
         </article>
       ))}

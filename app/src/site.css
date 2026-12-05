@@ -1,0 +1,194 @@
+/* The tour's look: the viewer's neutrals and its one blue, Plex for words, ASCII for pictures. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+
+:root {
+  --ink: #18181a;
+  --dim: #66676d;
+  --faint: #b4b5bb;
+  --rule: #e6e6e9;
+  --soft: #f6f6f7;
+  --blue: #0a7cc4;
+  --mark: #d6246e;
+  --ok: #1d7a46;
+  --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --ink: #f0f0f1;
+  --dim: #97989f;
+  --faint: #4a4b52;
+  --rule: #232326;
+  --soft: #131315;
+  --blue: #7cc7ff;
+  --mark: #ff6fa8;
+  --ok: #6fd39a;
+  color-scheme: dark;
+}
+body {
+  color: var(--ink);
+  font: 15px / 1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+/* ASCII: one cell a character, rows touching, so lines join. */
+.ascii {
+  margin: 0;
+  font: 13px / 1.2 var(--mono);
+  white-space: pre;
+  color: var(--ink);
+  font-variant-ligatures: none;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ascii .d {
+  color: var(--faint);
+}
+.ascii .b {
+  color: var(--blue);
+}
+.ascii .m {
+  color: var(--mark);
+}
+
+.lede {
+  max-width: 34ch;
+  margin: 0;
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.sub {
+  max-width: 52ch;
+  margin: 14px 0 0;
+  color: var(--dim);
+}
+.note {
+  margin: 12px 0 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+/* A command to copy. */
+.cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 0 6px 0 14px;
+  height: 42px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--soft);
+  font: 14px var(--mono);
+}
+.cmd::before {
+  content: "$";
+  color: var(--faint);
+}
+.cmd button {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--soft);
+  font: 500 12px var(--sans);
+  cursor: pointer;
+}
+
+/* Two halves that stack when narrow. */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 32px 48px;
+  padding: 8px 0;
+}
+.split > * {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--soft);
+  border: 1px solid var(--rule);
+}
+.seg button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--soft);
+}
+
+/* A terminal: the page's own colours, set in the mono face. */
+.term {
+  width: 540px;
+  max-width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.term > header {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.term > header i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.term pre {
+  min-height: 9.6em;
+  padding: 14px 16px 18px;
+  overflow-x: auto;
+  font: 13px / 1.6 var(--mono);
+  white-space: pre;
+  margin: 0;
+}
+.term .in::before {
+  content: "$ ";
+  color: var(--faint);
+}
+.term .caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  background: var(--blue);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* A row of figures under a picture. */
+@media (prefers-reduced-motion: reduce) {
+  .term .caret {
+    animation: none;
+  }
+}

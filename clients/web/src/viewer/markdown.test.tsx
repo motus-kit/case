@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { blocks, Inline, Markdown } from "./markdown";
+import { blocks, Inline, Markdown, slug } from "./markdown";
 
 const html = (text: string) => renderToStaticMarkup(<Inline text={text} />);
 
@@ -24,5 +24,11 @@ test("inline: code, bold, italic and safe links", () => {
 });
 
 test("headings move down under the page's", () => {
-  expect(renderToStaticMarkup(<Markdown text="# A" shift={1} />)).toBe('<div class="md"><h2>A</h2></div>');
+  expect(renderToStaticMarkup(<Markdown text="# A" shift={1} />)).toBe(
+    '<div class="md"><h2 id="a">A</h2></div>',
+  );
+});
+
+test("slug: heading text as an anchor", () => {
+  expect(slug("Ship a `site` like [this](x.md) one!")).toBe("ship-a-site-like-this-one");
 });

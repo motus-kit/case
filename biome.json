@@ -16,7 +16,8 @@
       "!**/*.golden",
       "!**/SKILL.md",
       "!**/*.doc.md",
-      "!examples/web/docs"
+      "!examples/web/docs",
+      "!app/docs"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },

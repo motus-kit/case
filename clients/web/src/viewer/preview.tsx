@@ -16,7 +16,6 @@ type Props = {
   variant: string;
   width?: number | undefined;
   onAction?(a: Called): void;
-  onSize?(width: number, fills: boolean): void;
 };
 
 export function Preview(p: Props) {
@@ -124,8 +123,6 @@ function Frame(p: Props & { src: string; app?: boolean }) {
   const mode = useShown();
   const onAction = useRef(p.onAction);
   onAction.current = p.onAction;
-  const onSize = useRef(p.onSize);
-  onSize.current = p.onSize;
   const overrides = docs?.find((d) => d.id === id)?.overrides?.[variant];
   const rev = manifest?.docs[id]?.rev;
   const seen = useRef(rev);
@@ -173,8 +170,6 @@ function Frame(p: Props & { src: string; app?: boolean }) {
       // A set width has no padding round it (the shot's own), so nothing to add below either.
       const below = ref.current?.hasAttribute("data-sized") ? 0 : 16;
       setHeight(Math.max(48, Math.ceil(r.y + r.height + below)));
-      const frame = ref.current?.clientWidth ?? 0;
-      if (r.width) onSize.current?.(r.width, r.width >= frame - 40);
     };
     const on = (e: MessageEvent<FromFrame>) => {
       if (!ref.current || e.source !== ref.current.contentWindow) return;

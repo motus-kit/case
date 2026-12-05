@@ -1,5 +1,6 @@
 // The sidebar: Markdown pages and components, in the folders they name.
-import { Markdown } from "./markdown";
+import { Contents, type Entry } from "./component";
+import { blocks, Markdown, slug } from "./markdown";
 import { docHref, type Info, type Page, pageHref, useStore } from "./state";
 
 type Item = { href: string; label: string; on: boolean; bad: boolean; order?: number | undefined };
@@ -100,26 +101,35 @@ export function DocPage({ path }: { path: string }) {
         No page {path}. <a href="#/">Overview</a>
       </p>
     );
+  // Its ## and ### headings, for the column on the right.
+  const entries: Entry[] = blocks(page.body).flatMap((b) =>
+    b.kind === "h" && (b.level === 2 || b.level === 3)
+      ? [{ id: slug(b.text), label: b.text.replace(/[`*_]/g, ""), deep: b.level === 3 }]
+      : [],
+  );
   return (
-    <article className="doc-page">
-      <header className="hero">
-        <div className="crumbs">
-          {page.folder
-            ?.split("/")
-            .filter(Boolean)
-            .map((f) => (
-              <span key={f}>
-                {f}
-                <span aria-hidden="true"> /</span>
-              </span>
-            ))}
-          <code>{page.path}</code>
+    <div className="doc doc-page">
+      <article className="doc-body">
+        <header className="hero">
+          <div className="crumbs">
+            {page.folder
+              ?.split("/")
+              .filter(Boolean)
+              .map((f) => (
+                <span key={f}>
+                  {f}
+                  <span aria-hidden="true"> /</span>
+                </span>
+              ))}
+            <code>{page.path}</code>
+          </div>
+          <h1>{page.title}</h1>
+        </header>
+        <div className="pad">
+          <Markdown text={page.body} shift={0} />
         </div>
-        <h1>{page.title}</h1>
-      </header>
-      <div className="pad">
-        <Markdown text={page.body} shift={0} />
-      </div>
-    </article>
+      </article>
+      {entries.length > 1 && <Contents entries={entries} />}
+    </div>
   );
 }
