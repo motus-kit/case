@@ -74,6 +74,7 @@ export function Platforms({ lit }: PlatformsProps) {
   const on = lit ?? t % PLATFORMS.length;
   return (
     <Panel
+      flip
       title="One doc, four platforms"
       text="The same doc and the same CLI everywhere. case drives the real renderer: a browser, the iOS simulator, an Android emulator."
     >

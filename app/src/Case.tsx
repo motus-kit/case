@@ -59,7 +59,7 @@ function Finder({ still }: { still: boolean }) {
   const shot = SHOTS[Math.floor(t / cycle) % SHOTS.length] ?? SHOTS[0];
   const scan = t % cycle;
   const pic = shot?.pic.map((l) => l.padEnd(W)) ?? [];
-  const rows = [`+--${" ".repeat(W - 4)}--+`];
+  const rows = [`+--${" ".repeat(W - 6)}--+`];
   const keys: string[] = [" "];
   for (let r = 0; r < H; r++) {
     const line =
@@ -73,7 +73,7 @@ function Finder({ still }: { still: boolean }) {
     );
     keys.push(r < scan ? " " : r === scan ? "b" : "d");
   }
-  rows.push(`+--${" ".repeat(W - 4)}--+`);
+  rows.push(`+--${" ".repeat(W - 6)}--+`);
   keys.push(" ");
   const done = scan > H;
   return (
@@ -82,7 +82,7 @@ function Finder({ still }: { still: boolean }) {
         rows={rows}
         paint={(r, c) => (c === 0 || c === W - 1 || r === 0 || r === H + 1 ? "d" : (keys[r] ?? " "))}
       />
-      <pre className="ascii" style={{ marginTop: 14, fontSize: 12 }}>
+      <pre className="ascii" style={{ marginTop: 14 }}>
         <span className="d">$ </span>
         {shot?.cmd}
         {"\n"}

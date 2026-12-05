@@ -67,6 +67,7 @@ export function Terminal({ session = "shot", still = false }: TerminalProps) {
   const typing = shown.findIndex((n, i) => n < (lines[i]?.length ?? 0));
   return (
     <Panel
+      flip
       title="Output you can grep"
       text="One line a result, the path first. Add --json to any command for the same thing as data."
     >

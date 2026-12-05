@@ -119,6 +119,14 @@ input {
   .panel .pic {
     justify-items: end;
   }
+  /* Flipped: the picture on the left edge, the words on the right. */
+  .split.art.flip {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .panel .flip .pic {
+    order: -1;
+    justify-items: start;
+  }
 }
 .panel .ascii {
   font-size: clamp(10px, 2.2cqi, 15px);

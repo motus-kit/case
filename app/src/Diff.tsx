@@ -46,6 +46,7 @@ export function Diff({ view }: DiffProps) {
   const rows = on === "Was" ? WAS : NOW;
   return (
     <Panel
+      flip
       title="See what changed"
       text="casekit check holds every shot against its accepted baseline. It prints how much moved and where, and exits 6 so CI stops."
     >
