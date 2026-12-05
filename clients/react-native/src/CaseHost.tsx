@@ -129,7 +129,9 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
       if ((await Promise.race([images(box.current), late])) && !failure.current)
         throw new RpcError(Code.renderTimeout, `images took over ${IMAGES_MS} ms`);
       await settle(box.current, frame);
-      const rect = await measure();
+      let rect = await measure();
+      // A native view can take its size after React is done (a SwiftUI host, say): give it a second.
+      for (let i = 0; i < 60 && !(rect.width && rect.height); i++) rect = await frame().then(measure);
       const f = failure.current as Failure | undefined;
       const error = f && (await explain(f.e, f.componentStack));
       if (error) return { rect, settle: Date.now() - start, error };
