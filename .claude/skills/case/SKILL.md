@@ -35,12 +35,16 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | `casekit shot Button --fields path`                                       | only the PNG path                                          |
 | `casekit shot Button --watch --json`                                      | a JSON line each time a save changes the shot; stop it when done |
 | `casekit tree Button`                                                     | what rendered as text: role, name, box; `small`, `unnamed` flag controls hard to tap or read aloud |
+| `casekit accept Button`, `casekit accept`                                  | make the latest shots the baselines; no id: every changed one |
 | `casekit check`                                                           | every doc against its baseline; run it before calling work done; exit 6 is a change to look at |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button`, `casekit open Button --no-launch`                  | show it in the open viewer, else a browser; or print the URL |
 | `casekit logs --level warn --since 5m`                                    | what went wrong; `--req r42` for one request               |
 | `casekit status`, `casekit doctor`                                        | server state; missing browser (`casekit doctor --install`) |
-| `casekit init [--provider]`                                               | first-time setup                                           |
+| `casekit start`, `casekit stop`                                           | run the server and open the viewer; stop it                |
+| `casekit config`                                                          | the config in effect                                       |
+| `casekit build --out dist`                                                | the viewer and every web doc as a static site              |
+| `casekit init [--provider]`, `casekit skill`                              | first-time setup; write this skill for the repo's agents   |
 
 `casekit help <command>` lists flags; `casekit --help --json` is the whole interface as data. Every command takes `--json`. Nothing prompts.
 
@@ -52,11 +56,15 @@ PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is cop
 Sharing the server with other agents? Add `--session <you>` to `set` and `shot`: your props stay yours, and shots go to `<target>@<you>/`, held against the one baseline but never accepted.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
 
-React Native: `--target react-native` needs the app running as the case host: `casekit start --platform ios`. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
+## Setup
 
-SwiftUI: `--target ios` needs the app running in a simulator on its `CaseHost` screen. New values in a `.doc.swift` need no rebuild. `rebuild the app` means it: build, install, launch, shoot again.
+Web: `npm i @motus-kit/case-web`, `npm i -D @motus-kit/case typescript`, `npx casekit init`.
 
-Compose: the same with `--target android` and `.doc.kt`, on an emulator or device that `adb devices` lists.
+React Native: `npm i @motus-kit/case-react-native`, `npm i -D @motus-kit/case`; in `metro.config.js` wrap with `withCase` from `@motus-kit/case-react-native/metro`. `--target react-native` needs the app running as the case host: `casekit start --platform ios`. `not fresh` there often means a syntax error, or a module that throws, in any file: fix it, shoot again.
+
+SwiftUI: the case repo as a Swift package, `CaseKit` linked, `CasePlugin` as a build tool plugin. A `.doc.swift` is a `CaseDoc` struct: `Props: Codable`, `variants`, `body(_ p:)`. `--target ios` needs the app running in a simulator on its `CaseHost()` screen. New values in a `.doc.swift` need no rebuild. `rebuild the app` means it: build, install, launch, shoot again.
+
+Compose: `debugImplementation` of `com.motus-kit:case-android`, `kspDebug` of `com.motus-kit:case-ksp`. A `.doc.kt` is an `@CaseDoc` object: `Props` data class, `variants`, `@Composable Render(p)`. Then the same as SwiftUI with `--target android`, on an emulator or device that `adb devices` lists.
 
 SwiftUI and Compose shots are drawn by the app: no status bar, keyboard, or Compose dialogs and popups. Add `--capture device` to shoot the device's screen instead.
 
@@ -81,6 +89,23 @@ export default doc(Button, {
 - The viewer's API table and description come from doc comments on the component and its props. `description: "…"` (Markdown) in the doc overrides the component's. `status`, `accessibility` (Markdown), `links` and `meta` (label to text) add to the page; a Source link to GitHub or GitLab comes from the git remote.
 - `Button.doc.md` beside any doc (`.tsx`, `.swift`, `.kt`) is free Markdown. Optional front matter: `status: beta`, `description`, `accessibility`, `links:` with indented `label: url` lines; other keys show as facts. Text before the first `##` sits under the title; each `## Heading` is a page section in written order. `## Playground`, `## Variants`, `## API` or `## Screenshots` places that part there with the text above it; unnamed parts keep their place.
 - `folder: "Forms"` lists a component in that sidebar folder (`A/B` nests); unset, under Components. Markdown pages come from `docs: "docs/**/*.md"` in `case.config.tsx` (none by default), with optional front matter `title`, `folder`, `order`. Component globs are `components:`.
-- Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).
 - Use fixed data: no clocks, random values or network.
+
+## Config
+
+`case.config.tsx` (`defineConfig` from `@motus-kit/case`); every key optional:
+
+| Key | Does | Default |
+| --- | --- | --- |
+| `components` | globs for docs | every `.doc.tsx`, `.doc.swift`, `.doc.kt` |
+| `docs` | globs for Markdown pages | none |
+| `home` | the page the site opens on: `"docs/intro.md"` or a component, `"Home"` | Components |
+| `tiles` | Components page: `"grid"` or `"rows"` | `"grid"` |
+| `ignore` | folder names never searched (`.gitignore` too) | `node_modules`, `.git`… |
+| `out` | shots and baselines | `.case` |
+| `web.provider` | wraps every web doc: inline, or a path | none |
+| `web.css` | stylesheets every preview and shot loads | none |
+| `reactNative.provider` | wraps every React Native doc | none |
+
+A root config finds each `case.config.ts(x)` below it; the root's provider wraps theirs. Server settings are `casekit start` flags (`--port`, `--out`, `--idle-server 30m`, `--browser`): `casekit help start`.
 <!-- case:end -->

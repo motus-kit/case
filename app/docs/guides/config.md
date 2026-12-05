@@ -5,6 +5,8 @@ order: 2
 
 # Config
 
+> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+
 `case.config.tsx` sits at the root of a project. `casekit init` writes one. Every key is optional; an empty config works.
 
 ```tsx
@@ -73,7 +75,7 @@ order: 1
 | `folder` | The sidebar folder: `"Guides"`, or `"Guides/Setup"` to nest   | The top of the sidebar  |
 | `order`  | Lower comes first in its folder                               | A to Z, after ordered pages |
 
-Pages and components share folders. Pages support headings, lists, links, code, quotes and tables.
+Pages and components share folders. Pages support headings, lists, links, code, quotes and tables; a quote at the top shows as a banner.
 
 ## Web
 

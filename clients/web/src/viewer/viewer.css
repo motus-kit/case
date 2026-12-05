@@ -997,6 +997,16 @@ nav .none {
   border-left: 2px solid var(--line);
   color: var(--muted);
 }
+/* A page that opens with a quote: a banner over the page. */
+.md > blockquote:first-child {
+  margin-bottom: 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--name);
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 14px;
+}
 .md code {
   font-family: var(--mono);
   font-size: 0.9em;

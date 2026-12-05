@@ -5,6 +5,8 @@ order: 1
 
 # Writing docs
 
+> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+
 A doc is a small file beside a component: the props to render it with, and its variants.
 
 ```tsx

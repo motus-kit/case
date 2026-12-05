@@ -5,6 +5,8 @@ order: 3
 
 # CLI
 
+> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+
 | Command                            | What it does                                     |
 | ---------------------------------- | ------------------------------------------------ |
 | `casekit init`                     | Write `case.config.tsx`                          |

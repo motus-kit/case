@@ -5,6 +5,8 @@ order: 4
 
 # Compose
 
+> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+
 Add `debugImplementation` of `com.motus-kit:case-android` and `kspDebug` of `com.motus-kit:case-ksp`. Then a doc beside a composable:
 
 ```kotlin

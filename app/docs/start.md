@@ -4,6 +4,8 @@ order: 1
 
 # Get started
 
+> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+
 In a React project, with Node. No Bun needed. macOS and Linux, arm64 and x64.
 
 ```sh
