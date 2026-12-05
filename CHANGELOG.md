@@ -2,6 +2,28 @@
 
 Every package shares one version. Each release covers the pull requests merged since the one before; `pnpm release` drafts it ([RELEASE.md](RELEASE.md)).
 
+## 0.3.0 (2026-12-05)
+
+### Added
+
+- Markdown pages in the sidebar: `docs: "docs/**/*.md"` lists them, front matter sets `title`, `folder` and `order`, and `doc(X, { folder })` puts components in the same folders. Pages show in the viewer and in `casekit build` sites, with an "On this page" list and heading anchors (#41, #42)
+- `home` opens the site on a Markdown page or a component, and `tiles: "rows"` lays Components out one a row (#42)
+- `web: { css: [...] }` loads global stylesheets into every web preview and shot, without a provider (#42)
+- Code samples on Markdown pages are coloured: comments and strings everywhere, keywords in JS and TS (#42, #43)
+- case's own site, built with `casekit build`: https://motus-kit.github.io/case/ (#42)
+- On npm: `@motus-kit/case`, published from this repo by trusted publishing (#37, #38)
+
+### Changed
+
+- **Breaking:** component globs move from `docs:` to `components:` in `case.config`. An old `docs:` with component globs fails with a message saying to rename it (#41)
+
+### Fixed
+
+- React Native on web: a package entry that also exports a native-only view no longer stops every doc; only docs using that view show "Didn't render" (#40)
+- React Native shots launch on a booted simulator that has the app and load from case's Metro; a native view that sizes itself late is measured again (#40)
+- SwiftUI shots stay light in dark mode (#40)
+- Previews keep a doc's canvas width, drawn smaller instead of cut off (#40)
+
 ## 0.2.0 (2026-12-04)
 
 ### Added
