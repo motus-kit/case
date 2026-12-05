@@ -60,7 +60,11 @@ export type UserConfig = {
   ignore?: string[];
   out?: string;
   /** Wraps every web doc: a component here, or a file whose default export is one. Read with packages stubbed. */
-  web?: { provider?: string | ((props: { children: never }) => unknown) };
+  web?: {
+    provider?: string | ((props: { children: never }) => unknown);
+    /** Stylesheets every web doc loads, as paths from this folder: "src/site.css". */
+    css?: string | string[];
+  };
   /** Wraps every React Native doc, on the device and in the viewer. Loaded by the app's Metro. */
   reactNative?: { provider?: string | ((props: { children: never }) => unknown) };
 };

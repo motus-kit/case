@@ -225,7 +225,8 @@ export class Web {
     const arg = projects.length
       ? `[${[ref(0), ...projects.map((_, i) => `compose(${ref(0)}, ${ref(i + 1)})`)].join(", ")}]`
       : ref(0);
-    const main = `import { boot, compose } from ${JSON.stringify(frame)}; ${imports.join(" ")} boot(${arg});`;
+    const css = this.config.css.map((f) => `import ${JSON.stringify(f)};`).join(" ");
+    const main = `import { boot, compose } from ${JSON.stringify(frame)}; ${css} ${imports.join(" ")} boot(${arg});`;
     const go = (d: WebEntry[]) => run(this.config, [MAIN, ...d.map((x) => x.file)], this.prod, main);
     const failed: ManifestData["docs"] = {};
     let r = await go(docs);

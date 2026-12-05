@@ -15,4 +15,10 @@ export default defineConfig({
 });
 ```
 
-Import your global CSS in `case.config.tsx`, as this site does, and every preview and shot has it.
+Global stylesheets go in `web.css`, as this site's do. Every preview and shot loads them:
+
+```tsx
+export default defineConfig({
+  web: { css: ["src/global.css"] },
+});
+```
