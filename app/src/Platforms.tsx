@@ -77,7 +77,6 @@ export function Platforms({ lit, words = false }: PlatformsProps) {
   return (
     <Panel
       words={words}
-      flip
       title="One doc, four platforms"
       text="The same doc and the same CLI everywhere. case drives the real renderer: a browser, the iOS simulator, an Android emulator."
     >

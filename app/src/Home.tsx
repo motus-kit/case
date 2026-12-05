@@ -13,7 +13,7 @@ export type HomeProps = {
 /** The site's front page, `home` in its config: the tour, top to bottom, sides alternating. */
 export function Home({ still = false }: HomeProps) {
   return (
-    <div style={{ display: "grid", gap: 72 }}>
+    <div className="tour">
       <Case words still={still} />
       <Diff words {...(still ? { view: "Now" as const } : {})} />
       <Loop words still={still} />

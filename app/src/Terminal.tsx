@@ -70,7 +70,6 @@ export function Terminal({ session = "shot", still = false, words = false }: Ter
   return (
     <Panel
       words={words}
-      flip
       title="Output you can grep"
       text="One line a result, the path first. Add --json to any command for the same thing as data."
     >

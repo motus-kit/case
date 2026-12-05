@@ -133,40 +133,56 @@ input {
 .split {
   display: grid;
   align-items: center;
-  gap: 32px 56px;
-  padding: 8px 0;
+  gap: 32px 64px;
 }
 .split > * {
   min-width: 0;
 }
+/* Wide: the words in a narrow column on the left, the picture in a wider one on the right, on every tile. */
 @container panel (min-width: 760px) {
   .split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
-  .split.art {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-  /* Wide: words on the left edge, the picture on the right, the gap between them. */
-  .panel .pic {
-    justify-items: end;
-  }
-  /* Flipped: the picture on the left edge, the words on the right. */
-  .split.art.flip {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-  .panel .flip .pic {
-    order: -1;
-    justify-items: start;
-  }
-  /* Its words end at the right edge, where the other tiles' pictures end. */
-  .panel .flip > :first-child {
-    justify-self: end;
-    width: min(100%, 52ch);
-  }
+}
+/* The picture on a stage: one frame for every tile, so the tour reads as one set. */
+.split > .pic {
+  min-height: 300px;
+  padding: 32px 24px;
+  place-content: center;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--soft);
+}
+/* A terminal is its own frame: it fills the stage, with no second border. */
+.split > .pic:has(> .term) {
+  place-content: stretch;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.split > .pic > .term {
+  width: 100%;
+  min-height: 300px;
+}
+.split > .pic > .term {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+/* The home page: the tour, one tile after another, a rule between them. */
+.tour > .panel {
+  padding: 56px 0;
+}
+.tour > .panel:first-child {
+  padding-top: 8px;
+}
+.tour > .panel + .panel {
+  border-top: 1px solid var(--rule);
 }
 /* Stacked: the picture centred under the words, as big as the width allows. */
 .panel .ascii {
-  font-size: clamp(10px, 2.6cqi, 16px);
+  font-size: clamp(8px, 2.6cqi, 16px);
 }
 /* Phone: a speed row puts its name over its bar, and terminal lines wrap. */
 @container panel (max-width: 480px) {
@@ -300,5 +316,19 @@ input {
 @media (prefers-reduced-motion: reduce) {
   .term .caret {
     animation: none;
+  }
+}
+
+/* Phone: a stage only as tall as its picture, with less padding, so the ASCII fits. */
+@container panel (max-width: 480px) {
+  .split > .pic,
+  .split > .pic > .term {
+    min-height: 0;
+  }
+  .split > .pic {
+    padding: 20px 8px;
+  }
+  .tour > .panel {
+    padding: 40px 0;
   }
 }

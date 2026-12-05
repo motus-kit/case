@@ -50,7 +50,6 @@ export function Diff({ view, words = false }: DiffProps) {
   return (
     <Panel
       words={words}
-      flip
       title="See what changed"
       text="casekit check holds every shot against its accepted baseline. It prints how much moved and where, and exits 6 so CI stops."
     >
