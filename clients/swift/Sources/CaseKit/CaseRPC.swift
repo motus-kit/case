@@ -71,6 +71,10 @@ enum CaseRPC {
     case debug
   }
 
+  struct PagesChanged: CaseNote {
+    static let method = "pages.changed"
+  }
+
   struct PropsChanged: CaseNote {
     static let method = "props.changed"
     var ref: DocRef

@@ -5,10 +5,10 @@ import type { Failure } from "./lint/rules";
 
 export const BUDGETS: Record<string, number> = {
   "packages/core": 900,
-  "packages/server": 5050,
+  "packages/server": 5150,
   "packages/cli": 1280,
   "packages/gen": 500,
-  "clients/web": 2460,
+  "clients/web": 2580,
   "clients/react-native": 1000,
 };
 

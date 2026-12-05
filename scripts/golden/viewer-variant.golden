@@ -5,7 +5,7 @@ button Dark
 nav
   input search ""
   a Overview
-  h2 Components
+  summary Components
   a Bad
   a Button
   a Throws

@@ -16,6 +16,7 @@ type DocData = {
   meta?: Record<string, string>;
   width?: number;
   align?: "start";
+  folder?: string;
   props: Record<string, Json>;
   variants: Record<string, Record<string, Json>>;
   slots: string[];

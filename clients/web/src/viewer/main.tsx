@@ -5,7 +5,8 @@ import { Monitor, Moon, Sun } from "./icons";
 import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Index } from "./pages";
-import { dismiss, docHref, startStore, useStore } from "./state";
+import { dismiss, startStore, useStore } from "./state";
+import { DocPage, Tree } from "./tree";
 import "./viewer.css";
 import "./controls.css";
 
@@ -36,6 +37,7 @@ function Page({ route, query, find }: { route: string[]; query: string; find(q: 
   const [name = "", id, variant] = route;
   if (!name) return <Index query={query} clear={() => find("")} />;
   if (name === "c" && id) return <Component key={id} id={id} variant={variant} />;
+  if (name === "d" && id) return <DocPage path={route.slice(1).join("/")} />;
   return (
     <p className="pad" role="alert">
       No such page. <a href="#/">All components</a>
@@ -72,32 +74,20 @@ function Mode() {
 const logo = `data:image/svg+xml,${encodeURIComponent(LOGO)}`;
 
 function Nav({ route, query, find }: { route: string[]; query: string; find(q: string): void }) {
-  const { docs = [], manifest } = useStore();
-  const link = (href: string, label: string, on: boolean, bad = false) => (
-    <a key={href} href={href} aria-current={on ? "page" : undefined}>
-      {label}
-      {bad && <i title="Has an error" />}
-    </a>
-  );
-  const ids = [...new Set(docs.map((d) => d.id))];
-  const shown = ids.filter((id) => id.toLowerCase().includes(query.toLowerCase()));
   return (
     <nav>
       <input
         className="input"
         type="search"
         placeholder="Filter"
-        aria-label="Filter components"
+        aria-label="Filter pages and components"
         value={query}
         onChange={(e) => find(e.target.value)}
       />
-      {link("#/", "Overview", !route[0])}
-      <h2>Components</h2>
-      {shown.map((id) => {
-        const bad = manifest?.docs[id]?.error ?? docs.some((d) => d.id === id && d.error);
-        return link(docHref(id), id, route[0] === "c" && route[1] === id, Boolean(bad));
-      })}
-      {!shown.length && <p className="muted none">No matches</p>}
+      <a href="#/" aria-current={route[0] ? undefined : "page"}>
+        Overview
+      </a>
+      <Tree route={route} query={query} />
     </nav>
   );
 }

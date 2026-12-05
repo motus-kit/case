@@ -4,7 +4,7 @@ import { defineConfig } from "@motus-kit/case";
 import type { ReactNode } from "react";
 
 export default defineConfig({
-  docs: ["src/**/*.doc.tsx", "../../packages/ui/src/**/*.doc.tsx"],
+  components: ["src/**/*.doc.tsx", "../../packages/ui/src/**/*.doc.tsx"],
   reactNative: {
     provider: ({ children }: { children: ReactNode }) => (
       <ThemeProvider scheme="light">{children}</ThemeProvider>

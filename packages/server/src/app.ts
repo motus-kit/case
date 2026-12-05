@@ -8,11 +8,12 @@ import { type Config, projectOf, showConfig } from "./config";
 import type { Conn, Ctx } from "./ctx";
 import { type Devices, localDevices } from "./devices";
 import { isDoc } from "./discover";
-import { type DocEntry, Docs, propDiff, refName } from "./docs";
+import { Docs, docError, propDiff, refName } from "./docs";
 import { Inspect } from "./inspect";
 import { compile } from "./jsx";
 import type { Log } from "./log";
 import { Native } from "./native";
+import { Pages } from "./pages";
 import { type Client, Pool } from "./pool";
 import { writeRegistry } from "./registry";
 import { type ShotData, Shots } from "./shots";
@@ -24,6 +25,7 @@ const ms = (since: number) => `${Math.round(performance.now() - since)}ms`;
 
 export class App {
   readonly docs: Docs;
+  readonly pages: Pages;
   readonly inspect: Inspect;
   readonly web: Web;
   readonly pool: Pool;
@@ -55,6 +57,7 @@ export class App {
     private readonly devices: Devices = localDevices(),
   ) {
     this.docs = new Docs(config);
+    this.pages = new Pages(config);
     this.web = new Web(config);
     this.pool = new Pool(config, log);
     const outs = config.projects.map((p) => p.out);
@@ -69,12 +72,12 @@ export class App {
   start(): Promise<void> {
     this.pool.url = this.url;
     const t = performance.now();
-    this.#scanned = this.docs.scan().then(() => {
+    this.#scanned = Promise.all([this.docs.scan(), this.pages.scan()]).then(() => {
       const count = (p: (typeof ALL)[number]) =>
         this.docs.all().filter((e) => e.platforms.includes(p)).length;
       this.log.info("docs", [this.docs.entries.size, ...ALL.map((p) => `${p} ${count(p)}`)].join(" "));
       this.#reach();
-      for (const e of this.docs.all()) if (e.error) this.#docError(e);
+      for (const e of this.docs.all()) if (e.error) this.log.error("error", docError(this.config.root, e));
       writeRegistry(this.config, this.docs, this.url);
     });
     this.#unwatch = watchFiles(this.config, this.#changed);
@@ -86,12 +89,6 @@ export class App {
   #reach(): void {
     if (this.docs.all().some((e) => e.platforms.includes("android")))
       this.devices.reach?.(Number(new URL(this.url).port));
-  }
-
-  #docError(e: DocEntry): void {
-    const file = displayPath(this.config.root, e.file);
-    const at = e.error?.includes(` at ${file}:`) ? "" : ` at ${file}`;
-    this.log.error("error", `doc ${e.id} ${e.error}${at}`);
   }
 
   #webDocs(): { id: string; file: string }[] {
@@ -109,6 +106,7 @@ export class App {
     if (path && files.includes(path)) this.log.warn("warn", "config changed; run casekit stop to apply it");
     const docs = new Set(files.flatMap((f) => this.docs.dependents(f)));
     for (const f of files) if (isDoc(this.config, f)) docs.add(f);
+    if (await this.pages.changed(files)) this.broadcast("viewer", (p) => p.notify("pages.changed", {}));
     const matters = files.filter((f) => docs.has(f) || this.web.uses(f) || this.docs.dependents(f).length);
     if (!matters.length && !docs.size) return;
     this.#saved = Date.now();
@@ -136,7 +134,7 @@ export class App {
       }
       const now = await this.docs.refresh(f);
       ids.push(now.id);
-      if (now.error) this.#docError(now);
+      if (now.error) this.log.error("error", docError(this.config.root, now));
       else this.log.info("doc", old ? `changed ${now.id}${propDiff(old, now)}` : `added ${now.id}`);
     }
     if (ids.length) this.broadcast("viewer", (p) => p.notify("docs.changed", { ids }));
@@ -217,6 +215,7 @@ export class App {
       await this.#scanned;
       return this.inspect.list(q);
     },
+    "pages.list": () => this.#scanned.then(() => this.pages.list()),
     "docs.inspect": async ({ id, platform }) => this.inspect.get((await this.#ref(id)).id, platform),
     "docs.show": async ({ ref }) => {
       const found = await this.#ref(refName(ref));

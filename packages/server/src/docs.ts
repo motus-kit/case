@@ -152,6 +152,7 @@ export class Docs {
       ...(data?.fills && Object.keys(data.fills).length ? { fills: data.fills } : {}),
       ...(data?.width ? { width: data.width } : {}),
       ...(data?.align ? { align: data.align } : {}),
+      ...(data?.folder ? { folder: data.folder } : {}),
       ...(full && data ? { props: data.props, variantProps: data.variants } : {}),
       ...(overrides ? { overrides } : {}),
       ...(e.error ? { error: e.error } : {}),
@@ -246,6 +247,12 @@ export class Docs {
   close(): void {
     this.#eval.close();
   }
+}
+
+/** A doc's error, with where it is when the error does not say. */
+export function docError(root: string, e: DocEntry): string {
+  const file = displayPath(root, e.file);
+  return `doc ${e.id} ${e.error}${e.error?.includes(` at ${file}:`) ? "" : ` at ${file}`}`;
 }
 
 export function propDiff(old: DocEntry, now: DocEntry): string {

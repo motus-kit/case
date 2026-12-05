@@ -29,6 +29,7 @@ self.onmessage = (e: MessageEvent<{ code: string }>) => {
         meta: texts(d.meta),
         width: canvas?.width,
         align: canvas?.align === "start" ? "start" : undefined,
+        folder: text(d.folder)?.replace(/^\/+|\/+$/g, "") || undefined,
         props: toProps(props ?? {}),
         variants: toProps(variants ?? {}),
         slots: Object.keys(slots ?? {}),

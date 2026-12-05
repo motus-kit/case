@@ -188,6 +188,21 @@ internal object CaseRPC {
     }
   }
 
+  data class PagesChanged(
+  ) : Note {
+    override val method get() = METHOD
+    override val json
+      get() = fields()
+
+    companion object {
+      const val METHOD = "pages.changed"
+
+      fun read(n: Node) =
+        PagesChanged(
+        )
+    }
+  }
+
   data class PropsChanged(
     val ref: DocRef,
     val props: Map<String, Any?>,

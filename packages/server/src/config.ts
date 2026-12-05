@@ -7,13 +7,22 @@ import { listFiles, matches } from "./discover";
 /** A provider: the file, and how its module reads it (`.default`, or `.default.web.provider` in the config). */
 export type Provider = { file: string; read: string };
 export type Providers = { web?: Provider; "react-native"?: Provider };
-/** A folder below the root with its own case.config: its docs, out folder and providers. */
-export type Project = { root: string; path: string; docs: DocGlob[]; out: string; providers: Providers };
-/** A docs glob, split where its wildcards start: files are listed below `base` and matched against `glob`. */
+/** A folder below the root with its own case.config: its component docs, out folder and providers. */
+export type Project = {
+  root: string;
+  path: string;
+  components: DocGlob[];
+  out: string;
+  providers: Providers;
+};
+/** A glob, split where its wildcards start: files are listed below `base` and matched against `glob`. */
 export type DocGlob = { base: string; glob: string };
 export type Config = {
   root: string;
   path?: string;
+  /** Component docs: `.doc.tsx`, `.doc.swift`, `.doc.kt`. */
+  components: DocGlob[];
+  /** Markdown pages. */
   docs: DocGlob[];
   ignore: string[];
   out: string;
@@ -63,12 +72,21 @@ export function duration(s: string): number {
   return Number(m[1]) * { ms: 1, s: 1000, m: 60_000, h: 3_600_000 }[m[2] as "ms" | "s" | "m" | "h"];
 }
 
+/** `docs` once meant component docs; those globs now go in `components`. */
+function checkDocs(user: UserConfig, path: string): void {
+  if ([user.docs ?? []].flat().some((g) => /\.(tsx|swift|kt)\b|\{tsx/.test(g)))
+    throw new Error(
+      `${path}: \`docs\` is for Markdown pages now; rename it to \`components\` for .doc.tsx files`,
+    );
+}
+
 async function readConfig(path: string): Promise<UserConfig> {
   const core = { __esModule: true, defineConfig };
   const { code } = await bundle(path);
   const mod = run(code, { mod: (p) => (p === "@motus-kit/case" ? core : stubModule(p)) });
   if (!mod.default || typeof mod.default !== "object")
     throw new Error(`${path}: no default export; write \`export default defineConfig({})\``);
+  checkDocs(mod.default as UserConfig, path);
   return mod.default as UserConfig;
 }
 
@@ -84,10 +102,10 @@ function providersOf(user: UserConfig, root: string, path?: string): Providers {
   return { ...(web ? { web } : {}), ...(native ? { "react-native": native } : {}) };
 }
 
-const DOCS = "**/*.doc.{tsx,swift,kt}";
+const COMPONENTS = "**/*.doc.{tsx,swift,kt}";
 
-function globsOf(docs: string | string[] | undefined, dir: string): DocGlob[] {
-  return [docs ?? DOCS].flat().map((g) => {
+function globsOf(globs: string | string[] | undefined, dir: string): DocGlob[] {
+  return [globs ?? []].flat().map((g) => {
     const parts = g.split("/");
     const i = parts.findIndex((p) => /[*?[{]/.test(p));
     const at = i < 0 ? parts.length - 1 : i;
@@ -107,6 +125,7 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
   const config: Config = {
     root,
     ...(path ? { path } : {}),
+    components: globsOf(user.components ?? COMPONENTS, root),
     docs: globsOf(user.docs, root),
     ignore: user.ignore ?? IGNORE,
     out: resolve(root, f.out || user.out || ".case"),
@@ -122,15 +141,18 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     if (nested.some((q) => q !== p && dirname(q) === dirname(p) && q.endsWith("x"))) continue; // .tsx wins
     const dir = dirname(p);
     const sub = await readConfig(p);
-    const docs = globsOf(sub.docs, dir);
+    const components = globsOf(sub.components ?? COMPONENTS, dir);
     config.projects.push({
       root: dir,
       path: p,
-      docs,
+      components,
       out: resolve(dir, sub.out || ".case"),
       providers: providersOf(sub, dir, p),
     });
-    config.docs.push(...docs.filter((d) => !config.docs.some((c) => c.base === d.base && c.glob === d.glob)));
+    const add = (to: DocGlob[], gs: DocGlob[]) =>
+      to.push(...gs.filter((d) => !to.some((c) => c.base === d.base && c.glob === d.glob)));
+    add(config.components, components);
+    add(config.docs, globsOf(sub.docs, dir));
   }
   return config;
 }
@@ -140,7 +162,7 @@ export function projectOf(config: Config, file: string): Project | undefined {
   let best: Project | undefined;
   let depth = -1;
   for (const p of config.projects)
-    for (const d of p.docs)
+    for (const d of p.components)
       if (d.base.length > depth && matches([d], file)) [best, depth] = [p, d.base.length];
   return best;
 }
@@ -152,11 +174,13 @@ export function autoPort(root: string): number {
   return 41000 + (h % 1000);
 }
 
-export function showConfig({ docs, idle, projects, ...c }: Config) {
+export function showConfig({ components, docs, idle, projects, ...c }: Config) {
   const span = (n: number) => (Number.isFinite(n) ? `${n / 1000}s` : "off");
+  const show = (gs: DocGlob[]) => gs.map((d) => join(relative(c.root, d.base), d.glob));
   return {
     ...c,
-    docs: docs.map((d) => join(relative(c.root, d.base), d.glob)),
+    components: show(components),
+    docs: show(docs),
     ...(projects.length ? { projects: projects.map((p) => p.root) } : {}),
     idle: { server: span(idle.server), browser: span(idle.browser) },
   };

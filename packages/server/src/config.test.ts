@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { project } from "../../../scripts/tmp";
 import { autoPort, duration, IGNORE, loadConfig, projectOf } from "./config";
-import { hasWeb, isDoc } from "./discover";
+import { hasWeb, isDoc, isPage } from "./discover";
 
 test("an empty config gets every default, found from a subfolder", async () => {
   const root = project({
@@ -13,7 +13,8 @@ test("an empty config gets every default, found from a subfolder", async () => {
   expect(c).toEqual({
     root,
     path: join(root, "case.config.ts"),
-    docs: [{ base: root, glob: "**/*.doc.{tsx,swift,kt}" }],
+    components: [{ base: root, glob: "**/*.doc.{tsx,swift,kt}" }],
+    docs: [],
     ignore: IGNORE,
     out: join(root, ".case"),
     port: "auto",
@@ -29,7 +30,7 @@ test("a full config, with flags on top", async () => {
     "case.config.tsx": `import { defineConfig } from "@motus-kit/case";
       import { roots } from "./roots";
       export default defineConfig({
-        docs: roots.map((r) => r + "/**/*.doc.tsx"), ignore: ["vendor"],
+        components: roots.map((r) => r + "/**/*.doc.tsx"), docs: "guides/**/*.md", ignore: ["vendor"],
         out: "out", web: { provider: "./case.provider.tsx" },
       });`,
     "roots.ts": `export const roots = ["src", "lib"];`,
@@ -41,10 +42,11 @@ test("a full config, with flags on top", async () => {
     browser: "system",
   });
   expect(c).toMatchObject({
-    docs: [
+    components: [
       { base: join(root, "src"), glob: "**/*.doc.tsx" },
       { base: join(root, "lib"), glob: "**/*.doc.tsx" },
     ],
+    docs: [{ base: join(root, "guides"), glob: "**/*.md" }],
     ignore: ["vendor"],
     out: join(root, "out"),
     port: 6000,
@@ -74,6 +76,8 @@ test("no config: cwd is the root. Bad input says what is wrong", async () => {
   expect(autoPort("/a")).toBe(autoPort("/a"));
   const bad = project({ "case.config.ts": "export const x = 1" });
   expect(loadConfig(bad)).rejects.toThrow("no default export");
+  const old = project({ "case.config.ts": `export default { docs: "src/**/*.doc.tsx" };` });
+  expect(loadConfig(old)).rejects.toThrow("rename it to `components`");
 });
 
 test("only a project whose docs are all native has no web", async () => {
@@ -88,9 +92,9 @@ test("configs below the root are its projects: their docs, out folders and provi
   const cfg = (o: string) => `export default ${o};`;
   const root = project({
     "case.config.ts": cfg(`{ web: { provider: "./theme.tsx" } }`),
-    "apps/web/case.config.ts": cfg(`{ web: { provider: "./app.tsx" }, docs: "src/**/*.doc.tsx" }`),
+    "apps/web/case.config.ts": cfg(`{ web: { provider: "./app.tsx" }, components: "src/**/*.doc.tsx" }`),
     "apps/mobile/case.config.tsx": cfg(
-      `{ docs: ["**/*.doc.tsx", "../../packages/ui/**/*.doc.tsx"], out: "shots" }`,
+      `{ components: ["**/*.doc.tsx", "../../packages/ui/**/*.doc.tsx"], out: "shots" }`,
     ),
     "apps/mobile/case.config.ts": cfg("{}"),
   });
@@ -108,4 +112,20 @@ test("configs below the root are its projects: their docs, out folders and provi
   expect(projectOf(c, join(root, "src/Root.doc.tsx"))).toBeUndefined();
   // Run in a project, it is the whole config, as before.
   expect((await loadConfig(join(root, "apps/web"))).projects).toEqual([]);
+});
+
+test("docs are Markdown pages, none unless asked for, not hidden, not a component's notes", async () => {
+  const files = {
+    "a.md": "",
+    "g/b.md": "",
+    ".github/c.md": "",
+    "B.doc.tsx": "",
+    "B.doc.md": "",
+    "C.doc.md": "",
+  };
+  const none = await loadConfig(project({ "case.config.ts": "export default {};", ...files }));
+  expect(isPage(none, join(none.root, "a.md"))).toBe(false);
+  const c = await loadConfig(project({ "case.config.ts": `export default { docs: "**/*.md" };`, ...files }));
+  const pages = Object.keys(files).filter((f) => isPage(c, join(c.root, f)));
+  expect(pages).toEqual(["a.md", "g/b.md", "C.doc.md"]);
 });
