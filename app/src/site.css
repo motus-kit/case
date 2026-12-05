@@ -175,19 +175,26 @@ input {
   justify-items: center;
 }
 
-/* Facts: a name in mono, what it means under it. */
+/* Facts: two a row, each under a rule, a name in mono and what it means under it. */
 .facts {
   display: grid;
-  gap: 12px;
-  margin: 24px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 28px;
+  max-width: 52ch;
+  margin: 28px 0 0;
+}
+.facts > div {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
 }
 .facts dt {
   font: 500 14px var(--mono);
 }
 .facts dd {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--dim);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .seg {
