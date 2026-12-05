@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "case-complex",
+    "slug": "case-complex",
+    "scheme": "casecomplex",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "dev.motuskit.casecomplex" },
+    "android": { "package": "dev.motuskit.casecomplex" },
+    "plugins": ["expo-router"]
+  }
+}
