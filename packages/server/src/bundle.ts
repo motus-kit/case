@@ -1,6 +1,6 @@
 // Bundle a user module to one CJS string without loading its components (docs/design/spikes/compiled-plugin.md).
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import type { BunPlugin } from "bun";
 
 const REAL = ["", ".ts", ".mts", ".js", ".mjs", ".json", "/index.ts", "/index.js"];
@@ -128,5 +128,5 @@ export function stubModule(path: string): unknown {
   return ASSET.test(path) ? { $asset: path } : stub(path);
 }
 
-export const displayPath = (root: string, file: string) =>
-  file.startsWith(join(root, "/")) ? file.slice(root.length + 1) : file;
+/** From the root, with ../ for a file in a shared package: never the machine's absolute path. */
+export const displayPath = (root: string, file: string) => relative(root, file);
