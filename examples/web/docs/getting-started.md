@@ -1,6 +1,6 @@
 ---
-
-## order: 1
+order: 1
+---
 
 # Getting started
 
@@ -19,7 +19,7 @@ Wrap the app in `Theme.Provider`, then import what you need:
 ```tsx
 import { Button } from "@shop/ui";
 
-<Button label="Buy" onPress={buy} />;
+<Button label="Buy" onPress={buy} />
 ```
 
 See [Theming](#/d/docs/theming.md) to change colours.

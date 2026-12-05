@@ -8,19 +8,19 @@ import { readPage } from "./page";
 
 type Page = Infer<typeof DocPage>;
 
-/** Front matter's `title`, else the first `# Heading`, else the file's name. */
+/** Front matter's `title`, else the first `# Heading` (left out of the body), else the file's name. */
 export function toPage(path: string, text: string): Page {
   const { meta = {}, guide = "", description } = readPage(text);
-  const title =
-    meta.title || /^#[ \t]+(.+)$/m.exec(guide)?.[1]?.trim() || basename(path).replace(/(\.doc)?\.md$/, "");
-  const folder = meta.folder?.replace(/^\/+|\/+$/g, "");
+  const heading = /^#[ \t]+(.+)\n?/m.exec(guide);
+  const title = meta.title || heading?.[1]?.trim() || basename(path).replace(/(\.doc)?\.md$/, "");
+  const body = heading?.[1]?.trim() === title ? guide.replace(heading[0], "") : guide;
   const order = Number.parseFloat(meta.order ?? "");
   return {
     path,
     title,
-    ...(folder ? { folder } : {}),
+    ...(meta.folder ? { folder: meta.folder } : {}),
     ...(Number.isFinite(order) ? { order } : {}),
-    body: description ? `${description}\n\n${guide}` : guide,
+    body: description ? `${description}\n\n${body}` : body,
   };
 }
 
@@ -49,9 +49,7 @@ export class Pages {
     else this.#pages.set(file, toPage(displayPath(this.config.root, file), text));
   }
 
-  /** By order, then title. */
   list(): Page[] {
-    const key = (p: Page) => p.order ?? Number.POSITIVE_INFINITY;
-    return [...this.#pages.values()].sort((a, b) => key(a) - key(b) || a.title.localeCompare(b.title));
+    return [...this.#pages.values()];
   }
 }

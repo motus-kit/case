@@ -15,7 +15,8 @@
       "!**/android",
       "!**/*.golden",
       "!**/SKILL.md",
-      "!**/*.doc.md"
+      "!**/*.doc.md",
+      "!examples/web/docs"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },

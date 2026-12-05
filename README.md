@@ -66,7 +66,7 @@ The server starts when a command needs it and stops when idle.
 
 ## Docs
 
-- [Writing docs](docs/writing-docs.md): variants, descriptions, status, links, and `.doc.md` pages
+- [Writing docs](docs/writing-docs.md): variants, descriptions, status, links, `.doc.md` pages, and Markdown pages in sidebar folders
 - [CLI](docs/cli.md): every command, exit codes, agent skills
 - [Performance](docs/performance.md): what each step costs
 - [Architecture](ARCH.md): how the server, viewer and clients connect

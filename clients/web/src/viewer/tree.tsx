@@ -89,7 +89,7 @@ export function Tree({ route, query }: { route: string[]; query: string }) {
   );
 }
 
-/** A Markdown page from the `docs` globs. Its first heading is its title, so it is not shown twice. */
+/** A Markdown page from the `docs` globs. */
 export function DocPage({ path }: { path: string }) {
   const { pages } = useStore();
   const page = pages?.find((p) => p.path === path);
@@ -100,23 +100,25 @@ export function DocPage({ path }: { path: string }) {
         No page {path}. <a href="#/">Overview</a>
       </p>
     );
-  const body = page.body.replace(/^#[ \t]+(.+)\n?/, (h, t: string) => (t.trim() === page.title ? "" : h));
   return (
     <article className="doc-page">
       <header className="hero">
         <div className="crumbs">
-          {page.folder?.split("/").map((f) => (
-            <span key={f}>
-              {f}
-              <span aria-hidden="true"> /</span>
-            </span>
-          ))}
+          {page.folder
+            ?.split("/")
+            .filter(Boolean)
+            .map((f) => (
+              <span key={f}>
+                {f}
+                <span aria-hidden="true"> /</span>
+              </span>
+            ))}
           <code>{page.path}</code>
         </div>
         <h1>{page.title}</h1>
       </header>
       <div className="pad">
-        <Markdown text={body} shift={0} />
+        <Markdown text={page.body} shift={0} />
       </div>
     </article>
   );
