@@ -1011,13 +1011,13 @@ nav .none {
   font-family: var(--mono);
   font-size: 0.9em;
 }
-.md-code .c {
+pre .c {
   color: var(--muted);
 }
-.md-code .s {
+pre .s {
   color: var(--ok);
 }
-.md-code .k {
+pre .k {
   color: var(--name);
 }
 .md-code {
