@@ -47,3 +47,5 @@ export default defineConfig({ docs: "docs/**/*.md" });
 ```
 
 Front matter sets `title`, `folder` and `order`. Pages and components share folders.
+
+The overview packs its tiles, each as wide as its component. `overview: "rows"` in the config puts one a row, as wide as the page.

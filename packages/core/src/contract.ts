@@ -156,6 +156,8 @@ export const Manifest = t.object({
   assets: t.opt(t.string),
   error: t.opt(t.string),
   static: t.opt(t.bool),
+  /** The overview puts one tile a row. */
+  rows: t.opt(t.bool),
   docs: t.record(
     t.object({
       rev: t.string,

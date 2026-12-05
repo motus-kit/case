@@ -59,6 +59,8 @@ export type UserConfig = {
   /** Folder names never searched. .gitignore is honoured too. */
   ignore?: string[];
   out?: string;
+  /** How the overview lays out its tiles: "grid" packs them, each as wide as its component; "rows" puts one a row, as wide as the page. Default: "grid". */
+  overview?: "grid" | "rows";
   /** Wraps every web doc: a component here, or a file whose default export is one. Read with packages stubbed. */
   web?: {
     provider?: string | ((props: { children: never }) => unknown);

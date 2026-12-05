@@ -248,6 +248,7 @@ export class Web {
   #collect(r: BuildOutput, docs: WebEntry[], failed: ManifestData["docs"]): Built {
     const { files, meta } = outputs(r);
     const manifest: ManifestData = { rev: "0", main: "", docs: { ...failed } };
+    if (this.config.overview === "rows") manifest.rows = true;
     const assets = publicFiles(this.config.root);
     if (assets.length) manifest.assets = hash(assets.map((f) => [f, mtime(f)]).join()).slice(0, 8);
     const byFile = new Map(docs.map((d) => [d.file, d.id]));

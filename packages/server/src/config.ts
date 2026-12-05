@@ -30,6 +30,8 @@ export type Config = {
   providers: Providers;
   /** Stylesheets from `web.css`, this config's and those below it. */
   css: string[];
+  /** How the overview lays out its tiles. */
+  overview: "grid" | "rows";
   /** Configs found below the root. Their docs are shown here too, in their own providers inside the root's. */
   projects: Project[];
   idle: { server: number; browser: number };
@@ -137,6 +139,7 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     port,
     providers: providersOf(user, root, path),
     css: cssOf(user, root),
+    overview: user.overview === "rows" ? "rows" : "grid",
     projects: [],
     idle: { server: duration(f["idle-server"]), browser: duration(f["idle-browser"]) },
     browser: f.browser,
