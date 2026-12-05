@@ -103,7 +103,7 @@ The app's own Metro loads it, on the device and in the viewer.
 
 ## Several projects
 
-A config at a monorepo's root finds every `case.config.ts(x)` below it. Each project keeps its own docs, provider, stylesheets and out folder; the root's provider wraps theirs. Run `casekit start` at the root to see them all, or in one app's folder to see just it.
+A config at a monorepo's root finds every `case.config.ts(x)` below it. Each project keeps its own docs, provider and out folder; the root's provider wraps theirs. Every `web.css`, the root's and theirs, loads in every web preview, so keep a project's stylesheet to its own class names. Run `casekit start` at the root to see them all, or in one app's folder to see just it.
 
 ## Server flags
 

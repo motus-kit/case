@@ -1,6 +1,6 @@
 // The sidebar: Markdown pages and components, in the folders they name.
 import { Contents, type Entry } from "./component";
-import { blocks, Markdown, slug } from "./markdown";
+import { blocks, Markdown, plain } from "./markdown";
 import { docHref, type Info, type Page, pageHref, useStore } from "./state";
 
 type Item = { href: string; label: string; on: boolean; bad: boolean; order?: number | undefined };
@@ -100,13 +100,13 @@ export function DocPage({ path }: { path: string }) {
   if (!page)
     return (
       <p className="pad" role="alert">
-        No page {path}. <a href="#/">{manifest?.home ? "Home" : "Components"}</a>
+        No page {path}. <a href="#/components">All components</a>
       </p>
     );
   // Its ## and ### headings, for the column on the right.
   const entries: Entry[] = blocks(page.body).flatMap((b) =>
     b.kind === "h" && (b.level === 2 || b.level === 3)
-      ? [{ id: slug(b.text), label: b.text.replace(/[`*_]/g, ""), deep: b.level === 3 }]
+      ? [{ id: b.id, label: plain(b.text), deep: b.level === 3 }]
       : [],
   );
   return (
@@ -128,10 +128,10 @@ export function DocPage({ path }: { path: string }) {
           <h1>{page.title}</h1>
         </header>
         <div className="pad">
-          <Markdown text={page.body} shift={0} />
+          <Markdown text={page.body} shift={0} ids />
         </div>
       </article>
-      {entries.length > 1 && <Contents entries={entries} />}
+      {entries.length > 1 && <Contents key={path} entries={entries} />}
     </div>
   );
 }

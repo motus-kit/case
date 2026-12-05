@@ -58,7 +58,7 @@ export function Head({ doc, children }: { doc: Info; children?: ReactNode }) {
   return (
     <header className="hero">
       <div className="crumbs">
-        <a href="#/">Components</a>
+        <a href="#/components">Components</a>
         <span aria-hidden="true">/</span>
         <code>{doc.path}</code>
         {doc.platforms.map((p) => (

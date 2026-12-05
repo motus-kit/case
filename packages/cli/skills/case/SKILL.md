@@ -107,5 +107,5 @@ export default doc(Button, {
 | `web.css` | stylesheets every preview and shot loads | none |
 | `reactNative.provider` | wraps every React Native doc | none |
 
-A root config finds each `case.config.ts(x)` below it; the root's provider wraps theirs. Server settings are `casekit start` flags (`--port`, `--out`, `--idle-server 30m`, `--browser`): `casekit help start`.
+A root config finds each `case.config.ts(x)` below it; the root's provider wraps theirs, and every project's `web.css` loads for all. Server settings are `casekit start` flags (`--port`, `--out`, `--idle-server 30m`, `--browser`): `casekit help start`.
 <!-- case:end -->

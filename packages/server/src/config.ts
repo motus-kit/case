@@ -142,7 +142,10 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     providers: providersOf(user, root, path),
     css: cssOf(user, root),
     tiles: user.tiles === "rows" ? "rows" : "grid",
-    ...(user.home ? { home: user.home } : {}),
+    // A page as the viewer names it: from the root, so `./docs/a.md` works too.
+    ...(user.home
+      ? { home: user.home.endsWith(".md") ? relative(root, resolve(root, user.home)) : user.home }
+      : {}),
     projects: [],
     idle: { server: duration(f["idle-server"]), browser: duration(f["idle-browser"]) },
     browser: f.browser,

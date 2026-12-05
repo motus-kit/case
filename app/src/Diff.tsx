@@ -42,7 +42,8 @@ export type DiffProps = {
 
 /** A shot held against its baseline: what was, what is, and the cells between them. */
 export function Diff({ view, words = false }: DiffProps) {
-  const [picked, pick] = useState<View | undefined>(view);
+  const [clicked, pick] = useState<View>();
+  const picked = clicked ?? view;
   const t = useTick(1600, picked !== undefined);
   const on = picked ?? VIEWS[t % VIEWS.length] ?? "Now";
   const rows = on === "Was" ? WAS : NOW;

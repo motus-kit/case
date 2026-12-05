@@ -200,7 +200,10 @@ const spanned: Record<string, number> = {};
 
 /** `home` in the config: the page the site opens on, a Markdown page or a component on its own. */
 export function Home({ home }: { home: string }) {
+  const { docs } = useStore();
   if (home.endsWith(".md")) return <DocPage path={home} />;
+  if (docs && !docs.some((d) => d.id === home))
+    return <Failed message={`No doc named ${home}, the config's home.`} />;
   return (
     <div className="home">
       <Preview id={home} variant="default" />
@@ -214,7 +217,7 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
   const list = docs.filter(
     (d) => d.id !== manifest?.home && d.id.toLowerCase().includes(query.toLowerCase()),
   );
-  if (!docs.length)
+  if (!docs.some((d) => d.id !== manifest?.home))
     return (
       <p className="pad">
         No docs yet. Add <code>Button.doc.tsx</code> next to a component.

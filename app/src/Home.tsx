@@ -15,7 +15,7 @@ export function Home({ still = false }: HomeProps) {
   return (
     <div style={{ display: "grid", gap: 72 }}>
       <Case words still={still} />
-      <Diff words />
+      <Diff words {...(still ? { view: "Now" as const } : {})} />
       <Loop words still={still} />
       <Platforms words {...(still ? { lit: 0 } : {})} />
       <Speed words still={still} />

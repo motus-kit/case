@@ -195,7 +195,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
     return (
       <p className="pad" role="alert">
         {doc ? `${id} has no variant ${variant}.` : `No doc named ${id}.`}{" "}
-        <a href={doc ? docHref(id) : "#/"}>{doc ? `Open ${id}` : "All components"}</a>
+        <a href={doc ? docHref(id) : "#/components"}>{doc ? `Open ${id}` : "All components"}</a>
       </p>
     );
   const error = doc.error ?? manifest?.docs[id]?.error ?? manifest?.error;

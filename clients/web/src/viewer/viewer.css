@@ -723,7 +723,7 @@ figcaption a {
 .tiles > .w3 {
   flex-basis: 780px;
 }
-/* `overview: "rows"`: one tile a row, each as wide as the page. */
+/* `tiles: "rows"`: one tile a row, each as wide as the page. */
 .grid.tiles.rows > .tile {
   flex-basis: 100%;
 }

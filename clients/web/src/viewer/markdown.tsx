@@ -5,13 +5,16 @@ const SAFE = /^(https?:|mailto:|#|\/|\.{0,2}\/)/i;
 const INLINE =
   /`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|\*([^*\s][^*]*?)\*|(?<!\w)_([^_\s][^_]*?)_(?!\w)|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
+/** A heading's words without its Markdown: a link keeps its label; `_` inside a word stays. */
+export const plain = (text: string) =>
+  text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]|(?<!\w)_|_(?!\w)/g, "");
+
 /** A heading's anchor: its plain words, lowercased and dashed. */
 export const slug = (text: string) =>
-  text
-    .replace(/[`*_]|\]\([^)]*\)|\[/g, "")
+  plain(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/^-|-$/g, "") || "section";
 
 export function Inline({ text }: { text: string }): ReactNode {
   const out: ReactNode[] = [];
@@ -48,7 +51,7 @@ export function Inline({ text }: { text: string }): ReactNode {
 }
 
 type Block =
-  | { kind: "h"; level: number; text: string }
+  | { kind: "h"; level: number; text: string; id: string }
   | { kind: "p" | "quote"; text: string }
   | { kind: "code"; lang: string; text: string }
   | { kind: "ul"; items: string[] }
@@ -58,6 +61,9 @@ type Block =
 const LIST = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/;
 /** A table's second line: `| --- | :--: |`. */
 const RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+/** A table starts here: a row, then a rule with as many cells. */
+const isTable = (line: string, next = "") =>
+  line.includes("|") && next.includes("|") && RULE.test(next) && cells(next).length === cells(line).length;
 /** A table row's cells; `\|` is a pipe inside one. */
 const cells = (l: string) =>
   l
@@ -69,6 +75,7 @@ const cells = (l: string) =>
 export function blocks(md: string): Block[] {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const out: Block[] = [];
+  const ids = new Set<string>();
   for (let i = 0; i < lines.length; ) {
     const line = lines[i] ?? "";
     const fence = /^\s*(```|~~~)\s*(\S*)/.exec(line);
@@ -81,7 +88,10 @@ export function blocks(md: string): Block[] {
     }
     const h = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (h) {
-      out.push({ kind: "h", level: h[1]?.length ?? 1, text: h[2] ?? "" });
+      const text = h[2] ?? "";
+      let id = slug(text);
+      for (let n = 2; ids.has(id); n++) id = `${slug(text)}-${n}`;
+      out.push({ kind: "h", level: h[1]?.length ?? 1, text, id: ids.add(id) && id });
       i++;
       continue;
     }
@@ -89,7 +99,7 @@ export function blocks(md: string): Block[] {
       i++;
       continue;
     }
-    if (line.includes("|") && RULE.test(lines[i + 1] ?? "")) {
+    if (isTable(line, lines[i + 1])) {
       const head = cells(line);
       const rows: string[][] = [];
       for (i += 2; i < lines.length && lines[i]?.includes("|"); i++) rows.push(cells(lines[i] ?? ""));
@@ -117,7 +127,7 @@ export function blocks(md: string): Block[] {
       if (
         !l.trim() ||
         /^(#{1,6}\s|```|~~~)/.test(l) ||
-        (!quote && LIST.test(l)) ||
+        (!quote && (LIST.test(l) || isTable(l, lines[i + 1]))) ||
         l.startsWith(">") !== quote
       )
         break;
@@ -128,8 +138,8 @@ export function blocks(md: string): Block[] {
   return out;
 }
 
-/** `shift` moves headings down, so a doc's `#` sits under the page's own headings. */
-export function Markdown({ text, shift = 2 }: { text: string; shift?: number }) {
+/** `shift` moves headings down, so a doc's `#` sits under the page's own headings. `ids` anchors them, for a page's contents. */
+export function Markdown({ text, shift = 2, ids = false }: { text: string; shift?: number; ids?: boolean }) {
   return (
     <div className="md">
       {blocks(text).map((b, i) => {
@@ -137,7 +147,7 @@ export function Markdown({ text, shift = 2 }: { text: string; shift?: number }) 
         if (b.kind === "h") {
           const H = `h${Math.min(6, b.level + shift)}` as "h3";
           return (
-            <H key={k} id={slug(b.text)}>
+            <H key={k} id={ids ? b.id : undefined}>
               <Inline text={b.text} />
             </H>
           );
