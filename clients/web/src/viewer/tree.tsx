@@ -94,13 +94,13 @@ export function Tree({ route, query }: { route: string[]; query: string }) {
 
 /** A Markdown page from the `docs` globs. */
 export function DocPage({ path }: { path: string }) {
-  const { pages } = useStore();
+  const { pages, manifest } = useStore();
   const page = pages?.find((p) => p.path === path);
   if (!pages) return null;
   if (!page)
     return (
       <p className="pad" role="alert">
-        No page {path}. <a href="#/">Home</a>
+        No page {path}. <a href="#/">{manifest?.home ? "Home" : "Components"}</a>
       </p>
     );
   // Its ## and ### headings, for the column on the right.

@@ -1037,8 +1037,13 @@ nav .none {
   white-space: nowrap;
 }
 /* `home` as a component: the page is the component, edge to edge. */
+/* A home component: room either side that grows with the window, and a cap so lines stay readable. */
 .home {
-  padding: 8px 0 48px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 56px) clamp(8px, 5vw, 80px) 64px;
 }
 /* A Markdown page: headings keep their sizes, as the page is the doc. */
 /* A page reads as one centred column: its title, path and text share the same edges. */

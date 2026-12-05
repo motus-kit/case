@@ -11,8 +11,8 @@ export default doc(Case, {
   description:
     "This site is case: its own viewer, built with `casekit build`. The pages on the left are Markdown; everything in the Tour is a component with a doc beside it. Try the props below: they edit the one above, live.",
   variants: {
+    words: { words: true },
     still: { still: true },
     short: { title: "See every component.", children: "One command, any state, any platform." },
   },
-  canvas: { align: "start" },
 });

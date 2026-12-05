@@ -14,12 +14,12 @@ export type HomeProps = {
 export function Home({ still = false }: HomeProps) {
   return (
     <div style={{ display: "grid", gap: 72 }}>
-      <Case still={still} />
-      <Diff />
-      <Loop still={still} />
-      <Platforms {...(still ? { lit: 0 } : {})} />
-      <Speed still={still} />
-      <Terminal still={still} />
+      <Case words still={still} />
+      <Diff words />
+      <Loop words still={still} />
+      <Platforms words {...(still ? { lit: 0 } : {})} />
+      <Speed words still={still} />
+      <Terminal words still={still} />
     </div>
   );
 }

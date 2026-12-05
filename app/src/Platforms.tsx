@@ -64,16 +64,19 @@ const PLATFORMS = [
 export type PlatformsProps = {
   /** Which one is lit; unset, each in turn. */
   lit?: number;
+  /** The title and text beside the picture, as the home page shows it. Unset, the picture alone. */
+  words?: boolean;
 };
 
 const button = /[[(][^\])]*[\])]/;
 
 /** Four platforms, one doc format, one CLI. The lit one shows its shot being taken. */
-export function Platforms({ lit }: PlatformsProps) {
+export function Platforms({ lit, words = false }: PlatformsProps) {
   const t = useTick(1400, lit !== undefined, lit ?? 0);
   const on = lit ?? t % PLATFORMS.length;
   return (
     <Panel
+      words={words}
       flip
       title="One doc, four platforms"
       text="The same doc and the same CLI everywhere. case drives the real renderer: a browser, the iOS simulator, an Android emulator."

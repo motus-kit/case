@@ -44,6 +44,8 @@ export type TerminalProps = {
   session?: keyof typeof SESSIONS;
   /** Shows it all at once, for shots. */
   still?: boolean;
+  /** The title and text beside the picture, as the home page shows it. Unset, the picture alone. */
+  words?: boolean;
 };
 
 /** How far each line has got, in characters, by tick `t`: typed lines a character a tick, printed ones at once. */
@@ -59,7 +61,7 @@ function progress(lines: Line[], t: number): number[] {
 }
 
 /** A terminal playing a case session, a key at a time, round and round. */
-export function Terminal({ session = "shot", still = false }: TerminalProps) {
+export function Terminal({ session = "shot", still = false, words = false }: TerminalProps) {
   const lines = SESSIONS[session];
   const total = lines.reduce((n, l) => n + (l.startsWith("$") ? l.length + 4 : 3), 0);
   const t = useTick(45, still, total) % (total + 40);
@@ -67,6 +69,7 @@ export function Terminal({ session = "shot", still = false }: TerminalProps) {
   const typing = shown.findIndex((n, i) => n < (lines[i]?.length ?? 0));
   return (
     <Panel
+      words={words}
       flip
       title="Output you can grep"
       text="One line a result, the path first. Add --json to any command for the same thing as data."

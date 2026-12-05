@@ -101,6 +101,8 @@ export type CaseProps = {
   install?: string;
   /** Holds the viewfinder on its first picture, for shots. */
   still?: boolean;
+  /** The title and text beside the picture, as the home page shows it. Unset, the picture alone. */
+  words?: boolean;
 };
 
 /** The front of the site: what case is, how to get it, and a shot being taken. */
@@ -109,7 +111,16 @@ export function Case({
   children = "Write a small doc beside a component. case renders it in a real browser, simulator or emulator, and gives you back a PNG, a diff against the last accepted shot, and a live page.",
   install = "npm i -D @motus-kit/case",
   still = false,
+  words = false,
 }: CaseProps) {
+  if (!words)
+    return (
+      <section className="panel bare" aria-label="case">
+        <div className="pic">
+          <Finder still={still} />
+        </div>
+      </section>
+    );
   return (
     <section className="panel" aria-label="case">
       <div className="split">

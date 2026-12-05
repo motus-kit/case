@@ -11,10 +11,18 @@ export type PanelProps = {
   children: ReactNode;
   /** Puts the picture on the left when wide, so tiles alternate down the page. */
   flip?: boolean;
+  /** Shows the title and text; without them, the picture alone. */
+  words?: boolean;
 };
 
 /** A tour tile: words on one side, the picture on the other; one over the other when narrow. */
-export function Panel({ title, text, more, children, flip }: PanelProps) {
+export function Panel({ title, text, more, children, flip, words = true }: PanelProps) {
+  if (!words)
+    return (
+      <section className="panel bare" aria-label={title}>
+        <div className="pic">{children}</div>
+      </section>
+    );
   return (
     <section className="panel" aria-label={title}>
       <div className={flip ? "split art flip" : "split art"}>

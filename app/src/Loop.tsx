@@ -37,10 +37,12 @@ const FACTS = [
 export type LoopProps = {
   /** Holds the dot still, for shots. */
   still?: boolean;
+  /** The title and text beside the picture, as the home page shows it. Unset, the picture alone. */
+  words?: boolean;
 };
 
 /** Built for agents: edit, shoot, look, check, round again, with nothing to read twice. */
-export function Loop({ still = false }: LoopProps) {
+export function Loop({ still = false, words = false }: LoopProps) {
   const t = useTick(70, still);
   const at = t % PATH.length;
   const trail = (r: number, c: number) => {
@@ -58,6 +60,7 @@ export function Loop({ still = false }: LoopProps) {
   );
   return (
     <Panel
+      words={words}
       title="Built for agents"
       text="An agent edits, shoots, looks at the PNG and checks, round and round. Every step answers in a line it can act on."
       more={

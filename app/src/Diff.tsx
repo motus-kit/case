@@ -36,16 +36,19 @@ const share = () => {
 export type DiffProps = {
   /** The view it starts on; unset, it shows each in turn until you pick one. */
   view?: View;
+  /** The title and text beside the picture, as the home page shows it. Unset, the picture alone. */
+  words?: boolean;
 };
 
 /** A shot held against its baseline: what was, what is, and the cells between them. */
-export function Diff({ view }: DiffProps) {
+export function Diff({ view, words = false }: DiffProps) {
   const [picked, pick] = useState<View | undefined>(view);
   const t = useTick(1600, picked !== undefined);
   const on = picked ?? VIEWS[t % VIEWS.length] ?? "Now";
   const rows = on === "Was" ? WAS : NOW;
   return (
     <Panel
+      words={words}
       flip
       title="See what changed"
       text="casekit check holds every shot against its accepted baseline. It prints how much moved and where, and exits 6 so CI stops."

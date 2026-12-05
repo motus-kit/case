@@ -99,6 +99,37 @@ input {
   /* case's frame shrink-wraps a component; a tile fills the frame, less its 16px padding. */
   width: calc(100vw - 32px);
 }
+/* The picture alone, on Components: as wide as it is, so the grid packs it. */
+.panel.bare {
+  container-type: normal;
+  width: auto;
+  max-width: calc(100vw - 32px);
+}
+.panel.bare :is(.ascii, .term pre) {
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .panel.bare :is(.ascii, .term pre) {
+    font-size: 11px;
+  }
+  .panel.bare .term pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .panel.bare .speed tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding-bottom: 6px;
+  }
+  .panel.bare .speed th {
+    grid-column: 1 / -1;
+  }
+}
+/* Fixed widths, so a tile doesn't grow as its lines type in. */
+.panel.bare :is(.term, .speed) {
+  width: 600px;
+  max-width: calc(100vw - 32px);
+}
 .split {
   display: grid;
   align-items: center;

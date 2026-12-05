@@ -18,14 +18,17 @@ const cells = (ms: number) => Math.max(1, Math.round((Math.log10(ms + 1) / Math.
 export type SpeedProps = {
   /** Draws the bars full at once, for shots. */
   still?: boolean;
+  /** The title and text beside the picture, as the home page shows it. Unset, the picture alone. */
+  words?: boolean;
 };
 
 /** What each step costs, drawn as it fills. */
-export function Speed({ still = false }: SpeedProps) {
+export function Speed({ still = false, words = false }: SpeedProps) {
   const t = useTick(40, still, BAR);
   const grown = Math.min(BAR, t);
   return (
     <Panel
+      words={words}
       title="Fast enough for every save"
       text="Props edit the preview in milliseconds. A cached shot is free, so agents can shoot after every change."
     >
