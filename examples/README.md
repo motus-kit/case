@@ -2,16 +2,17 @@
 
 Small projects that use case the way any project would: their own package, their own config, docs beside the components. Tests build, type and shoot all of them. The web ones are the release gate: each variant must match its committed baseline in `.case/baseline/` ([RELEASE.md](../RELEASE.md#the-example-gate)). A change that breaks one shows up in `pnpm check --e2e`.
 
-| Folder         | What it covers                                                                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`          | A runnable app. Docs for its parts and for the whole page, CSS that follows the system, a slot                                                                                      |
-| `web`          | A component set. Provider, context, theme, variants, actions, a portal, slots with fills to pick, doc comments for the API table, a doc that throws on purpose                      |
-| `react-router` | A runnable shop on React Router (what Remix became). Loaders, an action, links and forms. Routes stay thin; docs cover what they render, inside one memory router from the provider |
-| `monorepo`     | Two apps and a shared UI package under one root config. Each app's theme reaches the shared components; a dashboard with Suspense, `use` and an SVG chart                           |
-| `plain`        | No config at all                                                                                                                                                                    |
-| `expo`         | Expo Router in a dev build, for `--target react-native`, with a slot to fill. Has its own lockfile: install it on its own                                                           |
-| `swiftui`      | An Xcode project on the CaseKit package, for `--target ios`. Enums, optionals, lists, documented props                                                                              |
-| `compose`      | A Gradle project on the case-android library, for `--target android`. The same docs as `swiftui`                                                                                    |
+| Folder                 | What it covers                                                                                                                                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`                  | A runnable app. Docs for its parts and for the whole page, CSS that follows the system, a slot                                                                                                                                         |
+| `web`                  | A component set. Provider, context, theme, variants, actions, a portal, slots with fills to pick, doc comments for the API table, a doc that throws on purpose                                                                         |
+| `react-router`         | A runnable shop on React Router (what Remix became). Loaders, an action, links and forms. Routes stay thin; docs cover what they render, inside one memory router from the provider                                                    |
+| `monorepo`             | Two apps and a shared UI package under one root config. Each app's theme reaches the shared components; a dashboard with Suspense, `use` and an SVG chart                                                                              |
+| `plain`                | No config at all                                                                                                                                                                                                                       |
+| `expo`                 | Expo Router in a dev build, for `--target react-native`, with a slot to fill. Has its own lockfile: install it on its own                                                                                                              |
+| `complex-react-native` | Laid out like a real app repo: an Expo app and a design-system package. The app's provider comes from the package entry, which also exports a SwiftUI control: on web that doc shows "Didn't render" and the rest render. Own lockfile |
+| `swiftui`              | An Xcode project on the CaseKit package, for `--target ios`. Enums, optionals, lists, documented props                                                                                                                                 |
+| `compose`              | A Gradle project on the case-android library, for `--target android`. The same docs as `swiftui`                                                                                                                                       |
 
 ```sh
 cd examples/app

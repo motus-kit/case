@@ -35,8 +35,6 @@ On the web, case works with React for now. Vue and other frameworks are planned 
 
 ## Start
 
-Not on npm yet; until it is, run it from a clone ([SETUP.md](SETUP.md)).
-
 In a React project, with Node (no Bun needed). macOS and Linux (glibc), arm64 and x64.
 
 ```sh
