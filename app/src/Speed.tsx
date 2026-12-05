@@ -30,7 +30,7 @@ export function Speed({ still = false }: SpeedProps) {
       text="Props edit the preview in milliseconds. A cached shot is free, so agents can shoot after every change."
     >
       <div style={{ overflowX: "auto", maxWidth: "100%" }}>
-        <table className="ascii" style={{ borderCollapse: "collapse", lineHeight: 1.9 }}>
+        <table className="ascii speed" style={{ borderCollapse: "collapse", lineHeight: 1.9 }}>
           <caption
             style={{ textAlign: "left", color: "var(--dim)", font: "13px var(--sans)", paddingBottom: 10 }}
           >

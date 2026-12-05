@@ -133,8 +133,24 @@ input {
     width: min(100%, 52ch);
   }
 }
+/* Stacked: the picture centred under the words, as big as the width allows. */
 .panel .ascii {
-  font-size: clamp(10px, 2.2cqi, 15px);
+  font-size: clamp(10px, 2.6cqi, 16px);
+}
+/* Phone: a speed row puts its name over its bar, and terminal lines wrap. */
+@container panel (max-width: 480px) {
+  .panel .speed tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding-bottom: 6px;
+  }
+  .panel .speed th {
+    grid-column: 1 / -1;
+  }
+  .panel .term pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 @container panel (min-width: 760px) {
   .panel .ascii {
@@ -156,7 +172,7 @@ input {
 }
 .pic {
   display: grid;
-  justify-items: start;
+  justify-items: center;
 }
 
 /* Facts: a name in mono, what it means under it. */
