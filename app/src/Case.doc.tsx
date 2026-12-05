@@ -13,6 +13,6 @@ export default doc(Case, {
   variants: {
     words: { words: true },
     still: { still: true },
-    short: { title: "See every component.", children: "One command, any state, any platform." },
+    short: { words: true, title: "See every component.", children: "One command, any state, any platform." },
   },
 });

@@ -112,10 +112,6 @@ input {
   .panel.bare :is(.ascii, .term pre) {
     font-size: 11px;
   }
-  .panel.bare .term pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
   .panel.bare .speed tr {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -125,10 +121,14 @@ input {
     grid-column: 1 / -1;
   }
 }
-/* Fixed widths, so a tile doesn't grow as its lines type in. */
+/* Fixed widths, so a tile doesn't grow as its lines type in; a line too long for it wraps. */
 .panel.bare :is(.term, .speed) {
   width: 600px;
   max-width: calc(100vw - 32px);
+}
+.panel.bare .term pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .split {
   display: grid;

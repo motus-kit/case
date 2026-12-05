@@ -22,4 +22,4 @@ object PillButtonDoc {
 }
 ```
 
-Show `CaseHost()` as the whole screen of a debug activity, inside your theme, and `casekit shot --target android --all`. The server finds devices with `adb`.
+Show `CaseHost()` as the whole screen of a debug activity, inside your theme, then run `casekit shot --target android --all`. The server finds devices with `adb`.

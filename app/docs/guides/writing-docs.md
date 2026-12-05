@@ -46,6 +46,4 @@ Markdown files named by `docs` in `case.config.tsx` are pages in the sidebar, li
 export default defineConfig({ docs: "docs/**/*.md" });
 ```
 
-Front matter sets `title`, `folder` and `order`. Pages and components share folders.
-
-Components packs its tiles, each as wide as its component; `tiles: "rows"` puts one a row. `home` opens the site on a page or component instead. See [Config](#/d/docs/guides/config.md).
+Front matter sets `title`, `folder` and `order`. Pages and components share folders. [Config](#/d/docs/guides/config.md) has the rest, including the page the site opens on.

@@ -26,4 +26,4 @@ struct PillButtonDoc: CaseDoc {
 }
 ```
 
-Show `CaseHost()` as the whole screen in a debug build, run it in a simulator, and `casekit shot --target ios --all`. Saved values show in the next shot with no rebuild.
+Show `CaseHost()` as the whole screen in a debug build, run it in a simulator, then `casekit shot --target ios --all`. Saved values show in the next shot with no rebuild.
