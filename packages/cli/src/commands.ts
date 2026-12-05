@@ -143,6 +143,17 @@ eg: casekit check`,
     0,
     async () => (await import("./shot")).check,
   ],
+  diff: [
+    `[<id>[:variant]…] [--target web,…] [--json]
+how each shot differs from its baseline, in numbers; no ids: every changed one
+reshoots only what changed since the last shot. exit as check: 6 a change
+  --target web,…   only these targets
+  --session name   with that session's props
+  --no-fresh       don't wait for the latest edit
+eg: casekit diff Button:disabled`,
+    1e6,
+    async () => (await import("./diff")).diff,
+  ],
   accept: [
     `[<id>[:variant]…] [--target web,…] [--dry-run]
 make the latest shots the baselines; no ids: every changed one

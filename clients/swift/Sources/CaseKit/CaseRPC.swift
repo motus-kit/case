@@ -46,6 +46,19 @@ enum CaseRPC {
     var files: [String: String]?
   }
 
+  struct Diff: Codable {
+    var ratio: Double
+    var pixels: Int?
+    var path: String?
+    var side: String?
+    var crop: String?
+    var box: Rect?
+    var boxes: [Rect]?
+    var was: [Int]?
+    var now: [Int]?
+    var since: String?
+  }
+
   struct DocRef: Codable {
     var id: String
     var variant: String?
@@ -135,15 +148,8 @@ enum CaseRPC {
     var reason: String?
     var error: ErrorInfo?
     var baseline: String?
-    var diff: ShotDiff?
+    var diff: Diff?
     var tree: ShotTree?
-  }
-
-  struct ShotDiff: Codable {
-    var ratio: Double
-    var path: String?
-    var side: String?
-    var box: Rect?
   }
 
   struct ShotDone: CaseNote {

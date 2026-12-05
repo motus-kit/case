@@ -1,0 +1,46 @@
+$ casekit diff Button
+diff web Button 1.2% 512px
+box web Button 60,2 34x40
+box web Button 4,10 12x12
+size web Button 200x80 → 200x96
+baseline web Button .case/baseline/Button/web/default.png 4d old
+now web Button .case/shots/Button/web/default.png
+crop web Button .case/shots/Button/web/default.crop.png
+side web Button .case/shots/Button/web/default.side.png
+hint: if the numbers don't say enough, look at crop; then casekit accept Button if it's right
+> ["shot.capture",{"refs":["Button"]}]
+exit 6
+$ casekit diff Card
+baseline web Card .case/baseline/Card/web/default.png
+now web Card .case/shots/Card/web/default.png
+tree web Card - text "Save"
+tree web Card + text "Go"
+hint: casekit accept Card if it's right
+> ["shot.capture",{"refs":["Card"]}]
+exit 6
+$ casekit diff Button:default --target web
+same web Button .case/baseline/Button/web/default.png
+> ["shot.capture",{"refs":["Button:default"],"targets":["web"]}]
+exit 0
+$ casekit diff
+diff web Button 1.2% 512px
+box web Button 60,2 34x40
+box web Button 4,10 12x12
+size web Button 200x80 → 200x96
+baseline web Button .case/baseline/Button/web/default.png 4d old
+now web Button .case/shots/Button/web/default.png
+crop web Button .case/shots/Button/web/default.crop.png
+side web Button .case/shots/Button/web/default.side.png
+error web Price -32007 RangeError: no at src/Price.tsx:3:14 r1
+hint: fix src/Price.tsx, then casekit shot Price; full stack: casekit logs --req r1
+hint: if the numbers don't say enough, look at crop; then casekit accept Button if it's right
+> ["shot.capture",{"refs":[],"all":true}]
+exit 4
+$ casekit diff
+same 1 shot
+> ["shot.capture",{"refs":[],"all":true}]
+exit 0
+$ casekit diff Card --json
+[{"target":"web","ref":"Card","status":"cached","path":".case/shots/Card/web/default.png","baseline":".case/baseline/Card/web/default.png","tree":{"path":"t","changes":["- text \"Save\"","+ text \"Go\""]}}]
+> ["shot.capture",{"refs":["Card"]}]
+exit 6

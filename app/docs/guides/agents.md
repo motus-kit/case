@@ -43,10 +43,14 @@ error web Price:broken -32007 RangeError: Invalid currency code at src/Price.tsx
 hint: fix src/Price.tsx, then casekit shot Price:broken; full stack: casekit logs --req r4
 ```
 
-A change against the baseline is one picture: was, now, and what changed, side by side. The agent reads that one image, not two.
+A change against the baseline comes as numbers first: how much, and where. The agent opens a picture only if the numbers don't say enough, and then a small one, cut to the change.
 
 ```text
-diff web Button 8.9% box 62,0 90x104 .case/shots/Button/web/default.side.png
+$ casekit diff Button
+diff web Button 6.6% 1037px
+box web Button 16,16 35x72
+box web Button 101,16 35x72
+crop web Button .case/shots/Button/web/default.crop.png
 ```
 
 Meant? `casekit accept Button`. Not meant? Fix the code and shoot again.

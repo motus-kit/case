@@ -765,6 +765,17 @@ figcaption a {
   color: #fff;
   font-size: 12px;
 }
+.swipe {
+  display: grid;
+  justify-items: start;
+}
+.swipe > img {
+  grid-area: 1 / 1;
+}
+.swipe input {
+  width: 100%;
+  accent-color: var(--fg);
+}
 .changed .seg {
   gap: 10px;
 }

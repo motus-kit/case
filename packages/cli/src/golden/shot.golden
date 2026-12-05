@@ -42,7 +42,7 @@ exit 0
 $ casekit check
 shot web Button a.png 61x37 40ms r1
 diff web Button 50% a.side.png
-hint: look at it (was | now | changed), then casekit accept Button if it's right
+hint: casekit diff Button for numbers; look at it (was | now | changed), then casekit accept Button if it's right
 summary 1 shot 1 same 1 diff 12ms r1
 check failed exit 6
 exit 6
@@ -55,5 +55,5 @@ exit 0
 $ casekit shot Button
 shot web Button a.png 61x37 40ms r1
 diff web Button 1.2% box 4,2 30x9 a.side.png
-hint: look at it (was | now | changed), then casekit accept Button if it's right
+hint: casekit diff Button for numbers; look at it (was | now | changed), then casekit accept Button if it's right
 exit 0

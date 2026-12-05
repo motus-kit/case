@@ -37,6 +37,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | `casekit tree Button`                                                     | what rendered as text: role, name, box; `small`, `unnamed` flag controls hard to tap or read aloud |
 | `casekit accept Button`, `casekit accept`                                  | make the latest shots the baselines; no id: every changed one |
 | `casekit check`                                                           | every doc against its baseline; run it before calling work done; exit 6 is a change to look at |
+| `casekit diff Button`, `casekit diff`                                      | how a shot differs from its baseline, in numbers, from the last shot; no id: every changed one |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button`, `casekit open Button --no-launch`                  | show it in the open viewer, else a browser; or print the URL |
 | `casekit logs --level warn --since 5m`                                    | what went wrong; `--req r42` for one request               |
@@ -51,7 +52,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.side.png`, one picture of was | now | changed. Read that picture, not the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
+PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.crop.png`. Numbers first: `casekit diff <id>` prints a line each for share and pixel count, each changed region (`box`, picture pixels, 2x), size change, baseline age, and paths, and tree lines for words that changed; it reuses the last shot, so it is cheap. Open `crop.png` (was | now | changed, cut to the change) only if the numbers don't settle it; `side.png` is the same, whole. Never read the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
 
 Sharing the server with other agents? Add `--session <you>` to `set` and `shot`: your props stay yours, and shots go to `<target>@<you>/`, held against the one baseline but never accepted.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).

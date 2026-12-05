@@ -145,7 +145,7 @@
         "watch": "bool",
         "fields": "string"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } }; tree?: { path: string; changes?: string[] } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; pixels?: number; path?: string; side?: string; crop?: string; box?: { x: number; y: number; width: number; height: number }; boxes?: { x: number; y: number; width: number; height: number }[]; was?: number[]; now?: number[]; since?: string }; tree?: { path: string; changes?: string[] } }[]"
     },
     {
       "name": "check",
@@ -157,7 +157,18 @@
         "session": "string",
         "fresh": "bool"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; path?: string; side?: string; box?: { x: number; y: number; width: number; height: number } }; tree?: { path: string; changes?: string[] } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; pixels?: number; path?: string; side?: string; crop?: string; box?: { x: number; y: number; width: number; height: number }; boxes?: { x: number; y: number; width: number; height: number }[]; was?: number[]; now?: number[]; since?: string }; tree?: { path: string; changes?: string[] } }[]"
+    },
+    {
+      "name": "diff",
+      "usage": "[<id>[:variant]…] [--target web,…] [--json]",
+      "about": "how each shot differs from its baseline, in numbers; no ids: every changed one",
+      "args": 1000000,
+      "flags": {
+        "target": "string",
+        "session": "string",
+        "fresh": "bool"
+      }
     },
     {
       "name": "accept",
