@@ -100,8 +100,10 @@ function host(src: string): void {
 }
 
 function Frame(p: Props & { src: string; app?: boolean }) {
-  const { id, variant, width, src } = p;
+  const { id, variant, src } = p;
   const { docs, manifest } = useStore();
+  // The doc's canvas width, as its shots use, unless the viewer sets one.
+  const width = p.width ?? docs?.find((d) => d.id === id)?.width;
   const slot = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(0);
