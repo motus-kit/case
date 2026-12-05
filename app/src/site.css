@@ -127,6 +127,11 @@ input {
     order: -1;
     justify-items: start;
   }
+  /* Its words end at the right edge, where the other tiles' pictures end. */
+  .panel .flip > :first-child {
+    justify-self: end;
+    width: min(100%, 52ch);
+  }
 }
 .panel .ascii {
   font-size: clamp(10px, 2.2cqi, 15px);
