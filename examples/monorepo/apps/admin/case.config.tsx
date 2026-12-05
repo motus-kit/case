@@ -5,7 +5,7 @@ import { ThemeContext } from "../../packages/ui/src/theme";
 const night = { accent: "#7aa2ff", surface: "#1b1e26", ink: "#eef1f7", muted: "#98a0b3" };
 
 export default defineConfig({
-  docs: "src/**/*.doc.tsx",
+  components: "src/**/*.doc.tsx",
   web: {
     provider: ({ children }: { children: ReactNode }) => (
       <ThemeContext value={night}>

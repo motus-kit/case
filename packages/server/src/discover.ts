@@ -4,7 +4,7 @@ import type { Platform } from "@motus-kit/case";
 import { $, Glob } from "bun";
 import type { Config, DocGlob } from "./config";
 
-/** Files below the docs globs' bases, minus `ignore` and .gitignore (through git, when there is a repo). */
+/** Files below the globs' bases, minus `ignore` and .gitignore (through git, when there is a repo). */
 export async function listFiles(config: Config): Promise<string[]> {
   const found = new Set<string>();
   for (const dir of rootsOf(config)) {
@@ -25,7 +25,7 @@ export function ignored(config: Config, file: string): boolean {
 
 /** The folders to search: each glob's base, outermost only. */
 export function rootsOf(config: Config): string[] {
-  const bases = [...new Set(config.docs.map((d) => d.base))];
+  const bases = [...new Set([...config.components, ...config.docs].map((d) => d.base))];
   return bases.filter((b) => existsSync(b) && !bases.some((o) => b.startsWith(`${o}/`)));
 }
 
@@ -41,7 +41,16 @@ export function matches(docs: DocGlob[], file: string): boolean {
 }
 
 export const isDoc = (config: Config, file: string): boolean =>
-  /\.(tsx|swift|kt)$/.test(file) && matches(config.docs, file);
+  /\.(tsx|swift|kt)$/.test(file) && matches(config.components, file);
+
+/** A Markdown page: matched by `docs`, not hidden, and not the notes of a component doc beside it. */
+export const isPage = (config: Config, file: string): boolean =>
+  file.endsWith(".md") &&
+  !relative(config.root, file)
+    .split("/")
+    .some((p) => p.startsWith(".") && p !== "..") &&
+  matches(config.docs, file) &&
+  !(file.endsWith(".doc.md") && ["tsx", "swift", "kt"].some((x) => existsSync(file.replace(/md$/, x))));
 
 export const stem = (file: string): string => basename(file).replace(/\.doc\.[^.]+$/, "");
 

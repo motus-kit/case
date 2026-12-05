@@ -30,13 +30,14 @@ Each app keeps its own `case.config.tsx` and runs alone from its folder. To see 
 import { defineConfig } from "@motus-kit/case";
 
 export default defineConfig({
-  docs: "**/*.doc.{tsx,swift}", // the default is every .doc.tsx, .doc.swift and .doc.kt below
+  components: "**/*.doc.{tsx,swift}", // the default is every .doc.tsx, .doc.swift and .doc.kt below
+  docs: "docs/**/*.md", // Markdown pages for the sidebar; none unless you name them
 }); // a web or reactNative provider here wraps every project's
 ```
 
 The root server finds every `case.config.ts(x)` below it (skipping `ignore` and `.gitignore`). Each project keeps its own:
 
-- Docs: its `docs` globs, added to the root's. A doc two projects match goes to the one whose glob starts closest to it.
+- Docs: its `components` and `docs` globs, added to the root's. A doc two projects match goes to the one whose glob starts closest to it.
 - Providers, inside the root's.
 - Out folder, so baselines are the same from the root or the app.
 - React Native registry, pointing its app at the root server.

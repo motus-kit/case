@@ -63,3 +63,26 @@ Each tone, as it renders.
 
 A real `<button>`: focus, Enter and Space.
 ```
+
+## Pages and folders
+
+Markdown pages sit in the viewer's sidebar beside components. Name them in `case.config.tsx`; there are none by default:
+
+```ts
+export default defineConfig({
+  components: "src/**/*.doc.tsx", // the default is every .doc.tsx, .doc.swift and .doc.kt
+  docs: "docs/**/*.md",
+});
+```
+
+A page's front matter is optional:
+
+```text
+---
+title: Validation   # else its first # heading, else its file name
+folder: Forms/Rules # else the top of the sidebar
+order: 2            # lower comes first; else by title
+---
+```
+
+`folder` on a doc puts a component in a folder too: `doc(Field, { folder: "Forms" })`. Without one it's under Components. Hidden folders, `node_modules` and a component's own `.doc.md` are never pages.

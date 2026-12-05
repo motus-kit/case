@@ -1,14 +1,17 @@
 // Everything the viewer knows: from the server over RPC, or from files in a static build.
-import type { DocInfo, Infer, Json, Manifest, RenderError, Shot } from "@motus-kit/case";
+import type { DocInfo, DocPage, Infer, Json, Manifest, RenderError, Shot } from "@motus-kit/case";
 import { useSyncExternalStore } from "react";
 import { connect, type Remote } from "../socket";
 
 export type Info = Infer<typeof DocInfo>;
 export type ShotData = Infer<typeof Shot>;
+export type Page = Infer<typeof DocPage>;
 type Thrown = Infer<typeof RenderError>;
 export type Props = Record<string, Json>;
 export type State = {
   docs?: Info[];
+  /** Markdown pages from the `docs` globs. */
+  pages?: Page[];
   manifest?: Infer<typeof Manifest>;
   shots: ShotData[];
   /** Captures in flight: a ref, or "*" for every doc, each with the targets asked for. */
@@ -47,6 +50,10 @@ async function docs(): Promise<void> {
   put({ docs: await peer.call("docs.list", { props: true }) });
   const typed = await peer.call("docs.list", { props: true, types: true }).catch(() => undefined);
   if (typed) put({ docs: typed });
+}
+
+async function pages(): Promise<void> {
+  if (peer) put({ pages: await peer.call("pages.list", {}) });
 }
 
 async function reload(): Promise<string> {
@@ -136,7 +143,10 @@ export function reportAction(id: string, name: string, args: Json[]): void {
 
 export async function startStore(): Promise<void> {
   await reload();
-  if (state.manifest?.static) return put({ docs: await file<Info[]>("./docs.json"), online: true });
+  if (state.manifest?.static) {
+    const pages = await file<Page[]>("./pages.json").catch(() => []);
+    return put({ docs: await file<Info[]>("./docs.json"), pages, online: true });
+  }
   connect(
     "viewer",
     {
@@ -154,6 +164,7 @@ export async function startStore(): Promise<void> {
         location.hash = docHref(ref.id, ref.variant);
       },
       "docs.changed": () => guard(docs()),
+      "pages.changed": () => guard(pages()),
       "props.changed": ({ ref, props }) => applied(ref, props),
       "shot.done": () => guard(refreshShots()),
     },
@@ -164,7 +175,7 @@ export async function startStore(): Promise<void> {
         const { error: _, ...rest } = state;
         state = rest as State;
         put({ online: true });
-        guard(Promise.all([docs(), refreshShots()]));
+        guard(Promise.all([docs(), pages(), refreshShots()]));
       },
       close: () => put({ online: false }),
     },
@@ -173,5 +184,6 @@ export async function startStore(): Promise<void> {
 
 export const docHref = (id: string, variant?: string): string =>
   `#/c/${encodeURIComponent(id)}${variant ? `/${encodeURIComponent(variant)}` : ""}`;
+export const pageHref = (path: string): string => `#/d/${path.split("/").map(encodeURIComponent).join("/")}`;
 export const shotSrc = (s: ShotData, path = s.path): string =>
   `/shots/${(path ?? "").split("/").map(encodeURIComponent).join("/")}?${s.sha ?? ""}`;

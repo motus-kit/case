@@ -1,5 +1,8 @@
 // The one JSON-RPC contract. CLI, agents, clients and codegen all read it from here.
+import { Config, DocPage } from "./schemas";
 import { type Infer, type InferShape, type Schema, type Shape, t } from "./t";
+
+export { Config, DocPage };
 
 export const Target = t.enum("web", "react-native", "ios", "android");
 export const LogLevel = t.enum("error", "warn", "info", "debug");
@@ -69,6 +72,7 @@ export const DocInfo = t.object({
   fills: t.opt(t.record(t.array(t.object({ name: t.string, code: t.opt(t.string) })))),
   width: t.opt(t.number),
   align: t.opt(t.enum("start")), // where the viewer puts it, when not centred
+  folder: t.opt(t.string), // where the viewer lists it; unset, under Components
   props: t.opt(Props),
   types: t.opt(t.array(PropInfo)),
   variantProps: t.opt(t.record(Props)),
@@ -96,20 +100,6 @@ export const Status = t.object({
   queue: t.int,
   clients: t.array(ClientInfo),
   stale: t.opt(t.array(DocRef)),
-});
-
-const Provider = t.object({ file: t.string, read: t.string });
-export const Config = t.object({
-  root: t.string,
-  path: t.opt(t.string),
-  docs: t.array(t.string),
-  ignore: t.array(t.string),
-  out: t.string,
-  port: t.json,
-  providers: t.object({ web: t.opt(Provider), "react-native": t.opt(Provider) }),
-  projects: t.opt(t.array(t.string)),
-  idle: t.object({ server: t.string, browser: t.string }),
-  browser: t.string,
 });
 
 export const Timing = t.object({
@@ -198,6 +188,7 @@ export const contract = {
       { target: t.opt(Target), props: t.opt(t.bool), types: t.opt(t.bool), grep: t.opt(t.string) },
       t.array(DocInfo),
     ),
+    "pages.list": fn({}, t.array(DocPage)),
     "docs.inspect": fn({ id: t.string, platform: t.opt(Target) }, DocInterface),
     "docs.show": fn({ ref: DocRef, client: t.opt(t.string) }, t.void),
     "props.set": fn(
@@ -287,6 +278,7 @@ export const contract = {
     reload: note({ rev: t.string }),
     show: note({ ref: DocRef }),
     "docs.changed": note({ ids: t.array(t.string) }),
+    "pages.changed": note({ paths: t.array(t.string) }),
     "props.changed": note({ ref: DocRef, props: Props }),
     "shot.done": note({ shot: Shot, req: t.string }),
   },

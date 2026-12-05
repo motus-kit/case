@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
 import { Inspect } from "./inspect";
+import { Pages } from "./pages";
 import { Shots } from "./shots";
 import { page, Web } from "./web";
 
@@ -12,7 +13,8 @@ export async function staticBuild(cwd: string, out: string): Promise<{ docs: num
   const dir = resolve(cwd, out);
   const docs = new Docs(config);
   const web = new Web(config, true);
-  await docs.scan();
+  const pages = new Pages(config);
+  await Promise.all([docs.scan(), pages.scan()]);
   docs.close();
   // With types, so the page has its descriptions and API table.
   const inspect = new Inspect(config, docs, new Shots(config.root, config.out));
@@ -30,11 +32,12 @@ export async function staticBuild(cwd: string, out: string): Promise<{ docs: num
     "frame.html": page("case frame", main, css),
     "manifest.json": JSON.stringify({ ...web.manifest, static: true }),
     "docs.json": JSON.stringify(list),
+    "pages.json": JSON.stringify(pages.list()),
   };
   const files = [...web.files()].filter(([n]) => !n.endsWith(".map"));
   await Promise.all([
     ...Object.entries(text).map(([n, t]) => Bun.write(join(dir, n), t)),
     ...files.map(([n, b]) => Bun.write(join(dir, n), b)),
   ]);
-  return { docs: list.length, files: files.length + 4 };
+  return { docs: list.length, files: files.length + 5 };
 }

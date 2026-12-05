@@ -80,6 +80,7 @@ export default doc(Button, {
 - `canvas: { width: 420 }` sets the width of the render. Add `align: "start"` for a page: the viewer shows it top left, not centred.
 - The viewer's API table and description come from doc comments on the component and its props. `description: "…"` (Markdown) in the doc overrides the component's. `status`, `accessibility` (Markdown), `links` and `meta` (label to text) add to the page; a Source link to GitHub or GitLab comes from the git remote.
 - `Button.doc.md` beside any doc (`.tsx`, `.swift`, `.kt`) is free Markdown. Optional front matter: `status: beta`, `description`, `accessibility`, `links:` with indented `label: url` lines; other keys show as facts. Text before the first `##` sits under the title; each `## Heading` is a page section in written order. `## Playground`, `## Variants`, `## API` or `## Screenshots` places that part there with the text above it; unnamed parts keep their place.
+- `folder: "Forms"` lists a component in that sidebar folder (`A/B` nests); unset, under Components. Markdown pages come from `docs: "docs/**/*.md"` in `case.config.tsx` (none by default), with optional front matter `title`, `folder`, `order`. Component globs are `components:`.
 - Global styles and context providers go in `web.provider` in `case.config.tsx` (`casekit init --provider`).
 - Use fixed data: no clocks, random values or network.
 <!-- case:end -->

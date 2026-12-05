@@ -35,6 +35,8 @@ export type DocSpec<P> = {
   canvas?: { width?: number; align?: "center" | "start" };
   id?: string;
   platforms?: Platform[];
+  /** Where it is listed in the viewer: "Forms", or "Forms/Inputs" to nest. Unset, under Components. */
+  folder?: string;
 };
 export type Doc<P = Record<string, unknown>> = DocSpec<P> & { component: unknown };
 
@@ -50,7 +52,9 @@ export function action(name: string): Action {
 action.report = (_name: string, _args: unknown[]): void => {};
 
 export type UserConfig = {
-  /** Doc files, as globs from this config's folder: "src/**\/*.doc.tsx", "../../packages/ui/**\/*.doc.tsx". Default: every .doc.tsx, .doc.swift and .doc.kt below it. */
+  /** Component docs, as globs from this config's folder: "src/**\/*.doc.tsx", "../../packages/ui/**\/*.doc.tsx". Default: every .doc.tsx, .doc.swift and .doc.kt below it. */
+  components?: string | string[];
+  /** Markdown pages for the viewer, as globs: "**\/*.md" or "docs/**\/*.md". Default: none. Front matter sets `title`, `folder` and `order`. */
   docs?: string | string[];
   /** Folder names never searched. .gitignore is honoured too. */
   ignore?: string[];
