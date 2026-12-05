@@ -107,7 +107,7 @@ input {
 .panel {
   container: panel / inline-size;
   /* case's frame shrink-wraps a component; a tile fills the frame, less its 16px padding. */
-  width: min(1120px, calc(100vw - 32px));
+  width: calc(100vw - 32px);
 }
 .split {
   display: grid;
@@ -125,9 +125,18 @@ input {
   .split.art {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
+  /* Wide: words on the left edge, the picture on the right, the gap between them. */
+  .panel .pic {
+    justify-items: end;
+  }
 }
 .panel .ascii {
-  font-size: clamp(10px, 1.45cqi, 15px);
+  font-size: clamp(10px, 2.2cqi, 15px);
+}
+@container panel (min-width: 760px) {
+  .panel .ascii {
+    font-size: clamp(10px, 1.3cqi, 17px);
+  }
 }
 .panel .term pre {
   font-size: clamp(10px, 1.1cqi, 13px);
@@ -144,7 +153,7 @@ input {
 }
 .pic {
   display: grid;
-  justify-items: center;
+  justify-items: start;
 }
 
 /* Facts: a name in mono, what it means under it. */
@@ -187,8 +196,7 @@ input {
 
 /* A terminal: the page's own colours, set in the mono face. */
 .term {
-  width: 100%;
-  max-width: 100%;
+  width: min(100%, 680px);
   border: 1px solid var(--rule);
   border-radius: 12px;
   background: var(--soft);
