@@ -75,13 +75,13 @@ input {
   font-size: 13px;
 }
 
-/* A command to copy. */
+/* The install command. */
 .cmd {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   margin-top: 24px;
-  padding: 0 6px 0 14px;
+  padding: 0 16px;
   height: 42px;
   border: 1px solid var(--rule);
   border-radius: 10px;
@@ -91,16 +91,6 @@ input {
 .cmd::before {
   content: "$";
   color: var(--faint);
-}
-.cmd button {
-  height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--ink);
-  color: var(--soft);
-  font: 500 12px var(--sans);
-  cursor: pointer;
 }
 
 /* Two halves that stack when narrow. The ASCII grows with the tile, so a wide tile isn't empty. */

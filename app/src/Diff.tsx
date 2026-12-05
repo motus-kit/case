@@ -49,7 +49,7 @@ export function Diff({ view }: DiffProps) {
       title="See what changed"
       text="casekit check holds every shot against its accepted baseline. It prints how much moved and where, and exits 6 so CI stops."
     >
-      <div style={{ display: "grid", gap: 16, justifyItems: "start", maxWidth: "100%" }}>
+      <div style={{ display: "grid", gap: 16, justifyItems: "center", maxWidth: "100%" }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <span style={{ font: "500 13px var(--mono)", color: "var(--mark)" }}>
             {share().toFixed(1)}% changed

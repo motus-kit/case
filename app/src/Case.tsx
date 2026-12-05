@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Cells, useTick } from "./tick";
 
 /** What the viewfinder develops, in turn: a shot each, as `casekit shot` prints it. */
@@ -98,7 +97,7 @@ export type CaseProps = {
   title?: string;
   /** Under the headline. */
   children?: string;
-  /** The command the copy button copies. */
+  /** The install command. */
   install?: string;
   /** Holds the viewfinder on its first picture, for shots. */
   still?: boolean;
@@ -111,12 +110,6 @@ export function Case({
   install = "npm i -D @motus-kit/case",
   still = false,
 }: CaseProps) {
-  const [copied, setCopied] = useState(false);
-  const copy = () =>
-    navigator.clipboard.writeText(install).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    });
   return (
     <section className="panel" aria-label="case">
       <div className="split">
@@ -125,9 +118,6 @@ export function Case({
           <p className="sub">{children}</p>
           <div className="cmd">
             <code>{install}</code>
-            <button type="button" onClick={copy}>
-              {copied ? "Copied" : "Copy"}
-            </button>
           </div>
           <p className="note">React, React Native, SwiftUI and Compose. macOS and Linux. MIT.</p>
         </div>
