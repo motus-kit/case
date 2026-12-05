@@ -16,6 +16,8 @@ final class CaseModel: ObservableObject {
   static weak var current: CaseModel?
 
   @Published private(set) var shown: Shown?
+  /// The latest callbacks, newest first, shown under a doc while browsing.
+  @Published var called: [String] = []
   var scale = 1.0
   /// Set by the host after each layout, and late by a view that was just replaced.
   var placed: Placed?
@@ -76,7 +78,11 @@ final class CaseModel: ObservableObject {
     }
   }
 
+  /// Back to browsing from the last shot.
+  func back() { shown = nil }
+
   func report(_ name: String, _ args: [JSON]) {
+    called = Array((["\(name)(\(args.isEmpty ? "" : "…"))"] + called).prefix(5))
     peer?.notify(CaseRPC.ClientAction(ref: .init(id: id), name: name, args: args))
   }
 

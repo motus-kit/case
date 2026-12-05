@@ -56,7 +56,7 @@ for file in sources {
     guard let type = text.firstMatch(of: declared)?.1 else { continue }
     let stem = name.dropLast(".doc.swift".count)
     docs.append(
-      "      CaseEntry(\(type).self, stem: \(literal(String(stem))), path: \(literal(path)), source: \(literal(text))),")
+      "      CaseEntry(\(type).self, stem: \(literal(String(stem))), path: \(literal(path)), source: \(literal(text)),\n        defaults: { \(type).Props() }),")
   } else {
     let hash = SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined().prefix(12)
     files.append("      \(literal(path)): \"\(hash)\",")

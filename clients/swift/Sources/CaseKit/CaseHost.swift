@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The screen case shoots: whole screen, debug builds, inside your components' environment.
+/// Your docs to browse, and the screen case shoots: whole screen, debug builds, inside your components' environment.
 public struct CaseHost: View {
   @StateObject private var model: CaseModel
   @Environment(\.displayScale) private var scale
@@ -9,10 +9,25 @@ public struct CaseHost: View {
   /// CasePlugin adds `CaseHost()`, which fills this in.
   public init(registry: CaseRegistry, background: Color = .white) {
     _model = StateObject(wrappedValue: CaseModel(registry))
+    docs = registry.docs
     self.background = background
   }
 
+  private let docs: [CaseEntry]
+
   public var body: some View {
+    // Browsing stays underneath a shot, so going back keeps your place.
+    ZStack {
+      CaseBrowse(docs: docs, background: background, model: model)
+        .accessibilityHidden(model.shown != nil)
+      if model.shown != nil { stage }
+    }
+    .onAppear { model.scale = scale }
+    .task { await model.run() }
+  }
+
+  /// The screen case shoots.
+  private var stage: some View {
     ZStack(alignment: .topLeading) {
       background
       if let shown = model.shown {
@@ -36,8 +51,12 @@ public struct CaseHost: View {
       $0.animation = nil
       $0.disablesAnimations = true
     }
+    .overlay(alignment: .bottomLeading) {
+      Button("‹ Components") { model.back() }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 40)
+    }
     .onAppear {
-      model.scale = scale
       #if canImport(UIKit)
         UIView.setAnimationsEnabled(false)
       #endif
@@ -47,6 +66,5 @@ public struct CaseHost: View {
         UIView.setAnimationsEnabled(true)
       #endif
     }
-    .task { await model.run() }
   }
 }

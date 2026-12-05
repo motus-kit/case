@@ -26,6 +26,8 @@
 
 3. Show `CaseHost()` as the whole screen in a debug build, then run it in a simulator and `casekit shot --target ios --all`.
 
+Launched on its own, `CaseHost` lists your docs: tap one to see it with its variants and the actions it calls, as built into the app. While case shoots, the app shows the shot; **‹ Components** goes back to where you were.
+
 Saved values in `Props` and `variants` show in the next shot with no rebuild. A change to the fields of `Props`, or to a component, is refused as `rebuild the app` until you do.
 
 ## Try it

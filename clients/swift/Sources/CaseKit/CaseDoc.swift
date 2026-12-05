@@ -22,13 +22,22 @@ public struct CaseEntry {
   let path: String
   let source: String
   let view: @MainActor (JSON) throws -> AnyView
+  /// "default", then the doc's own, for browsing on the device.
+  let variants: [String]
+  /// A variant as built into the app, with no server.
+  let preview: @MainActor (String) -> AnyView
 
+  /// `defaults`: `Props()`, which only the app can call; every field has a default.
   @MainActor
-  public init<D: CaseDoc>(_: D.Type, stem: String, path: String, source: String) {
+  public init<D: CaseDoc>(
+    _: D.Type, stem: String, path: String, source: String, defaults: @escaping () -> D.Props
+  ) {
     id = D.id.isEmpty ? stem : D.id
     self.path = path
     self.source = source
     view = { AnyView(D().body(try $0.decode(D.Props.self))) }
+    variants = ["default"] + D.variants.keys.filter { $0 != "default" }.sorted()
+    preview = { AnyView(D().body(D.variants[$0] ?? defaults())) }
   }
 }
 
