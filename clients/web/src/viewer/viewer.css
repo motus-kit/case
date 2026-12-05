@@ -611,7 +611,8 @@ figcaption a {
   display: none;
 }
 @media (min-width: 1180px) {
-  .doc {
+  /* The contents column only when there are contents; else the page is full width. */
+  .doc:has(> .toc) {
     grid-template-columns: minmax(0, 1fr) 200px;
   }
   .toc {

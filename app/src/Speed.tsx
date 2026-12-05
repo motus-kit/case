@@ -1,3 +1,4 @@
+import { Panel } from "./Panel";
 import { useTick } from "./tick";
 
 /** From `pnpm bench --ci` on a GitHub Linux runner. docs/bench.md has how. */
@@ -24,42 +25,47 @@ export function Speed({ still = false }: SpeedProps) {
   const t = useTick(40, still, BAR);
   const grown = Math.min(BAR, t);
   return (
-    <div style={{ overflowX: "auto" }}>
-      <table style={{ borderCollapse: "collapse", font: "13px / 1.9 var(--mono)" }}>
-        <caption
-          style={{ textAlign: "left", color: "var(--dim)", font: "13px var(--sans)", paddingBottom: 10 }}
-        >
-          Milliseconds, log scale, from the CI bench.
-        </caption>
-        <tbody>
-          {ROWS.map(([name, ms]) => {
-            const n = Math.min(cells(ms), grown);
-            return (
-              <tr key={name}>
-                <th
-                  scope="row"
-                  style={{
-                    textAlign: "left",
-                    fontWeight: 400,
-                    font: "14px var(--sans)",
-                    paddingRight: 20,
-                    minWidth: 120,
-                  }}
-                >
-                  {name}
-                </th>
-                <td aria-hidden="true" style={{ whiteSpace: "pre", paddingRight: 14 }}>
-                  <span style={{ color: "var(--blue)" }}>{"#".repeat(n)}</span>
-                  <span style={{ color: "var(--faint)" }}>{".".repeat(BAR - n)}</span>
-                </td>
-                <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                  {ms < 10 ? ms.toFixed(1) : ms} ms
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Panel
+      title="Fast enough for every save"
+      text="Props edit the preview in milliseconds. A cached shot is free, so agents can shoot after every change."
+    >
+      <div style={{ overflowX: "auto", maxWidth: "100%" }}>
+        <table className="ascii" style={{ borderCollapse: "collapse", lineHeight: 1.9 }}>
+          <caption
+            style={{ textAlign: "left", color: "var(--dim)", font: "13px var(--sans)", paddingBottom: 10 }}
+          >
+            Milliseconds, log scale, from the CI bench.
+          </caption>
+          <tbody>
+            {ROWS.map(([name, ms]) => {
+              const n = Math.min(cells(ms), grown);
+              return (
+                <tr key={name}>
+                  <th
+                    scope="row"
+                    style={{
+                      textAlign: "left",
+                      fontWeight: 400,
+                      font: "14px var(--sans)",
+                      paddingRight: 20,
+                      minWidth: 120,
+                    }}
+                  >
+                    {name}
+                  </th>
+                  <td aria-hidden="true" style={{ whiteSpace: "pre", paddingRight: 14 }}>
+                    <span style={{ color: "var(--blue)" }}>{"#".repeat(n)}</span>
+                    <span style={{ color: "var(--faint)" }}>{".".repeat(BAR - n)}</span>
+                  </td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    {ms < 10 ? ms.toFixed(1) : ms} ms
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
   );
 }

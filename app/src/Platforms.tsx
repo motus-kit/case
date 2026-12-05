@@ -1,3 +1,4 @@
+import { Panel } from "./Panel";
 import { Cells, useTick } from "./tick";
 
 /** One Save button, drawn the way each platform draws it, in the frame case renders it in. */
@@ -72,33 +73,38 @@ export function Platforms({ lit }: PlatformsProps) {
   const t = useTick(1400, lit !== undefined, lit ?? 0);
   const on = lit ?? t % PLATFORMS.length;
   return (
-    <ul
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "28px 32px",
-        margin: 0,
-        padding: 0,
-        listStyle: "none",
-      }}
+    <Panel
+      title="One doc, four platforms"
+      text="The same doc and the same CLI everywhere. case drives the real renderer: a browser, the iOS simulator, an Android emulator."
     >
-      {PLATFORMS.map((p, i) => {
-        const hot = i === on;
-        return (
-          <li key={p.name} style={{ opacity: hot ? 1 : 0.55, transition: "opacity .4s" }}>
-            <Cells
-              rows={p.frame}
-              paint={(r, c) => {
-                const m = button.exec(p.frame[r] ?? "");
-                const inButton = m && c >= m.index && c < m.index + m[0].length;
-                return inButton ? (hot ? "b" : " ") : "d";
-              }}
-            />
-            <p style={{ margin: "12px 0 0", fontWeight: 600 }}>{p.name}</p>
-            <p style={{ margin: 0, color: "var(--dim)", fontSize: 13 }}>{p.runs}</p>
-          </li>
-        );
-      })}
-    </ul>
+      <ul
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2, auto)",
+          gap: "28px 40px",
+          margin: 0,
+          padding: 0,
+          listStyle: "none",
+        }}
+      >
+        {PLATFORMS.map((p, i) => {
+          const hot = i === on;
+          return (
+            <li key={p.name} style={{ opacity: hot ? 1 : 0.55, transition: "opacity .4s" }}>
+              <Cells
+                rows={p.frame}
+                paint={(r, c) => {
+                  const m = button.exec(p.frame[r] ?? "");
+                  const inButton = m && c >= m.index && c < m.index + m[0].length;
+                  return inButton ? (hot ? "b" : " ") : "d";
+                }}
+              />
+              <p style={{ margin: "12px 0 0", fontWeight: 600 }}>{p.name}</p>
+              <p style={{ margin: 0, color: "var(--dim)", fontSize: 13 }}>{p.runs}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
   );
 }

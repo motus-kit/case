@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Panel } from "./Panel";
 import { Cells, useTick } from "./tick";
 
 const WAS = [
@@ -44,23 +45,28 @@ export function Diff({ view }: DiffProps) {
   const on = picked ?? VIEWS[t % VIEWS.length] ?? "Now";
   const rows = on === "Was" ? WAS : NOW;
   return (
-    <div style={{ display: "grid", gap: 16, justifyItems: "start" }}>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-        <span style={{ font: "500 13px var(--mono)", color: "var(--mark)" }}>
-          {share().toFixed(1)}% changed
-        </span>
-        <fieldset className="seg" aria-label="Show" style={{ margin: 0 }}>
-          {VIEWS.map((v) => (
-            <button key={v} type="button" aria-pressed={v === on} onClick={() => pick(v)}>
-              {v}
-            </button>
-          ))}
-        </fieldset>
+    <Panel
+      title="See what changed"
+      text="casekit check holds every shot against its accepted baseline. It prints how much moved and where, and exits 6 so CI stops."
+    >
+      <div style={{ display: "grid", gap: 16, justifyItems: "start", maxWidth: "100%" }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{ font: "500 13px var(--mono)", color: "var(--mark)" }}>
+            {share().toFixed(1)}% changed
+          </span>
+          <fieldset className="seg" aria-label="Show" style={{ margin: 0 }}>
+            {VIEWS.map((v) => (
+              <button key={v} type="button" aria-pressed={v === on} onClick={() => pick(v)}>
+                {v}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+        <Cells rows={rows} paint={(r, c) => (on !== "Diff" ? " " : changed(r, c) ? "m" : "d")} />
+        <code style={{ font: "12px var(--mono)", color: "var(--dim)", overflowWrap: "anywhere" }}>
+          diff web Card:footer box 168,98 120x36 .case/shots/Card/web/footer.side.png
+        </code>
       </div>
-      <Cells rows={rows} paint={(r, c) => (on !== "Diff" ? " " : changed(r, c) ? "m" : "d")} />
-      <code style={{ font: "12px var(--mono)", color: "var(--dim)" }}>
-        diff web Card:footer box 168,98 120x36 .case/shots/Card/web/footer.side.png
-      </code>
-    </div>
+    </Panel>
   );
 }

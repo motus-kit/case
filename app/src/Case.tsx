@@ -118,19 +118,23 @@ export function Case({
       setTimeout(() => setCopied(false), 1600);
     });
   return (
-    <section className="split" aria-label="case">
-      <div>
-        <h1 className="lede">{title}</h1>
-        <p className="sub">{children}</p>
-        <div className="cmd">
-          <code>{install}</code>
-          <button type="button" onClick={copy}>
-            {copied ? "Copied" : "Copy"}
-          </button>
+    <section className="panel" aria-label="case">
+      <div className="split">
+        <div>
+          <h1 className="lede">{title}</h1>
+          <p className="sub">{children}</p>
+          <div className="cmd">
+            <code>{install}</code>
+            <button type="button" onClick={copy}>
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <p className="note">React, React Native, SwiftUI and Compose. macOS and Linux. MIT.</p>
         </div>
-        <p className="note">React, React Native, SwiftUI and Compose. macOS and Linux. MIT.</p>
+        <div className="pic">
+          <Finder still={still} />
+        </div>
       </div>
-      <Finder still={still} />
     </section>
   );
 }

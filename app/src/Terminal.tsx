@@ -1,3 +1,4 @@
+import { Panel } from "./Panel";
 import { useTick } from "./tick";
 
 /** A line: `$` typed by hand, the rest printed. `!` is a failure, `~` a quiet line. */
@@ -65,36 +66,43 @@ export function Terminal({ session = "shot", still = false }: TerminalProps) {
   const shown = progress(lines, t);
   const typing = shown.findIndex((n, i) => n < (lines[i]?.length ?? 0));
   return (
-    <div className="term" role="img" aria-label={lines.join("\n")}>
-      <header>
-        <i />
-        <i />
-        <i />
-      </header>
-      <pre aria-hidden="true">
-        {lines.map((l, i) => {
-          const n = shown[i] ?? 0;
-          if (!n && i !== typing) return null;
-          const kind = l[0] === "$" ? "in" : l[0] === "!" ? "m" : l[0] === "~" ? "d" : "";
-          const text = l[0] === "$" ? l.slice(2, n) : l.slice(kind ? 1 : 0);
-          return (
-            <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: lines are fixed
-              key={i}
-              className={kind === "in" ? "in" : undefined}
-              style={kind && kind !== "in" ? { color: `var(--${kind === "m" ? "mark" : "dim"})` } : undefined}
-            >
-              {text}
-              {i === typing && <span className="caret" />}
+    <Panel
+      title="Output you can grep"
+      text="One line a result, the path first. Add --json to any command for the same thing as data."
+    >
+      <div className="term" role="img" aria-label={lines.join("\n")}>
+        <header>
+          <i />
+          <i />
+          <i />
+        </header>
+        <pre aria-hidden="true">
+          {lines.map((l, i) => {
+            const n = shown[i] ?? 0;
+            if (!n && i !== typing) return null;
+            const kind = l[0] === "$" ? "in" : l[0] === "!" ? "m" : l[0] === "~" ? "d" : "";
+            const text = l[0] === "$" ? l.slice(2, n) : l.slice(kind ? 1 : 0);
+            return (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: lines are fixed
+                key={i}
+                className={kind === "in" ? "in" : undefined}
+                style={
+                  kind && kind !== "in" ? { color: `var(--${kind === "m" ? "mark" : "dim"})` } : undefined
+                }
+              >
+                {text}
+                {i === typing && <span className="caret" />}
+              </div>
+            );
+          })}
+          {typing < 0 && (
+            <div className="in">
+              <span className="caret" />
             </div>
-          );
-        })}
-        {typing < 0 && (
-          <div className="in">
-            <span className="caret" />
-          </div>
-        )}
-      </pre>
-    </div>
+          )}
+        </pre>
+      </div>
+    </Panel>
   );
 }

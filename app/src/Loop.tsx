@@ -1,3 +1,4 @@
+import { Panel } from "./Panel";
 import { Cells, useTick } from "./tick";
 
 /** The agent's loop, as a track a dot runs round. Stops are where the work happens. */
@@ -56,16 +57,21 @@ export function Loop({ still = false }: LoopProps) {
     [...row].map((ch, c) => (PATH[at]?.[0] === r && PATH[at]?.[1] === c ? "@" : ch)).join(""),
   );
   return (
-    <div className="split">
+    <Panel
+      title="Built for agents"
+      text="An agent edits, shoots, looks at the PNG and checks, round and round. Every step answers in a line it can act on."
+      more={
+        <dl className="facts">
+          {FACTS.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      }
+    >
       <Cells rows={rows} paint={trail} />
-      <dl style={{ display: "grid", gap: 14, margin: 0 }}>
-        {FACTS.map(([k, v]) => (
-          <div key={k}>
-            <dt style={{ font: "500 14px var(--mono)" }}>{k}</dt>
-            <dd style={{ margin: 0, color: "var(--dim)", fontSize: 13 }}>{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    </Panel>
   );
 }
