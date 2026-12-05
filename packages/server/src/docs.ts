@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { relative } from "node:path";
 import { Code, type DocInfo, type Infer, type Json, RpcError, type Target } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import type { Config } from "./config";
@@ -144,7 +145,8 @@ export class Docs {
     };
     return {
       id: e.id,
-      path: displayPath(this.config.root, e.file),
+      // From the root, with ../ for a doc in a shared package: never the machine's absolute path.
+      path: relative(this.config.root, e.file),
       platforms: e.platforms,
       ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v)),
       variants: ["default", ...Object.keys(data?.variants ?? {})],
