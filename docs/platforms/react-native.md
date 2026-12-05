@@ -26,7 +26,7 @@ export default defineConfig({
 });
 ```
 
-The provider's root view sizes every doc. `GestureHandlerRootView` and `SafeAreaProvider` default to `flex: 1`, which makes each shot the screen's height, or nothing at all with `--width`. Give them `style={{ flex: 0 }}`. A component that fills its parent's width needs `canvas: { width }` in its doc.
+The provider's root view sizes every doc. `GestureHandlerRootView` and `SafeAreaProvider` default to `flex: 1`, which makes each shot the screen's height, or nothing at all with `--width`. Give them `style={{ flex: 0 }}`. A component that fills its parent's width needs `canvas: { width }` in its doc. The same goes for a component whose own root has `flex: 1`: on the device it has no height of its own, so its shot is empty (on web it still shows). Let the parent give the flex, as `examples/complex-react-native`'s `RunCard` does for `StatTile`.
 
 In a repo with several apps, a `case.config.ts` at the root shows them all: see [A repo with several projects](../cli.md#a-repo-with-several-projects).
 

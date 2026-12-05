@@ -12,7 +12,7 @@ export type StatTileProps = {
 export function StatTile({ label, value, unit }: StatTileProps) {
   const theme = useTheme();
   return (
-    <View style={{ backgroundColor: theme.background, borderRadius: 12, flex: 1, gap: 2, padding: 12 }}>
+    <View style={{ backgroundColor: theme.background, borderRadius: 12, gap: 2, padding: 12 }}>
       <Text variant="caption">{label}</Text>
       <Text variant="title">
         {value}
