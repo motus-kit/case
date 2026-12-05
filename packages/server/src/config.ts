@@ -28,6 +28,12 @@ export type Config = {
   out: string;
   port: number | "auto";
   providers: Providers;
+  /** Stylesheets from `web.css`, this config's and those below it. */
+  css: string[];
+  /** How Components lays out its tiles. */
+  tiles: "grid" | "rows";
+  /** The page the site opens on: a Markdown page's path from the root, or a component doc's name. */
+  home?: string;
   /** Configs found below the root. Their docs are shown here too, in their own providers inside the root's. */
   projects: Project[];
   idle: { server: number; browser: number };
@@ -102,6 +108,9 @@ function providersOf(user: UserConfig, root: string, path?: string): Providers {
   return { ...(web ? { web } : {}), ...(native ? { "react-native": native } : {}) };
 }
 
+const cssOf = (user: UserConfig, root: string): string[] =>
+  [user.web?.css ?? []].flat().map((f) => resolve(root, f));
+
 const COMPONENTS = "**/*.doc.{tsx,swift,kt}";
 
 function globsOf(globs: string | string[] | undefined, dir: string): DocGlob[] {
@@ -131,6 +140,12 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     out: resolve(root, f.out || user.out || ".case"),
     port,
     providers: providersOf(user, root, path),
+    css: cssOf(user, root),
+    tiles: user.tiles === "rows" ? "rows" : "grid",
+    // A page as the viewer names it: from the root, so `./docs/a.md` works too.
+    ...(user.home
+      ? { home: user.home.endsWith(".md") ? relative(root, resolve(root, user.home)) : user.home }
+      : {}),
     projects: [],
     idle: { server: duration(f["idle-server"]), browser: duration(f["idle-browser"]) },
     browser: f.browser,
@@ -149,6 +164,7 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
       out: resolve(dir, sub.out || ".case"),
       providers: providersOf(sub, dir, p),
     });
+    config.css.push(...cssOf(sub, dir));
     const add = (to: DocGlob[], gs: DocGlob[]) =>
       to.push(...gs.filter((d) => !to.some((c) => c.base === d.base && c.glob === d.glob)));
     add(config.components, components);
@@ -184,4 +200,9 @@ export function showConfig({ components, docs, idle, projects, ...c }: Config) {
     ...(projects.length ? { projects: projects.map((p) => p.root) } : {}),
     idle: { server: span(idle.server), browser: span(idle.browser) },
   };
+}
+
+/** The config's say in how the viewer looks, sent with every manifest. */
+export function site({ tiles, home }: Config): { rows?: boolean; home?: string } {
+  return { ...(tiles === "rows" ? { rows: true } : {}), ...(home ? { home } : {}) };
 }

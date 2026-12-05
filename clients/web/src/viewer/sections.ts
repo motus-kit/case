@@ -1,15 +1,10 @@
 // A `.doc.md`'s `## Heading`s are page sections in order; one named like a page part places that part.
+import { slug } from "./markdown";
 
 export const BUILT_IN = ["playground", "variants", "api", "screenshots"] as const;
 export type BuiltIn = (typeof BUILT_IN)[number];
 
 export type Part = { id: string; title: string; text: string; part?: BuiltIn };
-
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "section";
 
 function split(md: string): { intro: string; parts: { title: string; text: string }[] } {
   const parts: { title: string; text: string }[] = [];

@@ -1,5 +1,6 @@
 // The sidebar: Markdown pages and components, in the folders they name.
-import { Markdown } from "./markdown";
+import { Contents, type Entry } from "./component";
+import { blocks, Markdown, plain } from "./markdown";
 import { docHref, type Info, type Page, pageHref, useStore } from "./state";
 
 type Item = { href: string; label: string; on: boolean; bad: boolean; order?: number | undefined };
@@ -76,7 +77,9 @@ function Branch({ f }: { f: Folder }) {
 export function Tree({ route, query }: { route: string[]; query: string }) {
   const { docs = [], pages = [], manifest } = useStore();
   const bad = (id: string) => Boolean(manifest?.docs[id]?.error ?? docs.some((d) => d.id === id && d.error));
-  const root = tree(pages, docs, route, query, bad);
+  // The home component is the home page, not one of the components.
+  const listed = docs.filter((d) => d.id !== manifest?.home);
+  const root = tree(pages, listed, route, query, bad);
   if (!root.items.length && !root.folders.length) return <p className="muted none">No matches</p>;
   // A filter opens every folder again, so nothing it finds is hidden.
   return (
@@ -91,35 +94,44 @@ export function Tree({ route, query }: { route: string[]; query: string }) {
 
 /** A Markdown page from the `docs` globs. */
 export function DocPage({ path }: { path: string }) {
-  const { pages } = useStore();
+  const { pages, manifest } = useStore();
   const page = pages?.find((p) => p.path === path);
   if (!pages) return null;
   if (!page)
     return (
       <p className="pad" role="alert">
-        No page {path}. <a href="#/">Overview</a>
+        No page {path}. <a href="#/components">All components</a>
       </p>
     );
+  // Its ## and ### headings, for the column on the right.
+  const entries: Entry[] = blocks(page.body).flatMap((b) =>
+    b.kind === "h" && (b.level === 2 || b.level === 3)
+      ? [{ id: b.id, label: plain(b.text), deep: b.level === 3 }]
+      : [],
+  );
   return (
-    <article className="doc-page">
-      <header className="hero">
-        <div className="crumbs">
-          {page.folder
-            ?.split("/")
-            .filter(Boolean)
-            .map((f) => (
-              <span key={f}>
-                {f}
-                <span aria-hidden="true"> /</span>
-              </span>
-            ))}
-          <code>{page.path}</code>
+    <div className="doc doc-page">
+      <article className="doc-body">
+        <header className="hero">
+          <div className="crumbs">
+            {page.folder
+              ?.split("/")
+              .filter(Boolean)
+              .map((f) => (
+                <span key={f}>
+                  {f}
+                  <span aria-hidden="true"> /</span>
+                </span>
+              ))}
+            <code>{page.path}</code>
+          </div>
+          <h1>{page.title}</h1>
+        </header>
+        <div className="pad">
+          <Markdown text={page.body} shift={0} ids />
         </div>
-        <h1>{page.title}</h1>
-      </header>
-      <div className="pad">
-        <Markdown text={page.body} shift={0} />
-      </div>
-    </article>
+      </article>
+      {entries.length > 1 && <Contents key={path} entries={entries} />}
+    </div>
   );
 }

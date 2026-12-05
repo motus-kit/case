@@ -59,8 +59,16 @@ export type UserConfig = {
   /** Folder names never searched. .gitignore is honoured too. */
   ignore?: string[];
   out?: string;
+  /** How Components lays out its tiles: "grid" packs them, each as wide as its component; "rows" puts one a row, as wide as the page. Default: "grid". */
+  tiles?: "grid" | "rows";
+  /** The page the site opens on: a Markdown page from `docs` ("docs/intro.md") or a component doc's name ("Home"). Default: Components. */
+  home?: string;
   /** Wraps every web doc: a component here, or a file whose default export is one. Read with packages stubbed. */
-  web?: { provider?: string | ((props: { children: never }) => unknown) };
+  web?: {
+    provider?: string | ((props: { children: never }) => unknown);
+    /** Stylesheets every web doc loads, as paths from this folder: "src/site.css". */
+    css?: string | string[];
+  };
   /** Wraps every React Native doc, on the device and in the viewer. Loaded by the app's Metro. */
   reactNative?: { provider?: string | ((props: { children: never }) => unknown) };
 };

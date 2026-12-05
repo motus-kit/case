@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Check, Refresh } from "./icons";
 import { Failed, Preview } from "./preview";
 import { accept, capturing, docHref, type ShotData, shoot, shotSrc, useStore } from "./state";
+import { DocPage } from "./tree";
 
 type Phase = "idle" | "busy" | "done" | "failed";
 
@@ -197,11 +198,26 @@ function span(id: string, width: number, fills: boolean): number {
 /** Spans outlive the index, so coming back to it lays the tiles out as they were, without a jump. */
 const spanned: Record<string, number> = {};
 
+/** `home` in the config: the page the site opens on, a Markdown page or a component on its own. */
+export function Home({ home }: { home: string }) {
+  const { docs } = useStore();
+  if (home.endsWith(".md")) return <DocPage path={home} />;
+  if (docs && !docs.some((d) => d.id === home))
+    return <Failed message={`No doc named ${home}, the config's home.`} />;
+  return (
+    <div className="home">
+      <Preview id={home} variant="default" />
+    </div>
+  );
+}
+
 export function Index({ query, clear }: { query: string; clear(): void }) {
-  const { docs = [] } = useStore();
+  const { docs = [], manifest } = useStore();
   const [spans, setSpans] = useState<Record<string, number>>(() => ({ ...spanned }));
-  const list = docs.filter((d) => d.id.toLowerCase().includes(query.toLowerCase()));
-  if (!docs.length)
+  const list = docs.filter(
+    (d) => d.id !== manifest?.home && d.id.toLowerCase().includes(query.toLowerCase()),
+  );
+  if (!docs.some((d) => d.id !== manifest?.home))
     return (
       <p className="pad">
         No docs yet. Add <code>Button.doc.tsx</code> next to a component.
@@ -217,7 +233,7 @@ export function Index({ query, clear }: { query: string; clear(): void }) {
       </p>
     );
   return (
-    <div className="grid tiles">
+    <div className={manifest?.rows ? "grid tiles rows" : "grid tiles"}>
       {list.map((d) => (
         <article key={d.path} className={`tile w${spans[d.id] ?? 1}`}>
           <header>

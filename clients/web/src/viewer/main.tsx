@@ -4,7 +4,7 @@ import { Component } from "./component";
 import { Monitor, Moon, Sun } from "./icons";
 import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
-import { Index } from "./pages";
+import { Home, Index } from "./pages";
 import { dismiss, startStore, useStore } from "./state";
 import { DocPage, Tree } from "./tree";
 import "./viewer.css";
@@ -34,13 +34,16 @@ function useRoute(): string[] {
 }
 
 function Page({ route, query, find }: { route: string[]; query: string; find(q: string): void }) {
+  const { manifest } = useStore();
   const [name = "", id, variant] = route;
-  if (!name) return <Index query={query} clear={() => find("")} />;
+  const home = manifest?.home;
+  if (!name && home) return <Home home={home} />;
+  if (!name || name === "components") return <Index query={query} clear={() => find("")} />;
   if (name === "c" && id) return <Component key={id} id={id} variant={variant} />;
   if (name === "d" && id) return <DocPage path={route.slice(1).join("/")} />;
   return (
     <p className="pad" role="alert">
-      No such page. <a href="#/">All components</a>
+      No such page. <a href={home ? "#/components" : "#/"}>All components</a>
     </p>
   );
 }
@@ -74,6 +77,8 @@ function Mode() {
 const logo = `data:image/svg+xml,${encodeURIComponent(LOGO)}`;
 
 function Nav({ route, query, find }: { route: string[]; query: string; find(q: string): void }) {
+  const home = useStore().manifest?.home;
+  const at = route[0] ?? "";
   return (
     <nav>
       <input
@@ -84,8 +89,16 @@ function Nav({ route, query, find }: { route: string[]; query: string; find(q: s
         value={query}
         onChange={(e) => find(e.target.value)}
       />
-      <a href="#/" aria-current={route[0] ? undefined : "page"}>
-        Overview
+      {home && (
+        <a href="#/" aria-current={at ? undefined : "page"}>
+          Home
+        </a>
+      )}
+      <a
+        href={home ? "#/components" : "#/"}
+        aria-current={at === "components" || (!at && !home) ? "page" : undefined}
+      >
+        Components
       </a>
       <Tree route={route} query={query} />
     </nav>

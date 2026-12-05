@@ -128,13 +128,13 @@ function Variant({ doc, variant }: { doc: Info; variant: string }) {
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-type Entry = { id: string; label: string; deep?: boolean };
+export type Entry = { id: string; label: string; deep?: boolean };
 
 const LABEL = { playground: "Playground", variants: "Variants", api: "API", screenshots: "Screenshots" };
 const name = (p: Part) => p.title || (p.part ? LABEL[p.part] : "");
 
 /** The page's parts. Links would change the route, so these scroll instead. */
-function Contents({ entries }: { entries: Entry[] }) {
+export function Contents({ entries }: { entries: Entry[] }) {
   const [on, setOn] = useState(entries[0]?.id);
   const picked = useRef<string>(undefined);
   // One string for the effect to depend on; JSON, since a variant's name may have spaces.
@@ -195,7 +195,7 @@ export function Component({ id, variant = "default" }: { id: string; variant?: s
     return (
       <p className="pad" role="alert">
         {doc ? `${id} has no variant ${variant}.` : `No doc named ${id}.`}{" "}
-        <a href={doc ? docHref(id) : "#/"}>{doc ? `Open ${id}` : "All components"}</a>
+        <a href={doc ? docHref(id) : "#/components"}>{doc ? `Open ${id}` : "All components"}</a>
       </p>
     );
   const error = doc.error ?? manifest?.docs[id]?.error ?? manifest?.error;

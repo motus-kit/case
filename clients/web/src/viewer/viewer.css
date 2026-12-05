@@ -611,7 +611,8 @@ figcaption a {
   display: none;
 }
 @media (min-width: 1180px) {
-  .doc {
+  /* The contents column only when there are contents; else the page is full width. */
+  .doc:has(> .toc) {
     grid-template-columns: minmax(0, 1fr) 200px;
   }
   .toc {
@@ -708,22 +709,23 @@ figcaption a {
 .shot-group {
   scroll-margin-top: 60px;
 }
-/* The index: tiles as wide as their component, packed so gaps fill. Spans only where the columns exist. */
+/* The index: tiles as wide as their component, wrapping, each row's tiles growing to fill it. */
 .grid.tiles {
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  grid-auto-flow: dense;
-  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
 }
-@container (min-width: 520px) {
-  .tiles > .w2,
-  .tiles > .w3 {
-    grid-column: span 2;
-  }
+.tiles > .tile {
+  flex: 1 1 260px;
 }
-@container (min-width: 780px) {
-  .tiles > .w3 {
-    grid-column: span 3;
-  }
+.tiles > .w2 {
+  flex-basis: 520px;
+}
+.tiles > .w3 {
+  flex-basis: 780px;
+}
+/* `tiles: "rows"`: one tile a row, each as wide as the page. */
+.grid.tiles.rows > .tile {
+  flex-basis: 100%;
 }
 /* The whole tile opens its component: the title's link is stretched over it, preview included. */
 .tiles > .tile {
@@ -868,9 +870,10 @@ nav .none {
   font-family: var(--mono);
   font-size: 12px;
 }
+/* Breaks only where a word is longer than the column, so "boolean" stays whole. */
 .api .type {
   color: var(--name);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .api small {
   margin-left: 6px;
@@ -994,9 +997,28 @@ nav .none {
   border-left: 2px solid var(--line);
   color: var(--muted);
 }
+/* A page that opens with a quote: a banner over the page. */
+.md > blockquote:first-child {
+  margin-bottom: 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--name);
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 14px;
+}
 .md code {
   font-family: var(--mono);
   font-size: 0.9em;
+}
+pre .c {
+  color: var(--muted);
+}
+pre .s {
+  color: var(--ok);
+}
+pre .k {
+  color: var(--name);
 }
 .md-code {
   overflow-x: auto;
@@ -1006,9 +1028,50 @@ nav .none {
   font-size: 13px;
   line-height: 1.5;
 }
+/* A table scrolls on its own when wider than the page. */
+.md-table {
+  margin: 0 0 16px;
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.md :is(th, td) {
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.md th {
+  font-weight: 600;
+}
+.md td code {
+  white-space: nowrap;
+}
+/* `home` as a component: the page is the component, edge to edge. */
+/* A home component: room either side that grows with the window, and a cap so lines stay readable. */
+.home {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 56px) clamp(8px, 5vw, 80px) 64px;
+}
 /* A Markdown page: headings keep their sizes, as the page is the doc. */
+/* A page reads as one centred column: its title, path and text share the same edges. */
 .doc-page .md {
-  max-width: 72ch;
+  max-width: calc(72ch + 50px);
+  margin-inline: auto;
+}
+/* The header's padding puts its edge where the text's is: same font size, so the same ch. */
+.doc-page .hero {
+  font-size: 15px;
+  padding-inline: max(var(--pad), (100% - 72ch - 50px) / 2);
+}
+.doc-page .md :is(h2, h3) {
+  scroll-margin-top: 60px;
 }
 .doc-page .md :is(h1, h2, h3) {
   margin: 32px 0 10px;

@@ -5,6 +5,8 @@
     "clients/*/src/**/*",
     "examples/*/src/**/*",
     "examples/*/*.tsx",
+    "app/src/**/*",
+    "app/*.tsx",
     "examples/monorepo/**/*.ts*",
     "scripts/**/*"
   ],

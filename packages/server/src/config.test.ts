@@ -19,6 +19,8 @@ test("an empty config gets every default, found from a subfolder", async () => {
     out: join(root, ".case"),
     port: "auto",
     providers: {},
+    css: [],
+    tiles: "grid",
     projects: [],
     idle: { server: 1_800_000, browser: 300_000 },
     browser: "pinned",
@@ -65,6 +67,24 @@ test("a provider written in the config: packages and styles it imports are stubb
   });
   const c = await loadConfig(root);
   expect(c.providers.web).toEqual({ file: join(root, "case.config.tsx"), read: ".default.web.provider" });
+});
+
+test("web.css: the root's stylesheets, then those of the configs below it", async () => {
+  const root = project({
+    "case.config.ts": `export default { web: { css: "src/site.css" } };`,
+    "app/case.config.ts": `export default { web: { css: ["a.css", "b.css"] } };`,
+  });
+  const c = await loadConfig(root);
+  expect(c.css).toEqual([join(root, "src/site.css"), join(root, "app/a.css"), join(root, "app/b.css")]);
+});
+
+test("tiles: rows only when asked for. home: as written", async () => {
+  const c = await loadConfig(
+    project({ "case.config.ts": `export default { tiles: "rows", home: "docs/a.md" };` }),
+  );
+  expect([c.tiles, c.home]).toEqual(["rows", "docs/a.md"]);
+  const odd = await loadConfig(project({ "case.config.ts": `export default { tiles: "list" };` }));
+  expect([odd.tiles, odd.home]).toEqual(["grid", undefined]);
 });
 
 test("no config: cwd is the root. Bad input says what is wrong", async () => {

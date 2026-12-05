@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Infer, Manifest } from "@motus-kit/case";
 import type { BuildOutput, BunPlugin } from "bun";
 import { buildError, displayPath } from "./bundle";
-import { type Config, projectOf } from "./config";
+import { type Config, projectOf, site } from "./config";
 import { isDoc } from "./discover";
 import { hash } from "./util";
 
@@ -161,7 +161,7 @@ export class Web {
   }
 
   get manifest(): ManifestData {
-    return this.#current?.manifest ?? { rev: "0", main: "", docs: {} };
+    return this.#current?.manifest ?? { rev: "0", main: "", docs: {}, ...site(this.config) };
   }
 
   file(name: string): Blob | undefined {
@@ -225,7 +225,8 @@ export class Web {
     const arg = projects.length
       ? `[${[ref(0), ...projects.map((_, i) => `compose(${ref(0)}, ${ref(i + 1)})`)].join(", ")}]`
       : ref(0);
-    const main = `import { boot, compose } from ${JSON.stringify(frame)}; ${imports.join(" ")} boot(${arg});`;
+    const css = this.config.css.map((f) => `import ${JSON.stringify(f)};`).join(" ");
+    const main = `import { boot, compose } from ${JSON.stringify(frame)}; ${css} ${imports.join(" ")} boot(${arg});`;
     const go = (d: WebEntry[]) => run(this.config, [MAIN, ...d.map((x) => x.file)], this.prod, main);
     const failed: ManifestData["docs"] = {};
     let r = await go(docs);
@@ -246,7 +247,7 @@ export class Web {
 
   #collect(r: BuildOutput, docs: WebEntry[], failed: ManifestData["docs"]): Built {
     const { files, meta } = outputs(r);
-    const manifest: ManifestData = { rev: "0", main: "", docs: { ...failed } };
+    const manifest: ManifestData = { rev: "0", main: "", docs: { ...failed }, ...site(this.config) };
     const assets = publicFiles(this.config.root);
     if (assets.length) manifest.assets = hash(assets.map((f) => [f, mtime(f)]).join()).slice(0, 8);
     const byFile = new Map(docs.map((d) => [d.file, d.id]));

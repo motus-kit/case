@@ -156,6 +156,10 @@ export const Manifest = t.object({
   assets: t.opt(t.string),
   error: t.opt(t.string),
   static: t.opt(t.bool),
+  /** Components puts one tile a row. */
+  rows: t.opt(t.bool),
+  /** The page the site opens on: a Markdown page's path, or a component doc's name. */
+  home: t.opt(t.string),
   docs: t.record(
     t.object({
       rev: t.string,
