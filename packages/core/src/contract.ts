@@ -159,6 +159,8 @@ export const Manifest = t.object({
   rows: t.opt(t.bool),
   /** The page the site opens on: a Markdown page's path, or a component doc's name. */
   home: t.opt(t.string),
+  /** The case version that serves or built it. */
+  version: t.opt(t.string),
   docs: t.record(
     t.object({
       rev: t.string,
@@ -176,7 +178,7 @@ export type Note<P extends Shape> = { params: P; note: true };
 const fn = <P extends Shape, R>(params: P, result: Schema<R>): Fn<P, R> => ({ params, result });
 const note = <P extends Shape>(params: P): Note<P> => ({ params, note: true });
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 export const contract = {
   protocol: 1,

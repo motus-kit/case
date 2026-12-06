@@ -56,14 +56,16 @@ test("headings: anchors from their plain words, unique on the page, never empty"
   expect(plain("`idle_server` like [this](x.md) _now_")).toBe("idle_server like this now");
 });
 
-test("code: comments, strings and keywords get a class; a # inside a string doesn't", () => {
+test("code: comments, strings and (in JS and TS) keywords get a class; a # inside a string doesn't", () => {
   const out = renderToStaticMarkup(
-    <Markdown text={"```sh\n$ casekit shot 'A*'  # one\nconst a = \"#/x\" // two\n```"} />,
+    <Markdown
+      text={"```sh\n$ casekit shot 'A*'  # one\nconst a = \"#/x\" // two\n```\n```tsx\nconst b\n```"}
+    />,
   );
   expect(out).toContain(
     '<span class="c">$ </span>casekit shot <span class="s">&#x27;A*&#x27;</span>  <span class="c"># one</span>',
   );
-  expect(out).toContain(
-    '<span class="k">const</span> a = <span class="s">&quot;#/x&quot;</span> <span class="c">// two</span>',
-  );
+  // Keywords only in JS and TS: `default` in a path in shell output stays plain.
+  expect(out).toContain('const a = <span class="s">&quot;#/x&quot;</span> <span class="c">// two</span>');
+  expect(out).toContain('<span class="k">const</span> b');
 });

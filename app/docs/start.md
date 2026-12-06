@@ -41,6 +41,8 @@ npx casekit skill                  # teach your coding agent the CLI
 
 The server starts when a command needs it and stops when idle. Nothing to keep running.
 
+In the viewer, press ⌘K (Ctrl+K off a Mac), or tap Search in the header, to jump to any component, variant, page or heading, or to change the theme.
+
 ## Ship a site like this one
 
 ```sh

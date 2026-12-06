@@ -152,7 +152,7 @@ add(
 
 const bytes = async (path: string) => (await (await fetch(`${url}/${path}`)).arrayBuffer()).byteLength / 1024;
 const html = await (await fetch(url)).text();
-// CSS 23 KB: 22 was full, and the screenshot swipe view needed a few rules.
+// CSS 23 KB: the ⌘K palette and the screenshot swipe view.
 for (const m of html.matchAll(/(?:src|href)="\.\/([^"]+\.(js|css))"/g))
   add(`viewer: ${m[2]}`, await bytes(m[1] ?? ""), "KB", m[2] === "js" ? 300 : 23);
 await browser.close();

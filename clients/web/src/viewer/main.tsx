@@ -5,6 +5,7 @@ import { Monitor, Moon, Sun } from "./icons";
 import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Home, Index } from "./pages";
+import { Palette } from "./palette";
 import { dismiss, startStore, useStore } from "./state";
 import { DocPage, Tree } from "./tree";
 import "./viewer.css";
@@ -107,6 +108,7 @@ function Nav({ route, query, find }: { route: string[]; query: string; find(q: s
 
 function App() {
   const { docs, manifest, online, error } = useStore();
+  const version = manifest?.version;
   const route = useRoute();
   const [query, find] = useState("");
   const [menu, setMenu] = useState(false);
@@ -122,6 +124,12 @@ function App() {
         <button type="button" className="text menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
           {menu ? "Close" : "Menu"}
         </button>
+        <Palette />
+        {version && (
+          <a className="input ver" href={`https://github.com/motus-kit/case/releases/tag/v${version}`}>
+            v{version}
+          </a>
+        )}
         <Mode />
       </header>
       <Nav route={route} query={query} find={find} />

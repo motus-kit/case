@@ -90,7 +90,7 @@ async function get(
   const html = (text: string) => new Response(text, { headers: { "content-type": "text/html" } });
   if (path === "/") {
     const { js, css } = await app.web.viewer();
-    return html(page("case", js, css));
+    return html(page("case", js, css, app.config.description));
   }
   if (path === "/frame.html" || path === "/manifest.json") {
     await app.built();
