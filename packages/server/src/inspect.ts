@@ -54,8 +54,8 @@ export class Inspect {
       ...(parity.length ? { parity } : {}),
       ...(e.data?.width ? { width: e.data.width } : {}),
       shots: this.shots
-        .list()
-        .filter((s) => s.ref.split(":")[0] === id && (!platform || s.target === platform))
+        .of(id)
+        .filter((s) => !platform || s.target === platform)
         .flatMap(({ ref, target, path, time }) =>
           path ? { ref, target, path, ...(time ? { time } : {}) } : [],
         ),
@@ -102,10 +102,7 @@ export class Inspect {
   /** The web one first. */
   #entries(id: string): DocEntry[] {
     const rank = (e: DocEntry) => ALL.indexOf(e.platforms[0] ?? "web");
-    return this.docs
-      .all()
-      .filter((e) => e.id === id)
-      .sort((a, b) => rank(a) - rank(b));
+    return this.docs.of(id).toSorted((a, b) => rank(a) - rank(b));
   }
 
   async #found(e: DocEntry): Promise<Found> {

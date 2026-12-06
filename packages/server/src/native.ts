@@ -150,7 +150,7 @@ export class Native {
       if (other) return { ...base, status: "skip", reason: other };
       await docs.fresh(job.ref.id);
       const { target } = app.info;
-      const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes(target));
+      const doc = docs.of(job.ref.id).find((e) => e.platforms.includes(target));
       if (!doc) throw new RpcError(Code.noDoc, `no ${target} doc`);
       if (doc.error) throw new RpcError(Code.capture, doc.error);
       const overrides = docs.overrides(job.ref, job.session);

@@ -4,6 +4,7 @@ import { displayPath } from "./bundle";
 import type { Config } from "./config";
 import { isDoc, listFiles, platformsOf, stem } from "./discover";
 import { type Evaluated, Evaluator } from "./evaluate";
+import { KeptDocs } from "./kept";
 import { type Page, pageFile, readPage, remoteOf, sourceLink } from "./page";
 import { Sources } from "./scan/sources";
 import { stamp } from "./util";
@@ -26,16 +27,20 @@ export class Docs {
   readonly entries = new Map<string, DocEntry>();
   readonly sources: Sources;
   #eval: Evaluator;
+  #kept: KeptDocs;
   /** What each doc was read from. */
   #read = new Map<string, string>();
   #overrides = new Map<string, Record<string, Props>>();
   /** What each session set, kept from the viewer's and from each other. */
   #sessions = new Map<string, Map<string, Record<string, Props>>>();
   #remote: ReturnType<typeof remoteOf> | null = null;
+  /** all() and of(), kept until an entry changes. */
+  #sorted: { all: DocEntry[]; byId: Map<string, DocEntry[]> } | undefined;
 
   constructor(private readonly config: Config) {
     this.sources = new Sources(config);
     this.#eval = new Evaluator(200, this.sources);
+    this.#kept = new KeptDocs(config.out);
   }
 
   async scan(): Promise<void> {
@@ -46,7 +51,7 @@ export class Docs {
 
   async refresh(file: string): Promise<DocEntry> {
     const read = stamp(file);
-    const r = await this.#eval.evaluate(file);
+    const r = this.#kept.get(file) ?? (await this.#evaluate(file));
     this.#read.set(file, read);
     if (r.error) r.error = r.error.replaceAll(`${this.config.root}/`, "");
     const id = r.data?.id ?? stem(file);
@@ -61,14 +66,23 @@ export class Docs {
     const old = this.entries.get(file);
     // Deleted while it was read: keep it gone.
     if (!existsSync(file)) {
-      this.entries.delete(file);
+      this.remove(file);
       return entry;
     }
     this.entries.set(file, entry);
+    this.#sorted = undefined;
     // The watcher reports a save late, or twice. Only a real change drops what `casekit set` did.
     if (JSON.stringify(old?.data) !== JSON.stringify(r.data))
       for (const m of [this.#overrides, ...this.#sessions.values()]) m.delete(id);
     return entry;
+  }
+
+  async #evaluate(file: string): Promise<Evaluated> {
+    const since = Date.now();
+    const r = await this.#eval.evaluate(file);
+    // A doc that timed out may be fine on a quieter run.
+    if (!r.error?.includes("eval took over")) this.#kept.set(file, structuredClone(r), since);
+    return r;
   }
 
   /** A file gone since is dropped, not read: a deleted doc must not come back as an error. */
@@ -86,7 +100,7 @@ export class Docs {
   }
 
   remove(file: string): void {
-    this.entries.delete(file);
+    if (this.entries.delete(file)) this.#sorted = undefined;
   }
 
   /** Docs that read `file` when evaluated: the doc itself or a fixture it imports. */
@@ -96,12 +110,28 @@ export class Docs {
       .map((e) => e.file);
   }
 
-  /** Sorted entries. A second doc with the same id on the same platform carries an error. */
   fileOf(id: string): string {
-    return [...this.entries.values()].find((e) => e.id === id)?.file ?? "";
+    return this.of(id)[0]?.file ?? "";
   }
 
+  /** Sorted entries. A second doc with the same id on the same platform carries an error. */
   all(): DocEntry[] {
+    return this.#index().all;
+  }
+
+  /** The entries with this id, sorted as all() is. */
+  of(id: string): DocEntry[] {
+    return this.#index().byId.get(id) ?? [];
+  }
+
+  #index(): { all: DocEntry[]; byId: Map<string, DocEntry[]> } {
+    if (this.#sorted) return this.#sorted;
+    const all = this.#sort();
+    this.#sorted = { all, byId: Map.groupBy(all, (e) => e.id) };
+    return this.#sorted;
+  }
+
+  #sort(): DocEntry[] {
     const seen = new Map<string, DocEntry>();
     return [...this.entries.values()]
       .sort((a, b) => (a.id === b.id ? (a.file < b.file ? -1 : 1) : a.id < b.id ? -1 : 1))
@@ -175,15 +205,14 @@ export class Docs {
   /** Expand CLI refs: exact, `Id:variant`, unique prefix, or a glob over ids and paths. */
   resolve(text: string): Ref[] {
     const [name = "", variant] = text.split(":");
-    const ids = [...new Set(this.all().map((e) => e.id))];
-    let hits = ids.filter((id) => id === name);
+    let hits = this.of(name).length ? [name] : [];
     if (!hits.length && /[*?[{]/.test(name)) {
       const glob = new Bun.Glob(name.includes("/") ? `**/${name}` : name);
       hits = this.all()
         .filter((e) => glob.match(name.includes("/") ? displayPath(this.config.root, e.file) : e.id))
         .map((e) => e.id);
     } else if (!hits.length) {
-      hits = ids.filter((id) => id.startsWith(name));
+      hits = [...this.#index().byId.keys()].filter((id) => id.startsWith(name));
       if (hits.length > 1) throw new RpcError(Code.ambiguous, `"${name}" matches ${hits.join(" ")}`);
     }
     if (!hits.length) throw new RpcError(Code.noDoc, `no doc "${name}"`);
@@ -202,9 +231,7 @@ export class Docs {
   }
 
   variants(id: string): string[] {
-    const names = this.all()
-      .filter((e) => e.id === id)
-      .flatMap((e) => Object.keys(e.data?.variants ?? {}));
+    const names = this.of(id).flatMap((e) => Object.keys(e.data?.variants ?? {}));
     return ["default", ...new Set(names)];
   }
 
@@ -245,6 +272,7 @@ export class Docs {
   }
 
   close(): void {
+    this.#kept.flush();
     this.#eval.close();
   }
 }
