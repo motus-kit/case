@@ -239,11 +239,11 @@ select.input {
     grid-template-columns: minmax(0, 1fr);
   }
   .top {
+    gap: 8px;
     padding: 0 16px;
   }
-  .text.menu {
-    display: block;
-    padding: 12px 0;
+  .top .menu {
+    display: grid;
     order: 1;
   }
   .seg button {
@@ -422,6 +422,18 @@ select.input {
 .find kbd:first-of-type {
   margin-left: auto;
 }
+/* A square header button, its icon in the middle: GitHub, and Menu on a phone. */
+.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+  color: var(--muted);
+}
+.icon:hover,
+.icon[aria-expanded="true"] {
+  color: var(--fg);
+}
 .ver {
   display: flex;
   align-items: center;
@@ -446,5 +458,10 @@ kbd::before {
   }
   .find {
     width: auto;
+  }
+  /* The header's controls aren't fields: they keep the desktop's height, so they match the mode switch. */
+  .top .input {
+    height: 34px;
+    font-size: 13px;
   }
 }

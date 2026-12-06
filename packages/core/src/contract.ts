@@ -159,6 +159,8 @@ export const Manifest = t.object({
   rows: t.opt(t.bool),
   /** The page the site opens on: a Markdown page's path, or a component doc's name. */
   home: t.opt(t.string),
+  /** The header's GitHub link. */
+  github: t.opt(t.string),
   /** The case version that serves or built it. */
   version: t.opt(t.string),
   docs: t.record(

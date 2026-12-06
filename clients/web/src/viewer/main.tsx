@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Component } from "./component";
-import { Monitor, Moon, Sun } from "./icons";
+import { Close, GitHub, Menu, Monitor, Moon, Sun } from "./icons";
 import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Home, Index } from "./pages";
@@ -108,7 +108,7 @@ function Nav({ route, query, find }: { route: string[]; query: string; find(q: s
 
 function App() {
   const { docs, manifest, online, error } = useStore();
-  const version = manifest?.version;
+  const { version, github } = manifest ?? {};
   const route = useRoute();
   const [query, find] = useState("");
   const [menu, setMenu] = useState(false);
@@ -121,13 +121,24 @@ function App() {
           <img src={logo} alt="" width="22" height="22" />
           case
         </a>
-        <button type="button" className="text menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-          {menu ? "Close" : "Menu"}
+        <button
+          type="button"
+          className="input icon menu"
+          aria-label="Menu"
+          aria-expanded={menu}
+          onClick={() => setMenu(!menu)}
+        >
+          {menu ? <Close /> : <Menu />}
         </button>
         <Palette />
         {version && (
           <a className="input ver" href={`https://github.com/motus-kit/case/releases/tag/v${version}`}>
             v{version}
+          </a>
+        )}
+        {github && (
+          <a className="input icon" href={github} target="_blank" rel="noreferrer" aria-label="GitHub">
+            <GitHub />
           </a>
         )}
         <Mode />

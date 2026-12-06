@@ -36,6 +36,8 @@ export type Config = {
   home?: string;
   /** The site's meta description. */
   description?: string;
+  /** The header's GitHub link. */
+  github?: string;
   /** Configs found below the root. Their docs are shown here too, in their own providers inside the root's. */
   projects: Project[];
   idle: { server: number; browser: number };
@@ -149,6 +151,7 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
       ? { home: user.home.endsWith(".md") ? relative(root, resolve(root, user.home)) : user.home }
       : {}),
     ...(user.description ? { description: user.description } : {}),
+    ...(user.github ? { github: user.github } : {}),
     projects: [],
     idle: { server: duration(f["idle-server"]), browser: duration(f["idle-browser"]) },
     browser: f.browser,
@@ -206,6 +209,9 @@ export function showConfig({ components, docs, idle, projects, ...c }: Config) {
 }
 
 /** The config's say in how the viewer looks, sent with every manifest. */
-export function site({ tiles, home }: Config): { rows?: boolean; home?: string; version: string } {
-  return { ...(tiles === "rows" ? { rows: true } : {}), ...(home ? { home } : {}), version: VERSION };
-}
+export const site = ({ tiles, home, github }: Config) => ({
+  ...(tiles === "rows" ? { rows: true } : {}),
+  ...(home ? { home } : {}),
+  ...(github ? { github } : {}),
+  version: VERSION,
+});
