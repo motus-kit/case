@@ -10,6 +10,7 @@ export const short = (v: Json | undefined): string => {
 export function span(ms: number): string {
   if (ms < 60_000) return `${Math.floor(ms / 1000)}s`;
   if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m`;
+  if (ms >= 86_400_000) return `${Math.floor(ms / 86_400_000)}d`;
   return `${Math.floor(ms / 3_600_000)}h${Math.floor((ms % 3_600_000) / 60_000)}m`;
 }
 
@@ -30,12 +31,12 @@ export function shotLines(s: ShotData, req: string): string[] {
     const tree = (s.tree?.changes ?? []).map((c) => `tree ${c}`);
     if (!d && !tree.length) return [line];
     const box = d?.box ? ` box ${d.box.x},${d.box.y} ${d.box.width}x${d.box.height}` : "";
-    const look = d?.side ?? d?.path;
+    const look = d?.crop ?? d?.side ?? d?.path;
     return [
       line,
       ...(d ? [`diff ${s.target} ${s.ref} ${percent(d.ratio)}${box}${look ? ` ${look}` : ""}`] : []),
       ...tree,
-      `hint: ${look ? "look at it (was | now | changed), then " : ""}casekit accept ${s.ref} if it's right`,
+      `hint: ${d ? `casekit diff ${s.ref} for numbers; ` : ""}${look ? "look at it (was | now | changed), then " : ""}casekit accept ${s.ref} if it's right`,
     ];
   }
   const at = s.error?.at;

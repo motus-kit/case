@@ -1,6 +1,27 @@
 // Schemas the contract uses, kept here so it stays one page.
 import { t } from "./t";
 
+export const Rect = t.object({ x: t.number, y: t.number, width: t.number, height: t.number });
+
+/** A shot against its baseline. */
+export const Diff = t.object({
+  /** Share of pixels changed, and how many. */
+  ratio: t.number,
+  pixels: t.opt(t.int),
+  /** The marks alone; was | now | marks; and that cut to the changed box with a margin. */
+  path: t.opt(t.string),
+  side: t.opt(t.string),
+  crop: t.opt(t.string),
+  /** One box round every change, and each region apart, biggest first. */
+  box: t.opt(Rect),
+  boxes: t.opt(t.array(Rect)),
+  /** Picture sizes, when the baseline's isn't the shot's. */
+  was: t.opt(t.array(t.int)),
+  now: t.opt(t.array(t.int)),
+  /** When the baseline was last written. */
+  since: t.opt(t.string),
+});
+
 const Provider = t.object({ file: t.string, read: t.string });
 export const Config = t.object({
   root: t.string,

@@ -1,5 +1,5 @@
 // Shots in .case/shots; the first of each becomes the committed baseline, later ones get a diff.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { contract, type Infer, type Json, type Shot } from "@motus-kit/case";
 import { diff, lineChanges, THRESHOLD } from "./compare";
@@ -90,7 +90,7 @@ export class Shots {
     } else if (shot.path && existsSync(join(this.root, shot.path))) {
       // Unchanged, but its baseline may have moved: a pull, a checkout, an accept elsewhere.
       const file = join(this.root, shot.path);
-      out = this.#compare(shot, { file, data: readFileSync(file) });
+      out = this.#compare(shot, { file, data: readFileSync(file) }, false);
     }
     if (tree !== undefined && shot.path)
       out = { ...out, tree: this.#tree(shot, join(this.root, shot.path), lint(tree, shot.target)) };
@@ -152,7 +152,8 @@ export class Shots {
       copyFileSync(now, base);
       if (e.tree && existsSync(join(this.root, e.tree.path)))
         copyFileSync(join(this.root, e.tree.path), this.#base(join(this.root, e.tree.path)));
-      for (const p of [e.diff?.path, e.diff?.side]) if (p) rmSync(join(this.root, p), { force: true });
+      for (const p of [e.diff?.path, e.diff?.side, e.diff?.crop])
+        if (p) rmSync(join(this.root, p), { force: true });
       const { diff: _, ...rest } = { ...e, ...(e.tree ? { tree: { path: e.tree.path } } : {}) };
       this.#entries.set(k, rest);
       const { key: _k, ...shot } = rest;
@@ -184,12 +185,15 @@ export class Shots {
     return changes.length ? { path, changes } : { path };
   }
 
-  #compare(shot: ShotData, png: { file: string; data: Uint8Array }): ShotData {
+  #compare(shot: ShotData, png: { file: string; data: Uint8Array }, fresh = true): ShotData {
     const base = this.#base(png.file);
     const baseline = relative(this.root, base);
-    const marks = png.file.replace(/\.png$/, ".diff.png");
-    const side = png.file.replace(/\.png$/, ".side.png");
-    for (const f of [marks, side]) rmSync(f, { force: true });
+    const [marks, side, cut] = ["diff", "side", "crop"].map((k) => png.file.replace(/\.png$/, `.${k}.png`));
+    // The same capture against the same baseline: what we found last time still holds.
+    const since = existsSync(base) ? statSync(base).mtime.toISOString() : "";
+    const was = shot.diff;
+    if (!fresh && was?.since === since && (!was.side || existsSync(join(this.root, was.side)))) return shot;
+    for (const f of [marks, side, cut] as string[]) rmSync(f, { force: true });
     if (!existsSync(base)) {
       if (shot.session) return shot;
       mkdirSync(dirname(base), { recursive: true });
@@ -201,10 +205,20 @@ export class Shots {
     try {
       const d = diff(old, png.data);
       if (d.ratio <= THRESHOLD) return { ...shot, baseline };
-      writeFileSync(marks, d.png);
-      writeFileSync(side, d.side);
-      const paths = { path: relative(this.root, marks), side: relative(this.root, side) };
-      return { ...shot, baseline, diff: { ratio: d.ratio, ...paths, ...(d.box ? { box: d.box } : {}) } };
+      const files = { path: [marks, d.png], side: [side, d.side], crop: [cut, d.crop] } as const;
+      const paths: Record<string, string> = {};
+      for (const [k, [f, data]] of Object.entries(files)) {
+        if (!f || !data) continue;
+        writeFileSync(f, data);
+        paths[k] = relative(this.root, f);
+      }
+      const [w, h, nw, nh] = d.sizes;
+      const { box, boxes } = d;
+      const more = {
+        ...(box ? { box, boxes } : {}),
+        ...(w !== nw || h !== nh ? { was: [w, h], now: [nw, nh] } : {}),
+      };
+      return { ...shot, baseline, diff: { ratio: d.ratio, pixels: d.pixels, since, ...paths, ...more } };
     } catch {
       // A PNG we can't read still differs; there is just no picture of where.
       return { ...shot, baseline, diff: { ratio: 1 } };

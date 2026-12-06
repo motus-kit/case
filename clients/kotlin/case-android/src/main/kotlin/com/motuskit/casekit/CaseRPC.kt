@@ -121,6 +121,38 @@ internal object CaseRPC {
     }
   }
 
+  data class Diff(
+    val ratio: Double,
+    val pixels: Int? = null,
+    val path: String? = null,
+    val side: String? = null,
+    val crop: String? = null,
+    val box: Rect? = null,
+    val boxes: List<Rect>? = null,
+    val was: List<Int>? = null,
+    val now: List<Int>? = null,
+    val since: String? = null,
+  ) : Writable {
+    override val json
+      get() = fields("ratio" to ratio, "pixels" to pixels, "path" to path, "side" to side, "crop" to crop, "box" to box, "boxes" to boxes, "was" to was, "now" to now, "since" to since)
+
+    companion object {
+      fun read(n: Node) =
+        Diff(
+          ratio = n.field("ratio").number(),
+          pixels = n.optional("pixels")?.let { it.int() },
+          path = n.optional("path")?.let { it.string() },
+          side = n.optional("side")?.let { it.string() },
+          crop = n.optional("crop")?.let { it.string() },
+          box = n.optional("box")?.let { Rect.read(it) },
+          boxes = n.optional("boxes")?.let { it.list { Rect.read(it) } },
+          was = n.optional("was")?.let { it.list { it.int() } },
+          now = n.optional("now")?.let { it.list { it.int() } },
+          since = n.optional("since")?.let { it.string() },
+        )
+    }
+  }
+
   data class DocRef(
     val id: String,
     val variant: String? = null,
@@ -343,7 +375,7 @@ internal object CaseRPC {
     val reason: String? = null,
     val error: ErrorInfo? = null,
     val baseline: String? = null,
-    val diff: ShotDiff? = null,
+    val diff: Diff? = null,
     val tree: ShotTree? = null,
   ) : Writable {
     override val json
@@ -369,28 +401,8 @@ internal object CaseRPC {
           reason = n.optional("reason")?.let { it.string() },
           error = n.optional("error")?.let { ErrorInfo.read(it) },
           baseline = n.optional("baseline")?.let { it.string() },
-          diff = n.optional("diff")?.let { ShotDiff.read(it) },
+          diff = n.optional("diff")?.let { Diff.read(it) },
           tree = n.optional("tree")?.let { ShotTree.read(it) },
-        )
-    }
-  }
-
-  data class ShotDiff(
-    val ratio: Double,
-    val path: String? = null,
-    val side: String? = null,
-    val box: Rect? = null,
-  ) : Writable {
-    override val json
-      get() = fields("ratio" to ratio, "path" to path, "side" to side, "box" to box)
-
-    companion object {
-      fun read(n: Node) =
-        ShotDiff(
-          ratio = n.field("ratio").number(),
-          path = n.optional("path")?.let { it.string() },
-          side = n.optional("side")?.let { it.string() },
-          box = n.optional("box")?.let { Rect.read(it) },
         )
     }
   }

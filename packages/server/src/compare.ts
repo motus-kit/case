@@ -65,10 +65,23 @@ export function readPng(png: Uint8Array): Rgba {
 }
 
 export type Box = { x: number; y: number; width: number; height: number };
-type Diff = { ratio: number; png: Uint8Array; side: Uint8Array; box?: Box };
+type Diff = {
+  ratio: number;
+  pixels: number;
+  png: Uint8Array;
+  side: Uint8Array;
+  box?: Box;
+  boxes?: Box[];
+  crop?: Uint8Array;
+  sizes: [number, number, number, number];
+};
 const GAP = 8;
+/** Changes in tiles this big, touching, are one region. */
+const TILE = 16;
+/** Space kept around the changed box in the crop. */
+const MARGIN = 16;
 
-/** Differing pixel share, its box, and baseline, shot and marks side by side in one picture. */
+/** Differing pixel share and count, where, and pictures of it: was, now and marks side by side, whole and cropped to the change. */
 export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
   const a = readPng(baseline);
   const b = readPng(shot);
@@ -79,6 +92,9 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
   const side = new Uint8Array(wide * height * 3).fill(160);
   let changed = 0;
   let [x0, y0, x1, y1] = [width, height, -1, -1];
+  // Each tile's own changed box, so regions are exact, not rounded to tiles.
+  const tw = Math.ceil(width / TILE);
+  const tiles = new Int32Array(tw * Math.ceil(height / TILE) * 4).fill(-1);
   const at = (img: Rgba, x: number, y: number) =>
     x < img.width && y < img.height ? (y * img.width + x) * 4 : -1;
   // A pixel over white, as a viewer would see it.
@@ -109,6 +125,11 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
         if (x > x1) x1 = x;
         if (y < y0) y0 = y;
         y1 = y;
+        const t = (((y / TILE) | 0) * tw + ((x / TILE) | 0)) * 4;
+        if (tiles[t] === -1 || x < (tiles[t] as number)) tiles[t] = x;
+        if (x > (tiles[t + 1] as number)) tiles[t + 1] = x;
+        if (tiles[t + 2] === -1) tiles[t + 2] = y;
+        tiles[t + 3] = y;
         continue;
       }
       // Faded toward white, weighted by alpha, so the red reads on any background.
@@ -119,12 +140,61 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
       const m = s + (width + GAP) * 6;
       side[m] = side[m + 1] = side[m + 2] = g;
     }
+  const box = { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
   return {
     ratio: changed / (width * height || 1),
+    pixels: changed,
     png: writePng({ width, height, data: out }),
     side: writePng({ width: wide, height, data: side }),
-    ...(changed ? { box: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 } } : {}),
+    sizes: [a.width, a.height, b.width, b.height],
+    ...(changed ? { box, boxes: regions(tiles, tw), crop: crop(side, width, height, box) } : {}),
   };
+}
+
+/** Touching changed tiles joined into boxes, biggest first, at most `max`. */
+function regions(tiles: Int32Array, tw: number, max = 8): Box[] {
+  const seen = new Uint8Array(tiles.length / 4);
+  const boxes: Box[] = [];
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start] || tiles[start * 4] === -1) continue;
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1];
+    const todo = [start];
+    seen[start] = 1;
+    for (let n = todo.pop(); n !== undefined; n = todo.pop()) {
+      const t = n * 4;
+      x0 = Math.min(x0, tiles[t] as number);
+      x1 = Math.max(x1, tiles[t + 1] as number);
+      y0 = Math.min(y0, tiles[t + 2] as number);
+      y1 = Math.max(y1, tiles[t + 3] as number);
+      const [cx, cy] = [n % tw, Math.floor(n / tw)];
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const m = (cy + dy) * tw + cx + dx;
+          if (cx + dx < 0 || cx + dx >= tw || m < 0 || m >= seen.length || seen[m]) continue;
+          if (tiles[m * 4] === -1) continue;
+          seen[m] = 1;
+          todo.push(m);
+        }
+    }
+    boxes.push({ x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 });
+  }
+  return boxes.sort((p, q) => q.width * q.height - p.width * p.height).slice(0, max);
+}
+
+/** The side-by-side picture cut to the changed box and a margin, in each of its three panels: a small picture to read. */
+function crop(side: Uint8Array, width: number, height: number, box: Box): Uint8Array {
+  const x = Math.max(0, box.x - MARGIN);
+  const y = Math.max(0, box.y - MARGIN);
+  const w = Math.min(width, box.x + box.width + MARGIN) - x;
+  const h = Math.min(height, box.y + box.height + MARGIN) - y;
+  const [wide, cut] = [width * 3 + GAP * 2, w * 3 + GAP * 2];
+  const data = new Uint8Array(cut * h * 3).fill(160);
+  for (let r = 0; r < h; r++)
+    for (let p = 0; p < 3; p++) {
+      const from = ((y + r) * wide + p * (width + GAP) + x) * 3;
+      data.set(side.subarray(from, from + w * 3), (r * cut + p * (w + GAP)) * 3);
+    }
+  return writePng({ width: cut, height: h, data });
 }
 
 /** Lines gone (`- `) and added (`+ `) between two texts, in order, at most `max` then a count. */

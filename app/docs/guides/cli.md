@@ -73,18 +73,38 @@ The first shot of each variant is copied to `.case/baseline/`. Commit that folde
 casekit set Button title=Ship  # try props, in the viewer and later shots
 casekit set Button --reset     # undo it
 casekit check                  # every doc against its baseline
+casekit diff Button            # how it differs, in numbers; no id: every changed one
 casekit accept Button          # this change is meant: new baseline
 casekit accept --dry-run       # list what accept would take
 ```
 
 ```text
 $ casekit check
-diff web Button 8.9% box 62,0 90x104 .case/shots/Button/web/default.side.png
+diff web Button 6.6% box 16,16 120x72 .case/shots/Button/web/default.crop.png
 summary 37 same 1 diff 733ms r4
 check failed exit 6
 ```
 
-`default.side.png` is one picture: was, now, and what changed. Look at it, then fix the code or `accept`.
+Then ask for the numbers. `diff` uses the last shot when nothing changed since, so it takes milliseconds and shoots nothing new. Each line starts with what it is:
+
+```text
+$ casekit diff Button
+diff web Button 6.6% 1037px                   # share and count of pixels changed
+box web Button 16,16 35x72                    # each changed region, biggest first
+box web Button 101,16 35x72
+size web Button 120x72 → 120x80               # only when the picture's size changed
+baseline web Button .case/baseline/Button/web/default.png 2d old
+now web Button .case/shots/Button/web/default.png
+crop web Button .case/shots/Button/web/default.crop.png   # was | now | changed, cut to the change
+side web Button .case/shots/Button/web/default.side.png   # the same, whole
+tree web Button - text "Save" 8,4 45x29       # words that changed, if any
+```
+
+Boxes are in picture pixels: 2x, with the margin. `--json` gives the same as data. It exits like `check`: 0 same, 6 changed.
+
+Read the numbers first. Open `crop.png` only if they don't say enough: it is a small picture of just the change. Then fix the code or `accept`.
+
+In the viewer, each changed shot in Screenshots has Now, Was, Split, Swipe (drag between was and now) and Diff (changed pixels in red), and an Accept button that does what `casekit accept` does.
 
 ## Exit codes
 
