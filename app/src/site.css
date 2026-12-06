@@ -320,6 +320,10 @@ input {
   white-space: pre;
   margin: 0;
 }
+/* Not typed yet: laid out, unseen, so the terminal keeps its height. */
+.term :is([data-off], .later) {
+  visibility: hidden;
+}
 .term .in::before {
   content: "$ ";
   color: var(--faint);
@@ -329,6 +333,7 @@ input {
   width: 0.55em;
   height: 1.1em;
   vertical-align: -0.2em;
+  margin-right: -0.55em;
   background: var(--blue);
   animation: blink 1s steps(1) infinite;
 }
