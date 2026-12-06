@@ -80,30 +80,31 @@ export function Terminal({ session = "shot", still = false, words = false }: Ter
           <i />
         </header>
         <pre aria-hidden="true">
+          {/* Every line is laid out from the start, the untyped part hidden, so the panel never changes height. */}
           {lines.map((l, i) => {
             const n = shown[i] ?? 0;
-            if (!n && i !== typing) return null;
             const kind = l[0] === "$" ? "in" : l[0] === "!" ? "m" : l[0] === "~" ? "d" : "";
-            const text = l[0] === "$" ? l.slice(2, n) : l.slice(kind ? 1 : 0);
+            const text = l.slice(kind ? (kind === "in" ? 2 : 1) : 0);
+            const done = kind === "in" ? Math.max(0, n - 2) : n ? text.length : 0;
             return (
               <div
                 // biome-ignore lint/suspicious/noArrayIndexKey: lines are fixed
                 key={i}
                 className={kind === "in" ? "in" : undefined}
+                data-off={!n && i !== typing ? "" : undefined}
                 style={
                   kind && kind !== "in" ? { color: `var(--${kind === "m" ? "mark" : "dim"})` } : undefined
                 }
               >
-                {text}
+                {text.slice(0, done)}
                 {i === typing && <span className="caret" />}
+                <span className="later">{text.slice(done)}</span>
               </div>
             );
           })}
-          {typing < 0 && (
-            <div className="in">
-              <span className="caret" />
-            </div>
-          )}
+          <div className="in" data-off={typing < 0 ? undefined : ""}>
+            <span className="caret" />
+          </div>
         </pre>
       </div>
     </Panel>
