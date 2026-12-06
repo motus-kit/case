@@ -2,6 +2,19 @@
 
 Every package shares one version. Each release covers the pull requests merged since the one before; `pnpm release` drafts it ([RELEASE.md](RELEASE.md)).
 
+## 0.4.0 (2026-12-06)
+
+### Added
+
+- ⌘K (Ctrl+K off macOS) opens search in the viewer: jump to any component, variant, page or heading. The header search box shows ⌘ and K, with a chip for the case version beside it (#46)
+- `description` in `case.config` sets the site's meta description, for search engines and link previews (#46)
+- `casekit diff` says how a shot differs from its baseline in numbers: share and count of changed pixels, each changed region, size change and the baseline's age. A crop of just the change is saved next to the side-by-side picture (#44)
+- A Swipe view in the viewer drags between a shot's baseline and the new shot (#44)
+
+### Changed
+
+- Read commands stay fast at thousands of components. At 1000 docs, `casekit check` with nothing changed takes 0.3s, down from 5s. At 5000 docs, `ls --grep` takes 0.14s, down from 20s. After a restart, docs whose files haven't changed are reused, and saving a file re-reads only the docs that import it (#47)
+
 ## 0.3.0 (2026-12-05)
 
 ### Added
