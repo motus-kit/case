@@ -85,6 +85,7 @@ export default doc(Button, {
 
 - Each variant overrides `props`. Cover the states that look different.
 - `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them to start from; the first is the default. The viewer shows a node prop as the JSX the doc writes (an arrow's body; a block body shows as `…`) and edits it in a code editor. On web, typed JSX renders with what the doc imports, so import what the JSX may use. React Native can pick a fill but not run typed JSX.
+- In the viewer, ⌘K (Ctrl+K) or the header's Search jumps to a component, a variant (`Button:danger`), a page or a heading, or sets the theme.
 - `canvas: { width: 420 }` sets the width of the render. Add `align: "start"` for a page: the viewer shows it top left, not centred.
 - The viewer's API table and description come from doc comments on the component and its props. `description: "…"` (Markdown) in the doc overrides the component's. `status`, `accessibility` (Markdown), `links` and `meta` (label to text) add to the page; a Source link to GitHub or GitLab comes from the git remote.
 - `Button.doc.md` beside any doc (`.tsx`, `.swift`, `.kt`) is free Markdown. Optional front matter: `status: beta`, `description`, `accessibility`, `links:` with indented `label: url` lines; other keys show as facts. Text before the first `##` sits under the title; each `## Heading` is a page section in written order. `## Playground`, `## Variants`, `## API` or `## Screenshots` places that part there with the text above it; unnamed parts keep their place.
@@ -100,6 +101,7 @@ export default doc(Button, {
 | `components` | globs for docs | every `.doc.tsx`, `.doc.swift`, `.doc.kt` |
 | `docs` | globs for Markdown pages | none |
 | `home` | the page the site opens on: `"docs/intro.md"` or a component, `"Home"` | Components |
+| `description` | the site in a sentence: its meta description, for search and link previews | none |
 | `tiles` | Components page: `"grid"` or `"rows"` | `"grid"` |
 | `ignore` | folder names never searched (`.gitignore` too) | `node_modules`, `.git`… |
 | `out` | shots and baselines | `.case` |

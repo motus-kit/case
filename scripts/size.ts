@@ -8,7 +8,7 @@ export const BUDGETS: Record<string, number> = {
   "packages/server": 5150,
   "packages/cli": 1280,
   "packages/gen": 500,
-  "clients/web": 2680,
+  "clients/web": 2900,
   "clients/react-native": 1000,
 };
 

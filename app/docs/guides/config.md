@@ -28,6 +28,9 @@ export default defineConfig({
   // How Components lays out its tiles: "grid" or "rows". Default: "grid".
   tiles: "rows",
 
+  // The site in a sentence: its meta description, for search and link previews. Default: none.
+  description: "Our design system: every component, live.",
+
   // Folder names never searched; .gitignore is read too.
   // Default: node_modules, .git and the like.
   ignore: ["fixtures"],
