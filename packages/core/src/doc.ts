@@ -65,6 +65,8 @@ export type UserConfig = {
   home?: string;
   /** What the site is, in a sentence: its page's meta description, for search engines and link previews. */
   description?: string;
+  /** The project's GitHub page: the header links to it. Default: no link. */
+  github?: string;
   /** Wraps every web doc: a component here, or a file whose default export is one. Read with packages stubbed. */
   web?: {
     provider?: string | ((props: { children: never }) => unknown);

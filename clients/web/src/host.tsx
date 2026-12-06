@@ -23,11 +23,15 @@ export type Outcome = {
 export type Provider = ComponentType<{ children: ReactNode }>;
 type ManifestData = Infer<typeof Manifest>;
 
+// A viewer frame (data-view) is sized by the page and never scrolls itself. While it draws, or as its doc
+// grows, it is briefly shorter than its content; iOS gives a touch over a frame that can scroll to the frame,
+// so the page under the finger wouldn't move.
 const STYLE = `
 html,body{margin:0;background:transparent}
 body{padding:16px}
 #case{display:inline-block;max-width:100%;vertical-align:top}
 #case[data-width]{display:block}
+html[data-view]{overflow-y:hidden}
 html[data-view] body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
 html[data-still] *,html[data-still] *::before,html[data-still] *::after{
   animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;

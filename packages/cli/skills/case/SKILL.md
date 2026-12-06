@@ -103,6 +103,7 @@ export default doc(Button, {
 | `docs` | globs for Markdown pages | none |
 | `home` | the page the site opens on: `"docs/intro.md"` or a component, `"Home"` | Components |
 | `description` | the site in a sentence: its meta description, for search and link previews | none |
+| `github` | a GitHub button in the header, to this URL | none |
 | `tiles` | Components page: `"grid"` or `"rows"` | `"grid"` |
 | `ignore` | folder names never searched (`.gitignore` too) | `node_modules`, `.git`… |
 | `out` | shots and baselines | `.case` |
