@@ -1,13 +1,12 @@
 // The one JSON-RPC contract. CLI, agents, clients and codegen all read it from here.
-import { Config, DocPage } from "./schemas";
+import { Config, Diff, DocPage, Rect } from "./schemas";
 import { type Infer, type InferShape, type Schema, type Shape, t } from "./t";
 
-export { Config, DocPage };
+export { Config, Diff, DocPage, Rect };
 
 export const Target = t.enum("web", "react-native", "ios", "android");
 export const LogLevel = t.enum("error", "warn", "info", "debug");
 export const DocRef = t.object({ id: t.string, variant: t.opt(t.string) });
-export const Rect = t.object({ x: t.number, y: t.number, width: t.number, height: t.number });
 export const Props = t.record(t.json);
 /** Source files a client has run, and a hash of the text it ran. */
 export const Files = t.record(t.string);
@@ -131,8 +130,8 @@ export const Shot = t.object({
   error: t.opt(ErrorInfo),
   /** The committed picture this one is held against. */
   baseline: t.opt(t.string),
-  /** Set when it differs from its baseline: pixel share, box, and a side-by-side picture. */
-  diff: t.opt(t.object({ ratio: t.number, path: t.opt(t.string), side: t.opt(t.string), box: t.opt(Rect) })),
+  /** Set when it differs from its baseline: how much, where, and pictures of it. */
+  diff: t.opt(Diff),
   /** What rendered as text, one line per thing seen or used, and the lines changed from its baseline. */
   tree: t.opt(t.object({ path: t.string, changes: t.opt(t.array(t.string)) })),
 });
@@ -160,6 +159,8 @@ export const Manifest = t.object({
   rows: t.opt(t.bool),
   /** The page the site opens on: a Markdown page's path, or a component doc's name. */
   home: t.opt(t.string),
+  /** The case version that serves or built it. */
+  version: t.opt(t.string),
   docs: t.record(
     t.object({
       rev: t.string,

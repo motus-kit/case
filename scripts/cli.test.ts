@@ -78,9 +78,14 @@ test.skipIf(!browser)("shot: a PNG, cached until an edit, a render error at the 
   put(root, "Button.tsx", button("blue"));
   const blue = await casekit("shot Button");
   expect(blue.out).toMatch(
-    /^shot web Button .*\ndiff web Button [\d.]+% box \d+,\d+ \d+x\d+ (\S+\.side\.png)\n/,
+    /^shot web Button .*\ndiff web Button [\d.]+% box \d+,\d+ \d+x\d+ (\S+\.crop\.png)\n/,
   );
-  expect(existsSync(join(root, blue.out.match(/(\S+\.side\.png)/)?.[1] ?? ""))).toBe(true);
+  expect(existsSync(join(root, blue.out.match(/(\S+\.crop\.png)/)?.[1] ?? ""))).toBe(true);
+  // The numbers again, from the last shot: no new one.
+  const numbers = await casekit("diff Button");
+  expect(numbers.code).toBe(6);
+  expect(numbers.out).toMatch(/^diff web Button [\d.]+% \d+px\nbox web Button \d+,\d+ \d+x\d+\n/);
+  expect(numbers.out).toMatch(/^crop web Button \S+\.crop\.png$/m);
   expect(await casekit("check")).toMatchObject({
     code: 6,
     out: expect.stringContaining("\ncheck failed exit 6\n"),

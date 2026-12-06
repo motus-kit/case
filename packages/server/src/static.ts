@@ -28,7 +28,7 @@ export async function staticBuild(cwd: string, out: string): Promise<{ docs: num
   const assets = join(config.root, "public");
   if (existsSync(assets)) cpSync(assets, dir, { recursive: true });
   const text: Record<string, string> = {
-    "index.html": page("case", viewer.js, viewer.css),
+    "index.html": page("case", viewer.js, viewer.css, config.description),
     "frame.html": page("case frame", main, css),
     "manifest.json": JSON.stringify({ ...web.manifest, static: true }),
     "docs.json": JSON.stringify(list),

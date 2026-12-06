@@ -63,6 +63,8 @@ export type UserConfig = {
   tiles?: "grid" | "rows";
   /** The page the site opens on: a Markdown page from `docs` ("docs/intro.md") or a component doc's name ("Home"). Default: Components. */
   home?: string;
+  /** What the site is, in a sentence: its page's meta description, for search engines and link previews. */
+  description?: string;
   /** Wraps every web doc: a component here, or a file whose default export is one. Read with packages stubbed. */
   web?: {
     provider?: string | ((props: { children: never }) => unknown);

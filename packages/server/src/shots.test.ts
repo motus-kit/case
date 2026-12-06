@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { project } from "../../../scripts/tmp";
 import { lineChanges, readPng } from "./compare";
@@ -73,7 +73,18 @@ test("the first shot is the baseline, a changed one gets a diff until it is acce
     { ref: "A", target: "web", status: "cached", path: ".case/shots/A/web/default.png" },
     "k",
   );
-  expect(cached.diff?.ratio).toBe(1 / 200);
+  expect(cached.diff).toMatchObject({
+    ratio: 1 / 200,
+    pixels: 1,
+    crop: ".case/shots/A/web/default.crop.png",
+  });
+  expect(cached.diff?.since).toBe(
+    statSync(join(root, ".case/baseline/A/web/default.png")).mtime.toISOString(),
+  );
+  // Same capture, same baseline: the last diff stands, no compare.
+  rmSync(join(root, ".case/shots/A/web/default.crop.png"));
+  expect(shots.save({ ...cached, status: "cached" }, "k")).toEqual({ ...cached, status: "cached" });
+  expect(existsSync(join(root, ".case/shots/A/web/default.crop.png"))).toBe(false);
   shots.flush();
 });
 

@@ -37,6 +37,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 | `casekit tree Button`                                                     | what rendered as text: role, name, box; `small`, `unnamed` flag controls hard to tap or read aloud |
 | `casekit accept Button`, `casekit accept`                                  | make the latest shots the baselines; no id: every changed one |
 | `casekit check`                                                           | every doc against its baseline; run it before calling work done; exit 6 is a change to look at |
+| `casekit diff Button`, `casekit diff`                                      | how a shot differs from its baseline, in numbers, from the last shot; no id: every changed one |
 | `casekit set Button title="Delete all" disabled=true`                     | try props; `casekit set Button --reset` undoes it          |
 | `casekit open Button`, `casekit open Button --no-launch`                  | show it in the open viewer, else a browser; or print the URL |
 | `casekit logs --level warn --since 5m`                                    | what went wrong; `--req r42` for one request               |
@@ -51,7 +52,7 @@ The command is `casekit`. If it is not on your PATH, use `pnpm exec casekit`. Th
 ## Output
 
 One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (nothing to redo), `skip`, `error`.
-PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.side.png`, one picture of was | now | changed. Read that picture, not the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
+PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.crop.png`. Numbers first: `casekit diff <id>` prints a line each for share and pixel count, each changed region (`box`, picture pixels, 2x), size change, baseline age, and paths, and tree lines for words that changed; it reuses the last shot, so it is cheap. Open `crop.png` (was | now | changed, cut to the change) only if the numbers don't settle it; `side.png` is the same, whole. Never read the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
 
 Sharing the server with other agents? Add `--session <you>` to `set` and `shot`: your props stay yours, and shots go to `<target>@<you>/`, held against the one baseline but never accepted.
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
@@ -85,6 +86,7 @@ export default doc(Button, {
 
 - Each variant overrides `props`. Cover the states that look different.
 - `action("name")` fills a callback prop. `slots: { footer: () => <Button title="OK" /> }` fills a node prop. Name several (`footer: { "One": () => …, "Two": () => … }`) and the viewer offers them to start from; the first is the default. The viewer shows a node prop as the JSX the doc writes (an arrow's body; a block body shows as `…`) and edits it in a code editor. On web, typed JSX renders with what the doc imports, so import what the JSX may use. React Native can pick a fill but not run typed JSX.
+- In the viewer, ⌘K (Ctrl+K) or the header's Search jumps to a component, a variant (`Button:danger`), a page or a heading, or sets the theme.
 - `canvas: { width: 420 }` sets the width of the render. Add `align: "start"` for a page: the viewer shows it top left, not centred.
 - The viewer's API table and description come from doc comments on the component and its props. `description: "…"` (Markdown) in the doc overrides the component's. `status`, `accessibility` (Markdown), `links` and `meta` (label to text) add to the page; a Source link to GitHub or GitLab comes from the git remote.
 - `Button.doc.md` beside any doc (`.tsx`, `.swift`, `.kt`) is free Markdown. Optional front matter: `status: beta`, `description`, `accessibility`, `links:` with indented `label: url` lines; other keys show as facts. Text before the first `##` sits under the title; each `## Heading` is a page section in written order. `## Playground`, `## Variants`, `## API` or `## Screenshots` places that part there with the text above it; unnamed parts keep their place.
@@ -100,6 +102,7 @@ export default doc(Button, {
 | `components` | globs for docs | every `.doc.tsx`, `.doc.swift`, `.doc.kt` |
 | `docs` | globs for Markdown pages | none |
 | `home` | the page the site opens on: `"docs/intro.md"` or a component, `"Home"` | Components |
+| `description` | the site in a sentence: its meta description, for search and link previews | none |
 | `tiles` | Components page: `"grid"` or `"rows"` | `"grid"` |
 | `ignore` | folder names never searched (`.gitignore` too) | `node_modules`, `.git`… |
 | `out` | shots and baselines | `.case` |

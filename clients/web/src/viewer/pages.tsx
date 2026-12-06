@@ -65,11 +65,28 @@ export function Wait(p: {
 }
 
 // Shots are 2x, with a margin that `size` leaves out, so the picture sets its own size.
-const Picture = ({ shot, path }: { shot: ShotData; path: string }) => (
-  <img srcSet={`${shotSrc(shot, path)} 2x`} alt={`${shot.target} ${shot.ref}`} loading="lazy" />
+const Picture = ({ shot, path, cut }: { shot: ShotData; path: string; cut?: number }) => (
+  <img
+    srcSet={`${shotSrc(shot, path)} 2x`}
+    alt={`${shot.target} ${shot.ref}`}
+    loading="lazy"
+    style={cut === undefined ? undefined : { clipPath: `inset(0 0 0 ${cut}%)` }}
+  />
 );
 
-const VIEWS = { Now: "path", Was: "baseline", Split: "both", Diff: "diff" } as const;
+/** Was under now, now cut away to the slider: was on its left, now on its right. */
+function Swipe({ shot }: { shot: ShotData }) {
+  const [at, setAt] = useState(50);
+  return (
+    <div className="swipe">
+      <Picture shot={shot} path={shot.baseline ?? ""} />
+      <Picture shot={shot} path={shot.path ?? ""} cut={at} />
+      <input type="range" aria-label="Was to now" value={at} onChange={(e) => setAt(+e.target.value)} />
+    </div>
+  );
+}
+
+const VIEWS = { Now: "path", Was: "baseline", Split: "both", Swipe: "swipe", Diff: "diff" } as const;
 const percent = (r: number) => `${(r * 100).toFixed(r < 0.01 ? 2 : r < 0.1 ? 1 : 0)}%`;
 
 export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
@@ -78,7 +95,8 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
   const { diff } = shot;
   const busy = capturing(useStore().busy, shot);
   const path = !diff || view === "Now" ? shot.path : view === "Was" ? shot.baseline : diff.path;
-  const split = diff && view === "Split" && shot.baseline && shot.path;
+  const two = diff && shot.baseline && shot.path;
+  const split = two && view === "Split";
   return (
     <figure>
       <figcaption>
@@ -116,7 +134,9 @@ export function Figure({ shot, again }: { shot: ShotData; again?: boolean }) {
         </div>
       )}
       <div className="stage" aria-busy={busy}>
-        {split ? (
+        {two && view === "Swipe" ? (
+          <Swipe shot={shot} />
+        ) : split ? (
           <div className="split">
             {(["Was", "Now"] as const).map((v) => (
               <div key={v}>
