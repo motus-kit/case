@@ -34,6 +34,8 @@ export type Config = {
   tiles: "grid" | "rows";
   /** The page the site opens on: a Markdown page's path from the root, or a component doc's name. */
   home?: string;
+  /** The site's meta description. */
+  description?: string;
   /** Configs found below the root. Their docs are shown here too, in their own providers inside the root's. */
   projects: Project[];
   idle: { server: number; browser: number };
@@ -146,6 +148,7 @@ export async function loadConfig(cwd: string, explicit?: string, flags: Flags = 
     ...(user.home
       ? { home: user.home.endsWith(".md") ? relative(root, resolve(root, user.home)) : user.home }
       : {}),
+    ...(user.description ? { description: user.description } : {}),
     projects: [],
     idle: { server: duration(f["idle-server"]), browser: duration(f["idle-browser"]) },
     browser: f.browser,

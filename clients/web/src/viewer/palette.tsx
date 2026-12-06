@@ -13,12 +13,11 @@ function go(href: string, anchor?: string): void {
     if (el) el.scrollIntoView();
     else if (anchor && tries) setTimeout(scroll, 20, tries - 1);
   };
-  if (location.hash === href) {
-    scroll();
-    return;
+  if (location.hash === href) scroll();
+  else {
+    addEventListener("hashchange", () => setTimeout(scroll), { once: true });
+    location.hash = href;
   }
-  addEventListener("hashchange", () => setTimeout(scroll), { once: true });
-  location.hash = href;
 }
 
 function Dialog({ close }: { close(): void }) {

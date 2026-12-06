@@ -440,13 +440,11 @@ kbd::before {
   content: attr(data-key);
 }
 @media (max-width: 760px) {
-  .top kbd {
+  .top kbd,
+  .ver {
     display: none;
   }
   .find {
     width: auto;
-  }
-  .ver {
-    display: none;
   }
 }

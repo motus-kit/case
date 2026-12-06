@@ -293,7 +293,7 @@ export class Web {
   }
 }
 
-export const page = (title: string, js: string, css?: string): string =>
+export const page = (title: string, js: string, css?: string, about?: string): string =>
   `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>${
-    css ? `<link rel="stylesheet" href="./${css}">` : ""
-  }<body><script type="module" src="./${js}"></script></body></html>`;
+    about ? `<meta name="description" content="${Bun.escapeHTML(about)}">` : ""
+  }${css ? `<link rel="stylesheet" href="./${css}">` : ""}<body><script type="module" src="./${js}"></script></body></html>`;
