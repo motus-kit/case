@@ -60,6 +60,14 @@ export class Shots {
     return e?.path && existsSync(join(this.root, e.path)) ? e : undefined;
   }
 
+  /** One doc's shots, in list() order, without reading the rest. */
+  of(id: string): Entry[] {
+    return [...this.#entries]
+      .filter(([, e]) => e.ref.split(":")[0] === id)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([, e]) => e);
+  }
+
   list(): ShotData[] {
     const keys = [...this.#entries.keys()].sort();
     const all = keys.map((k) => this.#entries.get(k)).filter((e) => e !== undefined);

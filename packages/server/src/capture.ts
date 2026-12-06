@@ -98,8 +98,8 @@ export class Capture {
 
   #platforms(ref: Ref): string[] {
     return this.d.docs
-      .all()
-      .filter((e) => e.id === ref.id && (!ref.variant || !e.data || ref.variant in e.data.variants))
+      .of(ref.id)
+      .filter((e) => !ref.variant || !e.data || ref.variant in e.data.variants)
       .flatMap((e) => e.platforms);
   }
 
@@ -123,7 +123,7 @@ export class Capture {
     const other = shots.env("web", { os: process.platform }, job);
     if (other) return { ...base, status: "skip", reason: other };
     const start = performance.now();
-    const doc = docs.all().find((e) => e.id === job.ref.id && e.platforms.includes("web"));
+    const doc = docs.of(job.ref.id).find((e) => e.platforms.includes("web"));
     const entry = web.manifest.docs[job.ref.id];
     const broken = web.manifest.error ?? entry?.error ?? doc?.error;
     if (broken || !entry) {

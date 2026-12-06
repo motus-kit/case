@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { project, put } from "../../../scripts/tmp";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
@@ -168,4 +169,27 @@ test("a package.json caught mid-edit doesn't break the scan", async () => {
   put(root, "package.json", "{");
   await d.scan();
   expect(d.list().map((e) => [e.id, e.platforms])).toEqual([["A", ["web"]]]);
+});
+
+test("a restart takes unchanged docs from the cache and reads changed ones", async () => {
+  const doc = (n: string) => `${head}import { ${n} } from "./${n}"; import { t } from "./${n}.fx";
+    export default doc(${n}, { props: { title: t } });`;
+  const { root, d } = await docs({
+    "A.doc.tsx": doc("A"),
+    "A.fx.ts": `export const t = "a";`,
+    "B.doc.tsx": doc("B"),
+    "B.fx.ts": `export const t = "b";`,
+  });
+  d.close();
+  // Marks A in the cache: read again, it would lose the mark.
+  const cache = join(root, ".case/cache/docs.json");
+  const c = JSON.parse(readFileSync(cache, "utf8"));
+  c.docs[join(root, "A.doc.tsx")].value.data.props.title = "kept";
+  writeFileSync(cache, JSON.stringify(c));
+  await Bun.sleep(5);
+  put(root, "B.fx.ts", `export const t = "b2";`);
+  const next = new Docs(await loadConfig(root));
+  open.push(next);
+  await next.scan();
+  expect(next.list({ props: true }).map((x) => x.props?.title)).toEqual(["kept", "b2"]);
 });

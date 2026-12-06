@@ -6,8 +6,11 @@ import type { Answer, Ask, Found } from "./schema.worker";
 import { stamp, workerPath } from "./util";
 
 /** Bumped when what the worker reads changes, so an older cache is read again. */
-const SHAPE = `${VERSION}+2`;
-type Cache = { version: string; inputs: Record<string, string>; docs: Record<string, Found> };
+const SHAPE = `${VERSION}+3`;
+/** Docs per ask: each gets the whole timeout. */
+const PART = 500;
+/** inputs: per doc, the files it read; a doc is read again when one of them changes. */
+type Cache = { version: string; inputs: Answer["inputs"]; docs: Record<string, Found> };
 
 export class Schema {
   #worker: Worker | undefined;
@@ -38,23 +41,33 @@ export class Schema {
 
   async #get(files: string[]): Promise<Record<string, Found>> {
     this.#load();
-    const { inputs } = this.#cache;
-    // Any of the project's own files may hold a type a doc depends on.
-    if (Object.entries(inputs).some(([f, s]) => stamp(f) !== s))
-      this.#cache = { ...this.#cache, inputs: {}, docs: {} };
-    const missing = files.filter((f) => !this.#cache.docs[f]);
+    const { inputs, docs } = this.#cache;
+    const now = new Map<string, string>();
+    const same = ([f, s]: [string, string]) => (now.get(f) ?? now.set(f, stamp(f)).get(f)) === s;
+    // Only the files a doc read can change its types.
+    for (const f of files)
+      if (docs[f] && !Object.entries(inputs[f] ?? {}).every(same)) {
+        delete docs[f];
+        delete inputs[f];
+      }
+    const missing = files.filter((f) => !docs[f]);
     if (!missing.length) return this.#cache.docs;
-    const got = await this.#ask({
-      root: this.root,
-      files: missing,
-      ...(this.specs ? { specs: this.specs } : {}),
-    });
-    if (got.error) return Object.fromEntries(files.map((f) => [f, { error: got.error ?? "" }]));
-    const out = { ...this.#cache.docs, ...got.docs };
-    // A failure may be about a file that isn't there yet, so it is asked again.
-    for (const [f, r] of Object.entries(got.docs)) if (r.ok) this.#cache.docs[f] = r;
-    Object.assign(this.#cache.inputs, got.inputs);
-    this.#save();
+    const out = { ...this.#cache.docs };
+    // In parts: a checker too slow for them all keeps what it read, and the next call goes on from there.
+    for (let i = 0; i < missing.length; i += PART) {
+      const got = await this.#ask({
+        root: this.root,
+        files: missing.slice(i, i + PART),
+        ...(this.specs ? { specs: this.specs } : {}),
+      });
+      const error = got.error;
+      if (error) return { ...out, ...Object.fromEntries(missing.slice(i).map((f) => [f, { error }])) };
+      Object.assign(out, got.docs);
+      // A failure may be about a file that isn't there yet, so it is asked again.
+      for (const [f, r] of Object.entries(got.docs)) if (r.ok) this.#cache.docs[f] = r;
+      Object.assign(this.#cache.inputs, got.inputs);
+      this.#save();
+    }
     return out;
   }
 

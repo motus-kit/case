@@ -1,10 +1,11 @@
 // pnpm bench [--ci]: timings against guards; --ci allows three times the budget.
-import { rmSync, symlinkSync } from "node:fs";
+import { readFileSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { $ } from "bun";
 import { Browser } from "../packages/server/src/browser";
 import { findBrowser } from "../packages/server/src/install";
 import { DRAWN, evaluate } from "./page";
+import { scale } from "./scale";
 import { project, put } from "./tmp";
 
 const slack = process.argv.includes("--ci") ? 3 : 1;
@@ -167,6 +168,41 @@ await Bun.sleep(500);
 add("idle server memory", await memory(idle.pid), "MB", 160);
 await cli("stop");
 rmSync(root, { recursive: true, force: true });
+
+// Read commands at a thousand components: each costs what it prints, not what the project holds.
+const big = scale(1000);
+const at = (...args: string[]) => $`bun ${CLI} ${args}`.cwd(big).quiet();
+await at("status");
+add("1000 docs: first types (ls --grep)", await time(1, () => at("ls", "--grep", "title")));
+await at("shot", "C1");
+for (const args of [["ls"], ["ls", "--grep", "title"], ["inspect", "C1"], ["tree", "C1"], ["shot", "C1"]])
+  add(`1000 docs: ${args.join(" ")}`, await time(9, () => at(...args)), "ms", 100);
+await at("shot", "C1*");
+add("1000 docs: shot C1* (333), cached", await time(3, () => at("shot", "C1*")), "ms", 300);
+add(
+  "1000 docs: save, then ls --grep",
+  await time(5, (i) => {
+    put(
+      big,
+      "src/g0/C1.tsx",
+      readFileSync(join(big, "src/g0/C1.tsx"), "utf8").replace(/number \d+/, `number ${i}`),
+    );
+    return at("ls", "--grep", "title");
+  }),
+  "ms",
+  500,
+);
+add(
+  "1000 docs: restart",
+  await time(3, async () => {
+    await at("stop");
+    return at("ls");
+  }),
+  "ms",
+  1500,
+);
+await at("stop");
+rmSync(big, { recursive: true, force: true });
 
 let over = 0;
 for (const r of rows) {

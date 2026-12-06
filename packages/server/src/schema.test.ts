@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { symlinkSync } from "node:fs";
+import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectGolden } from "../../../scripts/golden";
 import { project, put } from "../../../scripts/tmp";
@@ -110,5 +110,26 @@ describe.each([
     expect(await type(next)).toBe(`"s" | "xl"`);
     put(root, "size.ts", `export type Size = "z";`);
     expect((await next.one(file)).error).toContain("no type checker");
+  });
+
+  test("a save reads again only the docs that import it", async () => {
+    const root = make({
+      "A.tsx": `export const A = (p: { a: string }) => p.a;`,
+      "A.doc.tsx": doc("A"),
+      "B.tsx": `export const B = (p: { b: string }) => p.b;`,
+      "B.doc.tsx": doc("B"),
+    });
+    const [a, b] = [join(root, "A.doc.tsx"), join(root, "B.doc.tsx")];
+    await schema(root, specs).get([a, b]);
+    await Promise.all(open.map((s) => s.close()));
+    // Marks B in the cache: read again, it would lose the mark.
+    const cache = join(root, ".case/cache/schema.json");
+    const c = JSON.parse(readFileSync(cache, "utf8"));
+    c.docs[b].ok.props[0].name = "kept";
+    writeFileSync(cache, JSON.stringify(c));
+    put(root, "A.tsx", `export const A = (p: { z: string }) => p.z;`);
+    await Bun.sleep(5);
+    const got = await schema(root, specs).get([a, b]);
+    expect([got[a]?.ok?.props[0]?.name, got[b]?.ok?.props[0]?.name]).toEqual(["z", "kept"]);
   });
 });
