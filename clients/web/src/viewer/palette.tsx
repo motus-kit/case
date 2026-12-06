@@ -133,12 +133,14 @@ export function Palette() {
       {/* The hint is drawn by CSS, so the page's text is the same on every platform. */}
       <button
         type="button"
-        className="text"
+        className="input find"
         aria-haspopup="dialog"
         aria-keyshortcuts={MAC ? "Meta+K" : "Control+K"}
         onClick={() => setOpen(true)}
       >
-        Search <kbd data-key={MAC ? "⌘K" : "Ctrl K"} />
+        Search
+        <kbd data-key={MAC ? "⌘" : "Ctrl"} />
+        <kbd data-key="K" />
       </button>
       {open && <Dialog close={() => setOpen(false)} />}
     </>

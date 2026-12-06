@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { VERSION } from "../packages/core/src/contract";
 import { Browser } from "../packages/server/src/browser";
 import { loadConfig } from "../packages/server/src/config";
 import { findBrowser } from "../packages/server/src/install";
@@ -117,7 +118,9 @@ describe.skipIf(!findBrowser("pinned"))("viewer", () => {
       // The API table comes with the doc's types, after the preview.
       if (hash.startsWith("#/c/Button"))
         await until(`[...document.querySelectorAll("h2")].some((h) => h.innerText === "API")`);
-      expectGolden(import.meta.dir, `viewer-${name}`, String(await inPage(OUTLINE)));
+      // The version chip changes every release; the golden shouldn't.
+      const outline = String(await inPage(OUTLINE)).replaceAll(VERSION, "x.y.z");
+      expectGolden(import.meta.dir, `viewer-${name}`, outline);
     });
 
   test("an edited prop reaches the preview and the code, and Reset undoes it", async () => {

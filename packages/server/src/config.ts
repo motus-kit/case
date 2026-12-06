@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { defineConfig, type UserConfig } from "@motus-kit/case";
+import { defineConfig, type UserConfig, VERSION } from "@motus-kit/case";
 import { bundle, run, stubModule } from "./bundle";
 import { listFiles, matches } from "./discover";
 
@@ -203,6 +203,6 @@ export function showConfig({ components, docs, idle, projects, ...c }: Config) {
 }
 
 /** The config's say in how the viewer looks, sent with every manifest. */
-export function site({ tiles, home }: Config): { rows?: boolean; home?: string } {
-  return { ...(tiles === "rows" ? { rows: true } : {}), ...(home ? { home } : {}) };
+export function site({ tiles, home }: Config): { rows?: boolean; home?: string; version: string } {
+  return { ...(tiles === "rows" ? { rows: true } : {}), ...(home ? { home } : {}), version: VERSION };
 }
