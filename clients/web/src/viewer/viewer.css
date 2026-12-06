@@ -811,7 +811,8 @@ nav .none {
 
 /* The spinner keeps turning: it says work is going on. */
 @media (prefers-reduced-motion: reduce) {
-  .toast {
+  .toast,
+  .sheet[open] {
     animation: none;
   }
   * {

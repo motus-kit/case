@@ -5,6 +5,7 @@ import { Monitor, Moon, Sun } from "./icons";
 import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Home, Index } from "./pages";
+import { Palette } from "./palette";
 import { dismiss, startStore, useStore } from "./state";
 import { DocPage, Tree } from "./tree";
 import "./viewer.css";
@@ -122,6 +123,7 @@ function App() {
         <button type="button" className="text menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
           {menu ? "Close" : "Menu"}
         </button>
+        <Palette />
         <Mode />
       </header>
       <Nav route={route} query={query} find={find} />
