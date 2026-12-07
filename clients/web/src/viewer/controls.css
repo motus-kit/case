@@ -156,7 +156,7 @@ select.input {
 .sheet:modal::backdrop {
   background: rgb(0 0 0 / 0.32);
 }
-/* On a wide screen: dropped down from its field, which grows into it. No backdrop: the page stays in view. */
+/* Wide: grows out of its field and shrinks back into it (grow() in node.tsx). No backdrop: the page stays in view. */
 .sheet[popover] {
   position: fixed;
   inset: auto;
@@ -167,7 +167,6 @@ select.input {
 .sheet[popover]:popover-open {
   display: flex;
   flex-direction: column;
-  animation: grow 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sheet-head {
   display: flex;
@@ -347,16 +346,6 @@ select.input {
     transform: translateY(6px) scale(0.98);
   }
 }
-@keyframes grow {
-  from {
-    clip-path: var(--from);
-    transform: translateY(var(--dy));
-    opacity: 0.4;
-  }
-  to {
-    clip-path: inset(0 round 10px);
-  }
-}
 @keyframes appear {
   from {
     opacity: 0;
@@ -377,8 +366,7 @@ select.input {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sheet[open],
-  .sheet[popover]:popover-open {
+  .sheet[open] {
     animation: none;
   }
   .button:active:not(:disabled),

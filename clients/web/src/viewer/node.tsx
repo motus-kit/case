@@ -98,17 +98,33 @@ type DialogProps = {
 };
 
 /** Under the field, on its left edge, or its right where the left would run off the screen. */
-function place(d: HTMLElement, f: DOMRect): void {
+function place(d: HTMLElement, f: DOMRect): Keyframe {
   const { offsetWidth: w, offsetHeight: h } = d;
   const left = f.left + w > innerWidth - 16 ? Math.max(16, f.right - w) : f.left;
   const top = f.bottom + 4;
   d.style.left = `${left}px`;
   d.style.top = `${top}px`;
-  // It starts as the field's box, raised onto the field, and grows from there.
+  // The field's own box, as a clip of the popover moved up onto the field: where it grows from and shrinks back to.
   const from = [0, left + w - f.right, h - f.height, f.left - left].map((n) => `${Math.max(0, n)}px`);
-  d.style.setProperty("--from", `inset(${from.join(" ")} round 6px)`);
-  d.style.setProperty("--dy", `${f.top - top}px`);
+  return {
+    clipPath: `inset(${from.join(" ")} round 6px)`,
+    transform: `translateY(${f.top - top}px)`,
+    opacity: 0,
+  };
 }
+
+// Wide enough to keep the shadow; the 58px round leaves the popover's own 10px corners.
+const full: Keyframe = { clipPath: "inset(-48px round 58px)", transform: "none", opacity: 1 };
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The field growing into the popover, or with `back` the popover shrinking into the field. */
+const grow = (d: HTMLElement, f: HTMLElement, back = false) =>
+  d.animate(
+    back ? [full, place(d, f.getBoundingClientRect())] : [place(d, f.getBoundingClientRect()), full],
+    {
+      duration: still() ? 0 : back ? 160 : 240,
+      easing: back ? "cubic-bezier(0.4, 0, 1, 1)" : "cubic-bezier(0.2, 0.9, 0.3, 1)",
+    },
+  );
 
 function JsxDialog(p: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -117,20 +133,26 @@ function JsxDialog(p: DialogProps) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [wide] = useState(() => matchMedia("(min-width: 761px)").matches);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shut only reads refs and props that last as long as it is open
   useEffect(() => {
     const d = ref.current;
     const f = p.field.current;
     if (!d || !f) return;
     const at = () => wide && place(d, f.getBoundingClientRect());
-    // With the field as its source, pressing the field again closes it rather than reopening it.
-    if (wide) (d.showPopover as (o: { source: Element }) => void).call(d, { source: f });
-    else d.showModal();
-    at();
+    if (wide) {
+      // Manual, so a click outside or Esc can shrink it back before it goes; the field is its source for a11y.
+      (d.showPopover as (o: { source: Element }) => void).call(d, { source: f });
+      grow(d, f);
+    } else d.showModal();
     // Both focus the first control; the code is what was opened.
     d.querySelector<HTMLElement>(".editor")?.focus();
+    // Outside it, the field too: pressing the field again closes it.
+    const out = (e: Event) => wide && !d.contains(e.target as Node) && shut();
     for (const e of ["resize", "scroll"]) addEventListener(e, at, true);
+    addEventListener("pointerdown", out, true);
     return () => {
       for (const e of ["resize", "scroll"]) removeEventListener(e, at, true);
+      removeEventListener("pointerdown", out, true);
     };
   }, [wide, p.field]);
   const pick = (name: string) => {
@@ -143,25 +165,36 @@ function JsxDialog(p: DialogProps) {
     setBusy(true);
     try {
       await p.apply(sent(fill, text));
-      p.close();
+      shut();
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  // A popover shrinks back into its field before it goes; once is enough.
+  const shutting = useRef(false);
+  function shut() {
+    const d = ref.current;
+    const f = p.field.current;
+    if (!wide || !d || !f) return p.close();
+    if (shutting.current) return;
+    shutting.current = true;
+    grow(d, f, true).finished.then(p.close, p.close);
+  }
   const unread = fill !== undefined && !p.fills.find((f) => f.name === fill)?.code;
   const typed = fill === undefined && text.trim() !== "";
   return (
     // A tap on the backdrop (which lands on the dialog itself) closes it, like a click outside the popover.
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Esc is the keyboard's way out
     <dialog
       ref={ref}
       className="sheet"
-      popover={wide ? "auto" : undefined}
+      popover={wide ? "manual" : undefined}
       aria-label={`Edit ${p.name}`}
       onClose={p.close}
-      onToggle={(e) => e.newState === "closed" && p.close()}
+      onKeyDown={(e) => {
+        if (wide && e.key === "Escape") shut();
+      }}
       onClick={(e) => e.target === e.currentTarget && p.close()}
     >
       <header className="sheet-head">
@@ -213,7 +246,7 @@ function JsxDialog(p: DialogProps) {
               : "Typed JSX renders on web only. Pick one of the doc's fills."}
           </span>
         )}
-        <button type="button" className="button" onClick={p.close}>
+        <button type="button" className="button" onClick={shut}>
           Cancel
         </button>
         <button type="button" className="button primary" disabled={busy} onClick={() => void apply()}>
