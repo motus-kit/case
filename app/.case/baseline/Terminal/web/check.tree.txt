@@ -1,0 +1,1 @@
+img "$ casekit set Button title=Ship\nset Button title=\"Ship\"\n$ casekit check\n!diff web Button 8.9% box 62,0 90x104 .case/shots/Button/web/default.side.png\nsummary 37 same 1 diff 733ms r4\n!check failed exit 6" 0,0 602x230

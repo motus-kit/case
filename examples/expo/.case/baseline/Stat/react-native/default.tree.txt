@@ -1,0 +1,2 @@
+text "Distance" 16,16 188x16
+text "12.4 km" 16,36 188x38

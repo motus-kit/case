@@ -1,0 +1,1 @@
+button "Cancel" 0,0 95x44

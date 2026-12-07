@@ -1,0 +1,3 @@
+text "$" 0,153 16x17
+text "casekit shot Button:danger" 16,153 203x17
+text "shot web Button:danger 71x36 49ms" 0,169 257x17

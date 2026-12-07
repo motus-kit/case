@@ -1,0 +1,2 @@
+image "Selected" selected 15,15 17x17
+text "Backed up" 46,14 83x20

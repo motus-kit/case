@@ -1,0 +1,4 @@
+image "Info" 15,15 17x17
+text "Sync paused" 46,14 102x20
+button "Close" small 309,14 17x15
+text "Photos and videos wait on this phone until you connect to Wi-Fi. Turn on mobile data in Settings to upload now." 46,38 234x78

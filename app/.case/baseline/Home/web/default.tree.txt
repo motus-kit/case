@@ -1,0 +1,71 @@
+heading 0,30 493x143
+  text "Every component, in any state, one command away." 0,25 469x152
+text "Write a small doc beside a component. case renders it in a real browser, simulator or emulator, and gives you back a PNG, a diff against the last accepted shot, and a live page." 0,184 427x66
+text "npm i -D @motus-kit/case" 37,290 202x16
+button "Copy" 252,283 30x30
+text "React, React Native, SwiftUI and Compose. macOS and Linux. MIT." 0,333 386x17
+text "$" 727,265 19x21
+text "casekit shot Button:danger" 747,265 253x21
+text "shot web Button:danger 71x36 49ms" 727,285 321x21
+heading 0,626 493x32
+  text "See what changed" 0,623 228x37
+text "casekit check holds every shot against its accepted baseline. It prints how much moved and where, and exits 6 so CI stops." 0,670 464x42
+text "8.0" 782,570 23x17
+text "% changed" 805,570 70x17
+button 890,565 43x26
+  text "Was" 900,570 23x15
+button 935,565 44x26
+  text "Now" 945,570 24x15
+button 982,565 39x26
+  text "Diff" 992,570 19x15
+text "diff web Card:footer box 168,98 120x36 .case/shots/Card/web/footer.side.png" 633,763 540x15
+heading 0,1025 493x32
+  text "Built for agents" 0,1022 189x37
+text "An agent edits, shoots, looks at the PNG and checks, round and round. Every step answers in a line it can act on." 0,1070 424x42
+text "Short output" 0,1155 101x18
+text "one line a shot, the path first" 0,1178 179x18
+text "--json" 248,1155 50x18
+text "on every command" 248,1178 120x18
+text "Exit codes" 0,1230 84x18
+text "4 render error, 6 changed" 0,1253 159x18
+text "casekit skill" 248,1230 109x18
+text "teaches Claude, Codex, OpenCode" 248,1253 216x18
+heading 0,1659 493x32
+  text "One doc, four platforms" 0,1656 293x37
+text "The same doc and the same CLI everywhere. case drives the real renderer: a browser, the iOS simulator, an Android emulator." 0,1703 434x42
+list 678,1478 449x450
+  listitem 678,1478 214x211
+    text "React" 678,1648 40x19
+    text "Headless Chromium" 678,1670 118x17
+  listitem 932,1478 195x211
+    text "React Native" 932,1648 88x19
+    text "iOS simulator, and web" 932,1670 134x17
+  listitem 678,1717 214x211
+    text "SwiftUI" 678,1887 53x19
+    text "iOS simulator" 678,1909 78x17
+  listitem 932,1717 195x211
+    text "Compose" 932,1887 65x19
+    text "Android emulator or device" 932,1909 158x17
+heading 0,2213 493x32
+  text "Fast enough for every save" 0,2210 330x37
+text "Props edit the preview in milliseconds. A cached shot is free, so agents can shoot after every change." 0,2257 425x42
+text "Milliseconds, log scale, from the CI bench." 632,2162 245x17
+text "Prop edit to preview" 633,2196 126x18
+text "6.2" 1114,2194 29x21
+text "ms" 1143,2194 29x21
+text "Shot, cached" 633,2229 81x18
+text "54" 1124,2226 19x21
+text "ms" 1143,2226 29x21
+text "Doc save to preview" 633,2262 125x18
+text "133" 1114,2259 29x21
+text "ms" 1143,2259 29x21
+text "First shot, browser launch" 633,2294 163x18
+text "437" 1114,2292 29x21
+text "ms" 1143,2292 29x21
+text "100 shots, cold" 633,2327 97x18
+text "1750" 1104,2325 39x21
+text "ms" 1143,2325 29x21
+heading 0,2660 493x32
+  text "Output you can grep" 0,2657 251x37
+text "One line a result, the path first. Add --json to any command for the same thing as data." 0,2704 444x42
+img "$ casekit shot Button:danger\nshot web Button:danger .case/shots/Button/web/danger.png 71x36 49ms r1\n$ casekit shot Button:danger\n~cached web Button:danger .case/shots/Button/web/danger.png 71x36 0ms r2" 556,2553 693x302

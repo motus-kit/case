@@ -1,0 +1,19 @@
+heading 0,139 493x32
+  text "Fast enough for every save" 0,136 330x37
+text "Props edit the preview in milliseconds. A cached shot is free, so agents can shoot after every change." 0,183 425x42
+text "Milliseconds, log scale, from the CI bench." 632,87 245x17
+text "Prop edit to preview" 633,122 126x18
+text "6.2" 1114,119 29x21
+text "ms" 1143,119 29x21
+text "Shot, cached" 633,155 81x18
+text "54" 1124,152 19x21
+text "ms" 1143,152 29x21
+text "Doc save to preview" 633,188 125x18
+text "133" 1114,185 29x21
+text "ms" 1143,185 29x21
+text "First shot, browser launch" 633,220 163x18
+text "437" 1114,218 29x21
+text "ms" 1143,218 29x21
+text "100 shots, cold" 633,253 97x18
+text "1750" 1104,251 39x21
+text "ms" 1143,251 29x21

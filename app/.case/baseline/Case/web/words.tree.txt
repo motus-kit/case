@@ -1,0 +1,9 @@
+heading 0,22 493x143
+  text "Every component, in any state, one command away." 0,17 469x152
+text "Write a small doc beside a component. case renders it in a real browser, simulator or emulator, and gives you back a PNG, a diff against the last accepted shot, and a live page." 0,176 427x66
+text "npm i -D @motus-kit/case" 37,282 202x16
+button "Copy" 252,275 30x30
+text "React, React Native, SwiftUI and Compose. macOS and Linux. MIT." 0,325 386x17
+text "$" 727,257 19x21
+text "casekit shot Button:danger" 747,257 253x21
+text "shot web Button:danger 71x36 49ms" 727,277 321x21

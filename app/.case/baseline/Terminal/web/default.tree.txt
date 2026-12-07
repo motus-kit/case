@@ -1,0 +1,1 @@
+img "$ casekit shot Button:danger\nshot web Button:danger .case/shots/Button/web/danger.png 71x36 49ms r1\n$ casekit shot Button:danger\n~cached web Button:danger .case/shots/Button/web/danger.png 71x36 0ms r2" 0,0 602x189
