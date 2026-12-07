@@ -1,6 +1,6 @@
 // Node props (ReactNode, slots): shown as the JSX that fills them, edited in a dialog.
 import type { Json } from "@motus-kit/case";
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Info } from "./state";
 
 export type Fills = NonNullable<Info["fills"]>[string];
@@ -98,33 +98,36 @@ type DialogProps = {
 };
 
 /** Under the field, on its left edge, or its right where the left would run off the screen. */
-function place(d: HTMLElement, f: DOMRect): Keyframe {
-  const { offsetWidth: w, offsetHeight: h } = d;
+function place(d: HTMLElement, f: DOMRect): void {
+  const w = d.offsetWidth;
   const left = f.left + w > innerWidth - 16 ? Math.max(16, f.right - w) : f.left;
-  const top = f.bottom + 4;
   d.style.left = `${left}px`;
-  d.style.top = `${top}px`;
-  // The field's own box, as a clip of the popover moved up onto the field: where it grows from and shrinks back to.
-  const from = [0, left + w - f.right, h - f.height, f.left - left].map((n) => `${Math.max(0, n)}px`);
-  return {
-    clipPath: `inset(${from.join(" ")} round 6px)`,
-    transform: `translateY(${f.top - top}px)`,
-    opacity: 0,
-  };
+  d.style.top = `${f.bottom + 4}px`;
+  // It grows out of, and shrinks back into, the corner that meets the field.
+  d.style.transformOrigin = left === f.left ? "top left" : "top right";
 }
 
-// Wide enough to keep the shadow; the 58px round leaves the popover's own 10px corners.
-const full: Keyframe = { clipPath: "inset(-48px round 58px)", transform: "none", opacity: 1 };
+// Transform and opacity only, so the compositor runs it and it stays smooth.
+// It is solid early (offset 0.3) so what you see is the growing, not a fade.
+const frames: Keyframe[] = [
+  { transform: "scale(0.35)", opacity: 0 },
+  { opacity: 1, offset: 0.3 },
+  { transform: "none", opacity: 1 },
+];
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** The field growing into the popover, or with `back` the popover shrinking into the field. */
-const grow = (d: HTMLElement, f: HTMLElement, back = false) =>
-  d.animate(
-    back ? [full, place(d, f.getBoundingClientRect())] : [place(d, f.getBoundingClientRect()), full],
-    {
-      duration: still() ? 0 : back ? 160 : 240,
-      easing: back ? "cubic-bezier(0.4, 0, 1, 1)" : "cubic-bezier(0.2, 0.9, 0.3, 1)",
-    },
-  );
+/** Grows the popover out of its corner, or with `back` shrinks it back in. */
+const grow = (d: HTMLElement, back = false) => {
+  const duration = still() ? 0 : back ? 240 : 420;
+  d.animate(frames, {
+    duration,
+    direction: back ? "reverse" : "normal",
+    // Even all the way, so the growing itself is what you see.
+    easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+    // Shrunk, it stays shrunk until React takes it away, rather than flashing back for a frame.
+    fill: back ? "forwards" : "none",
+  });
+  return duration;
+};
 
 function JsxDialog(p: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -133,8 +136,9 @@ function JsxDialog(p: DialogProps) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [wide] = useState(() => matchMedia("(min-width: 761px)").matches);
+  // Before paint, so the first frame is already the start of the grow, not the whole popover.
   // biome-ignore lint/correctness/useExhaustiveDependencies: shut only reads refs and props that last as long as it is open
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     const f = p.field.current;
     if (!d || !f) return;
@@ -142,10 +146,11 @@ function JsxDialog(p: DialogProps) {
     if (wide) {
       // Manual, so a click outside or Esc can shrink it back before it goes; the field is its source for a11y.
       (d.showPopover as (o: { source: Element }) => void).call(d, { source: f });
-      grow(d, f);
+      at();
+      grow(d);
     } else d.showModal();
     // Both focus the first control; the code is what was opened.
-    d.querySelector<HTMLElement>(".editor")?.focus();
+    d.querySelector<HTMLElement>(".editor")?.focus({ preventScroll: true });
     // Outside it, the field too: pressing the field again closes it.
     const out = (e: Event) => wide && !d.contains(e.target as Node) && shut();
     for (const e of ["resize", "scroll"]) addEventListener(e, at, true);
@@ -176,11 +181,11 @@ function JsxDialog(p: DialogProps) {
   const shutting = useRef(false);
   function shut() {
     const d = ref.current;
-    const f = p.field.current;
-    if (!wide || !d || !f) return p.close();
+    if (!wide || !d) return p.close();
     if (shutting.current) return;
     shutting.current = true;
-    grow(d, f, true).finished.then(p.close, p.close);
+    // A timer, not the animation's promise: that waits for a frame, which a hidden tab never draws.
+    setTimeout(p.close, grow(d, true));
   }
   const unread = fill !== undefined && !p.fills.find((f) => f.name === fill)?.code;
   const typed = fill === undefined && text.trim() !== "";
