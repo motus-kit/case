@@ -1,20 +1,20 @@
 text "footer" 32,18 39x17
 button "footer: <Button title=. Edit" expanded 248,10 420x34
   text "<Button title=" 259,20 101x14
-dialog "Edit footer" 248,48 560x220
-  heading 281,64 40x21
-    text "footer" 281,66 40x17
-  text "ReactNode" 337,67 65x14
-  combobox "Start from" 658,59 117x30
+dialog "Edit footer" 248,10 560x220
+  heading 281,26 40x21
+    text "footer" 281,28 40x17
+  text "ReactNode" 337,29 65x14
+  combobox "Start from" 658,21 117x30
     text "Two buttons" -16,-16 0x0
     text "One button" -16,-16 0x0
     text "Edited" -16,-16 0x0
     text "None" -16,-16 0x0
-  textbox "footer JSX" 249,101 558x115
+  textbox "footer JSX" 249,63 558x115
     text "<Button title=" -16,-16 0x0
-  alert 265,233 103x18
-    text "footer: Parse error" 265,234 103x15
-  button 658,227 66x30
-    text "Cancel" 671,234 40x15
-  button 732,227 59x30
-    text "Apply" 745,234 33x15
+  alert 265,195 103x18
+    text "footer: Parse error" 265,196 103x15
+  button 658,189 66x30
+    text "Cancel" 671,196 40x15
+  button 732,189 59x30
+    text "Apply" 745,196 33x15

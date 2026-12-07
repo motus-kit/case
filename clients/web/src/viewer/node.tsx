@@ -116,7 +116,7 @@ function JsxDialog(p: DialogProps) {
       // Manual, so a click outside or Esc can shrink it back before it goes; the field is its source for a11y.
       (d.showPopover as (o: { source: Element }) => void).call(d, { source: f });
       at();
-      grow(d);
+      grow(d, f.getBoundingClientRect());
     } else d.showModal();
     // Both focus the first control; the code is what was opened.
     d.querySelector<HTMLElement>(".editor")?.focus({ preventScroll: true });
@@ -154,7 +154,7 @@ function JsxDialog(p: DialogProps) {
     if (shutting.current) return;
     shutting.current = true;
     // A timer, not the animation's promise: that waits for a frame, which a hidden tab never draws.
-    setTimeout(p.close, grow(d, true));
+    setTimeout(p.close, grow(d, (p.field.current ?? d).getBoundingClientRect(), true));
   }
   const unread = fill !== undefined && !p.fills.find((f) => f.name === fill)?.code;
   const typed = fill === undefined && text.trim() !== "";

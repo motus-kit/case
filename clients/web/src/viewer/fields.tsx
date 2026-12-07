@@ -90,7 +90,7 @@ function Input(p: { label: string; kind: Kind; value: Json | undefined; set(v: J
   };
   // Text that doesn't fit opens in a bigger box, on its own: when you go to it, or as you type past the edge.
   const grow = (f: HTMLInputElement, text: string) =>
-    kind === "string" && !open && long(f, text) && setOpen(true);
+    (kind === "string" || kind === "json") && !open && long(f, text) && setOpen(true);
   return (
     <>
       <input

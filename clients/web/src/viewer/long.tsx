@@ -21,11 +21,11 @@ export function LongText(p: {
     const d = ref.current;
     const f = p.field.current;
     if (!d || !f) return;
-    const at = () => place(d, f.getBoundingClientRect(), true);
+    const at = () => place(d, f.getBoundingClientRect());
     d.style.minWidth = `${f.offsetWidth}px`;
     d.showPopover();
     at();
-    grow(d);
+    grow(d, f.getBoundingClientRect());
     // Where the field had it, or at the end.
     d.focus({ preventScroll: true });
     d.setSelectionRange(f.selectionStart ?? d.value.length, f.selectionEnd ?? d.value.length);
@@ -40,7 +40,7 @@ export function LongText(p: {
     if (!d || gone.current) return;
     gone.current = true;
     if (back) p.field.current?.focus({ preventScroll: true });
-    setTimeout(p.close, grow(d, true));
+    setTimeout(p.close, grow(d, (p.field.current ?? d).getBoundingClientRect(), true));
   };
   return (
     <textarea

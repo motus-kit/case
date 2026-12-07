@@ -1,18 +1,18 @@
 text "footer" 32,18 39x17
 button "footer: <> <Button title=\"Later\" tone=\"quiet\" /> <Button title=\"Invite\" /> </>. Edit" expanded 248,10 420x34
   text "<> <Button title=\"Later\" tone=\"quiet\" /> <Button title=\"Invite\" /> </>" 259,20 506x14
-dialog "Edit footer" 248,48 560x241
-  heading 281,64 40x21
-    text "footer" 281,66 40x17
-  text "ReactNode" 337,67 65x14
-  combobox "Start from" 658,59 117x30
+dialog "Edit footer" 248,10 560x241
+  heading 281,26 40x21
+    text "footer" 281,28 40x17
+  text "ReactNode" 337,29 65x14
+  combobox "Start from" 658,21 117x30
     text "Two buttons" -16,-16 0x0
     text "One button" -16,-16 0x0
     text "None" -16,-16 0x0
-  textbox "footer JSX" 249,101 558x136
+  textbox "footer JSX" 249,63 558x136
     text "<> <Button title=\"Later\" tone=\"quiet\" /> <Button title=\"Invite\" /> </>" -16,-16 0x0
-  text "Uses what the doc imports. Tab indents, ⌘ Enter applies." 265,254 323x15
-  button 658,247 66x30
-    text "Cancel" 671,254 40x15
-  button 732,247 59x30
-    text "Apply" 745,254 33x15
+  text "Uses what the doc imports. Tab indents, ⌘ Enter applies." 265,216 323x15
+  button 658,209 66x30
+    text "Cancel" 671,216 40x15
+  button 732,209 59x30
+    text "Apply" 745,216 33x15
