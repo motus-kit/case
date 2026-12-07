@@ -3,6 +3,8 @@
   "include": [
     "packages/*/src/**/*",
     "clients/*/src/**/*",
+    "clients/web/case/**/*",
+    "clients/web/*.tsx",
     "examples/*/src/**/*",
     "examples/*/*.tsx",
     "app/src/**/*",

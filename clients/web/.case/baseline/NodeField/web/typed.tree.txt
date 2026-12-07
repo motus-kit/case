@@ -1,0 +1,3 @@
+text "footer" 32,18 39x17
+button "footer: <Button title=\"Invite\" />. Edit" 248,10 420x34
+  text "<Button title=\"Invite\" />" 259,20 181x14
