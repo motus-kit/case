@@ -1,0 +1,9 @@
+heading 0,93 493x48
+  text "See every component." 0,88 426x57
+text "One command, any state, any platform." 0,152 264x19
+text "npm i -D @motus-kit/case" 37,211 202x16
+button "Copy" 252,204 30x30
+text "React, React Native, SwiftUI and Compose. macOS and Linux. MIT." 0,254 386x17
+text "$" 727,257 19x21
+text "casekit shot Button:danger" 747,257 253x21
+text "shot web Button:danger 71x36 49ms" 727,277 321x21

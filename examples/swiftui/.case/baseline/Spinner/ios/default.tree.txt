@@ -1,0 +1,1 @@
+text "Loading" 34,2 61x20

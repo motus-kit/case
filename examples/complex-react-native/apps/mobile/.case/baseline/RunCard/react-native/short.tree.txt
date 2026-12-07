@@ -1,0 +1,6 @@
+text "AP" 25,26 21x19
+text "Ada Park" 66,26 68x20
+text "Distance" 28,80 126x16
+text "3.1 km" 28,98 126x34
+text "Pace" 186,80 126x16
+text "5:29 /km" 186,98 126x34

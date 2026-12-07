@@ -1,0 +1,16 @@
+heading 0,214 493x32
+  text "One doc, four platforms" 0,211 293x37
+text "The same doc and the same CLI everywhere. case drives the real renderer: a browser, the iOS simulator, an Android emulator." 0,258 434x42
+list 678,33 449x450
+  listitem 678,33 214x211
+    text "React" 678,203 40x19
+    text "Headless Chromium" 678,225 118x17
+  listitem 932,33 195x211
+    text "React Native" 932,203 88x19
+    text "iOS simulator, and web" 932,225 134x17
+  listitem 678,272 214x211
+    text "SwiftUI" 678,442 53x19
+    text "iOS simulator" 678,464 78x17
+  listitem 932,272 195x211
+    text "Compose" 932,442 65x19
+    text "Android emulator or device" 932,464 158x17

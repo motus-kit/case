@@ -1,0 +1,4 @@
+image "Warning" 16,15 18x16
+text "Storage almost full" 47,14 150x20
+button "Close" small 309,14 17x15
+text "Free up space or photos stop syncing." 47,38 170x38

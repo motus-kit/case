@@ -1,0 +1,2 @@
+text "G" 16,11 16x26
+text "Grace" 60,14 47x20

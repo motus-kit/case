@@ -1,0 +1,6 @@
+text "Run saved" 16,16 308x20
+text "Your club sees the route, your pace and the photos you took on the way. Your club sees the route, your pace and the photos you took on the way. Your club sees the route, your pace and the photos you took on the way." 16,42 308x90
+button 148,148 81x44
+  text "Later" 168,160 41x20
+button 238,148 86x44
+  text "Share" 258,160 46x20

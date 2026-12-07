@@ -1,0 +1,5 @@
+text "Ada Lovelace" 60,0 105x20
+text "A" 16,19 16x26
+text "Engineer" 60,24 60x18
+text "maths" 68,48 35x14
+text "engines" 127,48 44x14

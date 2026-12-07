@@ -1,0 +1,13 @@
+list 0,0 370x388
+  listitem 0,0 172x180
+    text "React" 0,139 40x19
+    text "Headless Chromium" 0,161 118x17
+  listitem 212,0 158x180
+    text "React Native" 212,139 88x19
+    text "iOS simulator, and web" 212,161 134x17
+  listitem 0,208 172x180
+    text "SwiftUI" 0,347 53x19
+    text "iOS simulator" 0,369 78x17
+  listitem 212,208 158x180
+    text "Compose" 212,347 65x19
+    text "Android emulator or device" 212,369 158x17

@@ -1,0 +1,1 @@
+img "$ casekit tree Button:danger\nbutton 0,0 71x36\n  text \"Delete\" 14,9 43x17\n$ casekit ls\nBadge web variants default good warn bad\nButton web variants default disabled quiet danger" 0,0 602x210

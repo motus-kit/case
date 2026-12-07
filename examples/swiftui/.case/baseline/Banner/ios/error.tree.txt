@@ -1,0 +1,4 @@
+image "Error" 16,15 17x17
+text "Upload failed" 47,14 105x20
+button "Close" small 309,14 17x15
+text "Check your connection and try again." 47,38 192x38
