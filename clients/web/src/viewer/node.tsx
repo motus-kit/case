@@ -1,6 +1,7 @@
 // Node props (ReactNode, slots): shown as the JSX that fills them, edited in a dialog.
 import type { Json } from "@motus-kit/case";
 import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { grow, place } from "./grow";
 import type { Info } from "./state";
 
 export type Fills = NonNullable<Info["fills"]>[string];
@@ -95,38 +96,6 @@ type DialogProps = {
   close(): void;
   /** The field it opens from: on a wide screen it drops down from it, else it is a sheet. */
   field: RefObject<HTMLButtonElement | null>;
-};
-
-/** Under the field, on its left edge, or its right where the left would run off the screen. */
-function place(d: HTMLElement, f: DOMRect): void {
-  const w = d.offsetWidth;
-  const left = f.left + w > innerWidth - 16 ? Math.max(16, f.right - w) : f.left;
-  d.style.left = `${left}px`;
-  d.style.top = `${f.bottom + 4}px`;
-  // It grows out of, and shrinks back into, the corner that meets the field.
-  d.style.transformOrigin = left === f.left ? "top left" : "top right";
-}
-
-// Transform and opacity only, so the compositor runs it and it stays smooth.
-// It is solid early (offset 0.3) so what you see is the growing, not a fade.
-const frames: Keyframe[] = [
-  { transform: "scale(0.35)", opacity: 0 },
-  { opacity: 1, offset: 0.3 },
-  { transform: "none", opacity: 1 },
-];
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Grows the popover out of its corner, or with `back` shrinks it back in. */
-const grow = (d: HTMLElement, back = false) => {
-  const duration = still() ? 0 : back ? 240 : 420;
-  d.animate(frames, {
-    duration,
-    direction: back ? "reverse" : "normal",
-    // Even all the way, so the growing itself is what you see.
-    easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-    // Shrunk, it stays shrunk until React takes it away, rather than flashing back for a frame.
-    fill: back ? "forwards" : "none",
-  });
-  return duration;
 };
 
 function JsxDialog(p: DialogProps) {

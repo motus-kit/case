@@ -1,5 +1,6 @@
 import type { Json } from "@motus-kit/case";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { LongText, long } from "./long";
 import { NodeField } from "./node";
 import type { Called } from "./preview";
 import { type Info, type Props, setProps, trySetProps } from "./state";
@@ -44,6 +45,8 @@ const isNode = (t: Type | undefined) =>
 function Input(p: { label: string; kind: Kind; value: Json | undefined; set(v: Json): void }) {
   // While focused the field shows what was typed, not the server's echo of it.
   const [draft, setDraft] = useState<string>();
+  const [open, setOpen] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
   const { kind, value } = p;
   if (Array.isArray(kind)) {
     const at = kind.findIndex((k) => k === value);
@@ -85,18 +88,42 @@ function Input(p: { label: string; kind: Kind; value: Json | undefined; set(v: J
     const v = parse(text, kind);
     if (v !== undefined) p.set(v);
   };
+  // Text that doesn't fit opens in a bigger box, on its own: when you go to it, or as you type past the edge.
+  const grow = (f: HTMLInputElement, text: string) =>
+    kind === "string" && !open && long(f, text) && setOpen(true);
   return (
-    <input
-      className="input"
-      aria-label={p.label}
-      aria-invalid={bad || undefined}
-      type={kind === "number" ? "number" : "text"}
-      step="any"
-      placeholder={value === undefined ? "Not set" : undefined}
-      value={shown}
-      onChange={(e) => type(e.target.value)}
-      onBlur={() => !bad && setDraft(undefined)}
-    />
+    <>
+      <input
+        ref={field}
+        className="input"
+        aria-label={p.label}
+        aria-invalid={bad || undefined}
+        type={kind === "number" ? "number" : "text"}
+        step="any"
+        placeholder={value === undefined ? "Not set" : undefined}
+        value={shown}
+        onChange={(e) => {
+          type(e.target.value);
+          grow(e.target, e.target.value);
+        }}
+        // Not when coming back from the box: that is closing it.
+        onFocus={(e) => !e.relatedTarget?.classList.contains("long") && grow(e.target, shown)}
+        onBlur={() => !bad && !open && setDraft(undefined)}
+      />
+      {open && (
+        <LongText
+          label={p.label}
+          text={shown}
+          bad={bad}
+          type={type}
+          field={field}
+          close={() => {
+            setOpen(false);
+            if (!bad) setDraft(undefined);
+          }}
+        />
+      )}
+    </>
   );
 }
 

@@ -164,6 +164,24 @@ select.input {
   margin: 0;
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
 }
+/* Long text: a bigger box over its field, growing to fit what is in it (long.tsx). */
+.input.long {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(420px, calc(100vw - 32px));
+  height: auto;
+  min-height: 96px;
+  max-height: 50vh;
+  field-sizing: content;
+  padding: 8px 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: none;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+}
 .sheet[popover]:popover-open {
   display: flex;
   flex-direction: column;
