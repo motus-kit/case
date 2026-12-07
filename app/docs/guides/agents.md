@@ -61,7 +61,7 @@ Meant? `casekit accept Button`. Not meant? Fix the code and shoot again.
 casekit check && echo done    # exit 0: every doc matches its baseline
 ```
 
-Exit codes are fixed, so a hook or CI can branch on them: 4 a doc threw, 5 shoot again, 6 a shot differs. [CLI](#/d/docs/guides/cli.md) lists them all.
+Exit codes are fixed, so a hook or CI can branch on them: 4 a doc threw, 5 shoot again, 6 a shot differs. [CLI](#/d/docs/guides/cli) lists them all.
 
 ## Several agents, one server
 
@@ -78,3 +78,7 @@ Each session keeps its own props and shots. They're held against the one baselin
 - Nothing prompts and nothing waits for a person.
 - `casekit --help --json` is every command and flag, for an agent that wants to read the interface itself.
 - Shots are cached: the same doc and code costs `0ms`, so shooting often is free.
+
+## Plain Markdown
+
+Every page on the site is also plain Markdown. Add `.md` to its address: [#/d/docs/guides/agents.md](#/d/docs/guides/agents.md) is this page. A static build also writes each one as a file, `d/<path>.md` for pages and `c/<id>.md` for components, with [`llms.txt`](llms.txt) listing them all, so an agent can fetch any page without a browser.

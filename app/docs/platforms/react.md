@@ -5,7 +5,7 @@ order: 1
 
 # React
 
-> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+> All of this is in the [case skill](#/d/docs/guides/agents) too. `npx casekit skill` teaches it to your coding agent.
 
 Renders in headless Chromium, which `casekit doctor --install` fetches once. Docs are `.doc.tsx` beside each component.
 

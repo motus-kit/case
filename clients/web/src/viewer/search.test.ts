@@ -36,7 +36,7 @@ test("items: components once, variants but default, headings, the home doc as Ho
     "Actions Theme: dark",
   ]);
   expect(all[1]?.href).toBe("#/c/Button/danger");
-  expect(all[3]).toMatchObject({ href: "#/d/guide.md", anchor: "install" });
+  expect(all[3]).toMatchObject({ href: "#/d/guide", anchor: "install" });
   expect(all.find((i) => i.label === "All components")?.href).toBe("#/components");
   expect(items([], [])).toContainEqual({ kind: "Actions", label: "All components", href: "#/" });
 });

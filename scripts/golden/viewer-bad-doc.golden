@@ -14,6 +14,7 @@ nav
 a Components
 span /
 code Bad.doc.tsx
+a .md
 span Web
 h1 Bad
 pre Expected identifier but found "=" at Bad.doc.tsx:1

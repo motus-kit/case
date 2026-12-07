@@ -5,7 +5,7 @@ order: 2
 
 # Config
 
-> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+> All of this is in the [case skill](#/d/docs/guides/agents) too. `npx casekit skill` teaches it to your coding agent.
 
 `case.config.tsx` sits at the root of a project. `casekit init` writes one. Every key is optional; an empty config works.
 

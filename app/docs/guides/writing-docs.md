@@ -5,7 +5,7 @@ order: 1
 
 # Writing docs
 
-> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+> All of this is in the [case skill](#/d/docs/guides/agents) too. `npx casekit skill` teaches it to your coding agent.
 
 A doc is a small file beside a component: the props to render it with, and the states worth a picture. `casekit new Card` writes a first one.
 
@@ -97,4 +97,4 @@ order: 1             # lower first
 ---
 ```
 
-[Config](#/d/docs/guides/config.md) has the rest, including the page the site opens on.
+[Config](#/d/docs/guides/config) has the rest, including the page the site opens on.

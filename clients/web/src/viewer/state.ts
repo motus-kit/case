@@ -184,6 +184,8 @@ export async function startStore(): Promise<void> {
 
 export const docHref = (id: string, variant?: string): string =>
   `#/c/${encodeURIComponent(id)}${variant ? `/${encodeURIComponent(variant)}` : ""}`;
-export const pageHref = (path: string): string => `#/d/${path.split("/").map(encodeURIComponent).join("/")}`;
+/** A page's address, `.md` left off: with it, the address is the page's plain Markdown. */
+export const pageHref = (path: string): string =>
+  `#/d/${path.replace(/\.md$/, "").split("/").map(encodeURIComponent).join("/")}`;
 export const shotSrc = (s: ShotData, path = s.path): string =>
   `/shots/${(path ?? "").split("/").map(encodeURIComponent).join("/")}?${s.sha ?? ""}`;

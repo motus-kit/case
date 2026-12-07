@@ -1225,3 +1225,20 @@ pre .k {
   font-size: 11px;
   text-align: left;
 }
+
+/* a page as plain Markdown */
+.raw-page {
+  padding: 24px var(--pad) 40px;
+}
+.raw-note {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+.raw {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+a.chip {
+  text-decoration: none;
+}
