@@ -1,0 +1,3 @@
+text "footer" 32,18 39x17
+button "footer: none. Edit" 248,10 420x34
+  text "None" 259,18 32x16

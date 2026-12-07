@@ -1,0 +1,18 @@
+heading 18,15 38x21
+  text "Props" 18,17 38x17
+text "title" 18,67 24x17
+textbox "title" value "Invite team" 138,58 165x34
+text "seats" 18,118 35x17
+textbox "seats" value "2" 138,109 165x34
+text "tone" 18,169 29x17
+combobox "tone" 138,160 165x34
+  text "Not set" -16,-16 0x0
+  text "neutral" -16,-16 0x0
+  text "danger" -16,-16 0x0
+text "wide" 18,220 30x17
+checkbox "wide" checked small 138,218 34x20
+text "footer" 18,271 39x17
+button "footer: <> <Button title=\"Later\" tone=\"quiet\" /> <Button title=\"Invite\" /> </>. Edit" 138,262 165x34
+  text "<> <Button title=\"Later\" tone=\"quiet\" /> <Button title=\"Invite\" /> </>" 149,272 506x14
+text "onClose" 18,320 53x17
+text "not called yet" 138,321 110x15

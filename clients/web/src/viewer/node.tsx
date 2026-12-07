@@ -1,6 +1,7 @@
 // Node props (ReactNode, slots): shown as the JSX that fills them, edited in a dialog.
 import type { Json } from "@motus-kit/case";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { grow, place } from "./grow";
 import type { Info } from "./state";
 
 export type Fills = NonNullable<Info["fills"]>[string];
@@ -93,6 +94,8 @@ type DialogProps = {
   editable: boolean;
   apply(v: Json): Promise<void>;
   close(): void;
+  /** The field it opens from: on a wide screen it drops down from it, else it is a sheet. */
+  field: RefObject<HTMLButtonElement | null>;
 };
 
 function JsxDialog(p: DialogProps) {
@@ -101,13 +104,31 @@ function JsxDialog(p: DialogProps) {
   const [text, setText] = useState(jsxOf(p.fills, p.value));
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
+  const [wide] = useState(() => matchMedia("(min-width: 761px)").matches);
+  // Before paint, so the first frame is already the start of the grow, not the whole popover.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shut only reads refs and props that last as long as it is open
+  useLayoutEffect(() => {
     const d = ref.current;
-    d?.showModal();
-    // showModal focuses the first control; the code is what was opened.
-    d?.querySelector<HTMLElement>(".editor")?.focus();
-    return () => d?.close();
-  }, []);
+    const f = p.field.current;
+    if (!d || !f) return;
+    const at = () => wide && place(d, f.getBoundingClientRect());
+    if (wide) {
+      // Manual, so a click outside or Esc can shrink it back before it goes; the field is its source for a11y.
+      (d.showPopover as (o: { source: Element }) => void).call(d, { source: f });
+      at();
+      grow(d, f.getBoundingClientRect());
+    } else d.showModal();
+    // Both focus the first control; the code is what was opened.
+    d.querySelector<HTMLElement>(".editor")?.focus({ preventScroll: true });
+    // Outside it, the field too: pressing the field again closes it.
+    const out = (e: Event) => wide && !d.contains(e.target as Node) && shut();
+    for (const e of ["resize", "scroll"]) addEventListener(e, at, true);
+    addEventListener("pointerdown", out, true);
+    return () => {
+      for (const e of ["resize", "scroll"]) removeEventListener(e, at, true);
+      removeEventListener("pointerdown", out, true);
+    };
+  }, [wide, p.field]);
   const pick = (name: string) => {
     const f = p.fills.find((x) => x.name === name);
     setFill(f?.name);
@@ -118,17 +139,38 @@ function JsxDialog(p: DialogProps) {
     setBusy(true);
     try {
       await p.apply(sent(fill, text));
-      p.close();
+      shut();
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  // A popover shrinks back into its field before it goes; once is enough.
+  const shutting = useRef(false);
+  function shut() {
+    const d = ref.current;
+    if (!wide || !d) return p.close();
+    if (shutting.current) return;
+    shutting.current = true;
+    // A timer, not the animation's promise: that waits for a frame, which a hidden tab never draws.
+    setTimeout(p.close, grow(d, (p.field.current ?? d).getBoundingClientRect(), true));
+  }
   const unread = fill !== undefined && !p.fills.find((f) => f.name === fill)?.code;
   const typed = fill === undefined && text.trim() !== "";
   return (
-    <dialog ref={ref} className="sheet" aria-label={`Edit ${p.name}`} onClose={p.close}>
+    // A tap on the backdrop (which lands on the dialog itself) closes it, like a click outside the popover.
+    <dialog
+      ref={ref}
+      className="sheet"
+      popover={wide ? "manual" : undefined}
+      aria-label={`Edit ${p.name}`}
+      onClose={p.close}
+      onKeyDown={(e) => {
+        if (wide && e.key === "Escape") shut();
+      }}
+      onClick={(e) => e.target === e.currentTarget && p.close()}
+    >
       <header className="sheet-head">
         <h3 className="sheet-title">{p.name}</h3>
         {p.type && <code className="sheet-type muted">{p.type}</code>}
@@ -178,7 +220,7 @@ function JsxDialog(p: DialogProps) {
               : "Typed JSX renders on web only. Pick one of the doc's fills."}
           </span>
         )}
-        <button type="button" className="button" onClick={p.close}>
+        <button type="button" className="button" onClick={shut}>
           Cancel
         </button>
         <button type="button" className="button primary" disabled={busy} onClick={() => void apply()}>
@@ -190,22 +232,31 @@ function JsxDialog(p: DialogProps) {
   );
 }
 
-export function NodeField(p: Omit<DialogProps, "close">) {
+export function NodeField(p: Omit<DialogProps, "close" | "field">) {
   const [open, setOpen] = useState(false);
+  const field = useRef<HTMLButtonElement>(null);
+  // Back to the field, unless a click outside already put focus somewhere else.
+  const close = () => {
+    const at = document.activeElement;
+    setOpen(false);
+    if (!at || at === document.body || at.closest(".sheet")) field.current?.focus();
+  };
   const code = jsxOf(p.fills, p.value).replace(/\s*\n\s*/g, " ");
   const shown = code || fillOf(p.fills, p.value);
   return (
     <>
       <button
+        ref={field}
         type="button"
         className="input node"
         aria-label={`${p.name}: ${shown ?? "none"}. Edit`}
         aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => setOpen(true)}
       >
         {shown ? <code className="node-code">{shown}</code> : <span className="muted">None</span>}
       </button>
-      {open && <JsxDialog {...p} close={() => setOpen(false)} />}
+      {open && <JsxDialog {...p} field={field} close={close} />}
     </>
   );
 }
