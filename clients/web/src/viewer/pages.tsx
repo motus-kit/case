@@ -3,6 +3,7 @@ import { Check, Refresh } from "./icons";
 import { Failed, Preview } from "./preview";
 import { accept, capturing, docHref, type ShotData, shoot, shotSrc, useStore } from "./state";
 import { DocPage } from "./tree";
+import { Waves } from "./waves";
 
 type Phase = "idle" | "busy" | "done" | "failed";
 
@@ -225,9 +226,12 @@ export function Home({ home }: { home: string }) {
   if (docs && !docs.some((d) => d.id === home))
     return <Failed message={`No doc named ${home}, the config's home.`} />;
   return (
-    <div className="home">
-      <Preview id={home} variant="default" />
-    </div>
+    <>
+      <Waves />
+      <div className="home">
+        <Preview id={home} variant="default" />
+      </div>
+    </>
   );
 }
 

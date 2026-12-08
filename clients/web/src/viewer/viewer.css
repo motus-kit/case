@@ -11,6 +11,7 @@
   --warn: #9a6200;
   --edge: color-mix(in srgb, var(--fg) 28%, transparent);
   --pad: 32px;
+  --top: 52px;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
 }
@@ -107,7 +108,7 @@ pre {
 /* shell */
 .app {
   display: grid;
-  grid-template: 52px 1fr / 240px minmax(0, 1fr);
+  grid-template: var(--top) 1fr / 240px minmax(0, 1fr);
   min-height: 100vh;
 }
 .top {
@@ -250,6 +251,7 @@ nav i {
 
 /* pages */
 main {
+  position: relative;
   min-width: 0;
   border-left: 1px solid var(--line);
 }
@@ -1065,11 +1067,26 @@ pre .k {
 /* `home` as a component: the page is the component, edge to edge. */
 /* A home component: room either side that grows with the window, and a cap so lines stay readable. */
 .home {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   max-width: 1360px;
   margin: 0 auto;
   padding: clamp(16px, 4vw, 56px) clamp(8px, 5vw, 80px) 64px;
+}
+/* Behind a home component: the whole column, the canvas held to the screen as the page scrolls. */
+.waves {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.waves canvas {
+  position: sticky;
+  top: var(--top);
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--top));
+  color: var(--muted);
 }
 /* A Markdown page: headings keep their sizes, as the page is the doc. */
 /* A page reads as one centred column: its title, path and text share the same edges. */

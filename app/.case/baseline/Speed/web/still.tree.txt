@@ -1,0 +1,16 @@
+text "Milliseconds, log scale, from the CI bench." 0,0 245x17
+text "Prop edit to preview" 1,31 126x18
+text "6.2" 552,31 23x17
+text "ms" 576,31 23x17
+text "Shot, cached" 1,58 81x18
+text "54" 560,58 16x17
+text "ms" 576,58 23x17
+text "Doc save to preview" 1,85 125x18
+text "133" 552,84 23x17
+text "ms" 576,84 23x17
+text "First shot, browser launch" 1,111 163x18
+text "437" 552,111 23x17
+text "ms" 576,111 23x17
+text "100 shots, cold" 1,138 97x18
+text "1750" 544,138 31x17
+text "ms" 576,138 23x17

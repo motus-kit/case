@@ -1,0 +1,4 @@
+heading 0,107 493x32
+  text "Output you can grep" 0,104 251x37
+text "One line a result, the path first. Add --json to any command for the same thing as data." 0,151 444x42
+img "$ casekit shot Button:danger\nshot web Button:danger .case/shots/Button/web/danger.png 71x36 49ms r1\n$ casekit shot Button:danger\n~cached web Button:danger .case/shots/Button/web/danger.png 71x36 0ms r2" 556,0 693x302

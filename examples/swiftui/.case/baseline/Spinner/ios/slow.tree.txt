@@ -1,0 +1,1 @@
+text "Waiting" 34,2 57x20

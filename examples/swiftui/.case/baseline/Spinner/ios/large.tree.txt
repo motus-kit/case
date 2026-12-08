@@ -1,0 +1,1 @@
+text "Syncing photos" 58,14 118x20

@@ -1,0 +1,11 @@
+heading 0,59 493x32
+  text "Built for agents" 0,56 189x37
+text "An agent edits, shoots, looks at the PNG and checks, round and round. Every step answers in a line it can act on." 0,104 424x42
+text "Short output" 0,189 101x18
+text "one line a shot, the path first" 0,212 179x18
+text "--json" 248,189 50x18
+text "on every command" 248,212 120x18
+text "Exit codes" 0,264 84x18
+text "4 render error, 6 changed" 0,287 159x18
+text "casekit skill" 248,264 109x18
+text "teaches Claude, Codex, OpenCode" 248,287 216x18

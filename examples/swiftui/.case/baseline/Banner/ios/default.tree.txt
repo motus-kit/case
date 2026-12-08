@@ -1,0 +1,4 @@
+image "Info" 15,15 17x17
+text "Sync paused" 46,14 102x20
+button "Close" small 309,14 17x15
+text "Connect to Wi-Fi to upload 12 photos." 46,38 189x38

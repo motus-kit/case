@@ -1,0 +1,1 @@
+img "$ casekit inspect Button\nButton  web\n~  src/Button.tsx:16   src/Button.doc.tsx\n  title: string                        = \"Save\"\n  disabled?: boolean                   = false\n  tone?: \"danger\" | \"normal\" | \"quiet\" = \"normal\"\n  onPress?: () => void                 action" 0,0 602x230

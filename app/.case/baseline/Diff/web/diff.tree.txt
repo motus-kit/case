@@ -1,0 +1,9 @@
+text "8.0" 149,8 23x17
+text "% changed" 173,8 70x17
+button 258,3 43x26
+  text "Was" 268,8 23x15
+button 303,3 44x26
+  text "Now" 313,8 24x15
+button 349,3 39x26
+  text "Diff" 359,8 19x15
+text "diff web Card:footer box 168,98 120x36 .case/shots/Card/web/footer.side.png" 0,173 540x15
