@@ -14,8 +14,8 @@ nav
 a Components
 span /
 code Throws.doc.tsx
-a .md
 span Web
+a See as md
 h1 Throws
 section
   h2 Playground

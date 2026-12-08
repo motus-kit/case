@@ -62,12 +62,12 @@ export function Head({ doc, children }: { doc: Info; children?: ReactNode }) {
         <a href="#/components">Components</a>
         <span aria-hidden="true">/</span>
         <code>{doc.path}</code>
-        <MdLink href={`${docHref(doc.id)}.md`} />
         {doc.platforms.map((p) => (
           <span key={p} className="chip">
             {PLATFORM[p] ?? p}
           </span>
         ))}
+        <MdLink href={docHref(doc.id)} />
       </div>
       <div className="title">
         <h1 className="name">{doc.id}</h1>

@@ -14,8 +14,8 @@ nav
 a Components
 span /
 code Button.doc.tsx
-a .md
 span Web
+a See as md
 h1 Button
 section
   h2 Playground

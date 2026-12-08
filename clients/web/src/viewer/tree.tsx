@@ -129,7 +129,7 @@ export function DocPage({ path }: { path: string }) {
                 </span>
               ))}
             <code>{page.path}</code>
-            <MdLink href={`${pageHref(page.path)}.md`} />
+            <MdLink href={pageHref(page.path)} />
           </div>
           <h1>{page.title}</h1>
         </header>

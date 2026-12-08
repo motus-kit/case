@@ -1226,19 +1226,14 @@ pre .k {
   text-align: left;
 }
 
-/* a page as plain Markdown */
-.raw-page {
-  padding: 24px var(--pad) 40px;
+.md-link {
+  margin-left: auto;
+  color: inherit;
+  text-decoration: none;
 }
-.raw-note {
-  margin: 0 0 20px;
-  color: var(--muted);
-}
-.raw {
+.plain {
   margin: 0;
+  padding: 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-a.chip {
-  text-decoration: none;
 }

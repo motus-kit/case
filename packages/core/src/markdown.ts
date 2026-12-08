@@ -1,9 +1,10 @@
-// Every page as plain Markdown, for agents: the CLI's `inspect --md`, the viewer's `.md` routes and the static build's files.
+// Every page as plain Markdown, for agents: the CLI's `inspect --md`, and the `.md` files the server and static build serve.
 import type { DocInfo, DocInterface, DocPage } from "./contract";
 import type { Infer, Json } from "./t";
 
 type Info = Infer<typeof DocInfo>;
 type Face = Infer<typeof DocInterface>;
+type Page = Infer<typeof DocPage>;
 
 /** A value in one line, cut at 80 characters. */
 export const short = (v: Json | undefined): string => {
@@ -87,4 +88,27 @@ export const faceOf = (info: Info): Face => ({
 });
 
 /** A Markdown page, its title back on top. */
-export const pageMarkdown = (p: Infer<typeof DocPage>): string => `# ${p.title}\n\n${p.body.trim()}\n`;
+export const pageMarkdown = (p: Page): string => `# ${p.title}\n\n${p.body.trim()}\n`;
+
+/** Every page as plain Markdown, for agents: `d/<path>`, `c/<id>.md`, and `llms.txt` listing them. */
+export function markdownFiles(pages: Page[], docs: Info[], description?: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const lines = ["# case", "", ...(description ? [`> ${description}`, ""] : [])];
+  lines.push(
+    "For agents: every page on this site as plain Markdown. Fetch any link below; on the site, a page's address with `.md` on the end is the same text.",
+    "",
+    "## Pages",
+    "",
+  );
+  for (const p of pages) {
+    out[`d/${p.path}`] = pageMarkdown(p);
+    lines.push(`- [${p.title}](d/${p.path})`);
+  }
+  lines.push("", "## Components", "");
+  for (const d of docs) {
+    out[`c/${d.id}.md`] = `${docMarkdown(d, faceOf(d))}\n`;
+    lines.push(`- [${d.id}](c/${encodeURIComponent(d.id)}.md)`);
+  }
+  out["llms.txt"] = `${lines.join("\n")}\n`;
+  return out;
+}

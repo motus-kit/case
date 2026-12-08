@@ -6,7 +6,7 @@ import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Home, Index } from "./pages";
 import { Palette } from "./palette";
-import { Raw } from "./raw";
+import { Plain } from "./raw";
 import { dismiss, startStore, useStore } from "./state";
 import { DocPage, Tree } from "./tree";
 import "./viewer.css";
@@ -42,7 +42,6 @@ function Page({ route, query, find }: { route: string[]; query: string; find(q: 
   if (!name && home) return <Home home={home} />;
   if (!name || name === "components") return <Index query={query} clear={() => find("")} />;
   const path = route.slice(1).join("/");
-  if (path.endsWith(".md")) return <Raw kind={name} path={path} />;
   if (name === "c" && id) return <Component key={id} id={id} variant={variant} />;
   if (name === "d" && id) return <DocPage path={`${path}.md`} />;
   return (
@@ -117,6 +116,9 @@ function App() {
   const [menu, setMenu] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the menu
   useEffect(() => setMenu(false), [route]);
+  const [kind = "", ...rest] = route;
+  const path = rest.join("/");
+  if ((kind === "c" || kind === "d") && path.endsWith(".md")) return <Plain kind={kind} path={path} />;
   return (
     <div className="app" data-menu={menu || undefined}>
       <header className="top">
