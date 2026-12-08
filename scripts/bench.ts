@@ -153,9 +153,9 @@ add(
 
 const bytes = async (path: string) => (await (await fetch(`${url}/${path}`)).arrayBuffer()).byteLength / 1024;
 const html = await (await fetch(url)).text();
-// CSS 24 KB: the ⌘K palette and the screenshot swipe view, each ~0.7 KB.
+// CSS 25 KB: the ⌘K palette and the screenshot swipe view, each ~0.7 KB; the home waves and plain-Markdown pages.
 for (const m of html.matchAll(/(?:src|href)="\.\/([^"]+\.(js|css))"/g))
-  add(`viewer: ${m[2]}`, await bytes(m[1] ?? ""), "KB", m[2] === "js" ? 300 : 24);
+  add(`viewer: ${m[2]}`, await bytes(m[1] ?? ""), "KB", m[2] === "js" ? 300 : 25);
 await browser.close();
 
 await Bun.sleep(500);
