@@ -6,6 +6,7 @@ import { LOGO } from "./logo";
 import { MODES, setMode, useMode } from "./mode";
 import { Home, Index } from "./pages";
 import { Palette } from "./palette";
+import { Plain } from "./raw";
 import { dismiss, startStore, useStore } from "./state";
 import { DocPage, Tree } from "./tree";
 import "./viewer.css";
@@ -40,8 +41,9 @@ function Page({ route, query, find }: { route: string[]; query: string; find(q: 
   const home = manifest?.home;
   if (!name && home) return <Home home={home} />;
   if (!name || name === "components") return <Index query={query} clear={() => find("")} />;
+  const path = route.slice(1).join("/");
   if (name === "c" && id) return <Component key={id} id={id} variant={variant} />;
-  if (name === "d" && id) return <DocPage path={route.slice(1).join("/")} />;
+  if (name === "d" && id) return <DocPage path={`${path}.md`} />;
   return (
     <p className="pad" role="alert">
       No such page. <a href={home ? "#/components" : "#/"}>All components</a>
@@ -114,6 +116,9 @@ function App() {
   const [menu, setMenu] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the menu
   useEffect(() => setMenu(false), [route]);
+  const [kind = "", ...rest] = route;
+  const path = rest.join("/");
+  if ((kind === "c" || kind === "d") && path.endsWith(".md")) return <Plain kind={kind} path={path} />;
   return (
     <div className="app" data-menu={menu || undefined}>
       <header className="top">
@@ -131,6 +136,9 @@ function App() {
           {menu ? <Close /> : <Menu />}
         </button>
         <Palette />
+        <a className="input llms" href="llms.txt" title="Every page as plain Markdown, for agents">
+          llms.txt
+        </a>
         {version && (
           <a className="input ver" href={`https://github.com/motus-kit/case/releases/tag/v${version}`}>
             v{version}

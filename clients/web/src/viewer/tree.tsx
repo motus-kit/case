@@ -1,6 +1,7 @@
 // The sidebar: Markdown pages and components, in the folders they name.
 import { Contents, type Entry } from "./component";
 import { blocks, Markdown, plain } from "./markdown";
+import { MdLink } from "./raw";
 import { docHref, type Info, type Page, pageHref, useStore } from "./state";
 
 type Item = { href: string; label: string; on: boolean; bad: boolean; order?: number | undefined };
@@ -25,7 +26,11 @@ function tree(pages: Page[], docs: Info[], route: string[], query: string, bad: 
     return f;
   };
   const hit = (label: string) => label.toLowerCase().includes(query.toLowerCase());
-  const here = route.slice(1).join("/");
+  // A page and its `.md` are the same page here.
+  const here = route
+    .slice(1)
+    .join("/")
+    .replace(/(\.md)?$/, ".md");
   for (const p of pages)
     if (hit(p.title))
       at(p.folder).items.push({
@@ -124,6 +129,7 @@ export function DocPage({ path }: { path: string }) {
                 </span>
               ))}
             <code>{page.path}</code>
+            <MdLink href={pageHref(page.path)} />
           </div>
           <h1>{page.title}</h1>
         </header>

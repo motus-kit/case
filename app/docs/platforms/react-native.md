@@ -5,7 +5,7 @@ order: 2
 
 # React Native
 
-> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+> All of this is in the [case skill](#/d/docs/guides/agents) too. `npx casekit skill` teaches it to your coding agent.
 
 1. `npm i @motus-kit/case-react-native` and `npm i -D @motus-kit/case`.
 2. In `metro.config.js`: `module.exports = withCase(getDefaultConfig(__dirname))`, with `withCase` from `@motus-kit/case-react-native/metro`.

@@ -1161,9 +1161,6 @@ pre .k {
   color: var(--muted);
   font-size: 13px;
 }
-.crumbs a {
-  color: inherit;
-}
 .crumbs code {
   font-size: 12px;
 }
@@ -1241,4 +1238,14 @@ pre .k {
   overflow: auto;
   font-size: 11px;
   text-align: left;
+}
+
+.md-link {
+  margin-left: auto;
+  text-decoration: none;
+}
+.plain {
+  margin: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

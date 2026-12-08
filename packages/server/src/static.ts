@@ -1,6 +1,7 @@
 // `casekit build`: the viewer and every web doc as plain files. No server.
 import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { markdownFiles } from "@motus-kit/case";
 import { loadConfig } from "./config";
 import { Docs } from "./docs";
 import { Inspect } from "./inspect";
@@ -33,11 +34,12 @@ export async function staticBuild(cwd: string, out: string): Promise<{ docs: num
     "manifest.json": JSON.stringify({ ...web.manifest, static: true }),
     "docs.json": JSON.stringify(list),
     "pages.json": JSON.stringify(pages.list()),
+    ...markdownFiles(pages.list(), list, config.description),
   };
   const files = [...web.files()].filter(([n]) => !n.endsWith(".map"));
   await Promise.all([
     ...Object.entries(text).map(([n, t]) => Bun.write(join(dir, n), t)),
     ...files.map(([n, b]) => Bun.write(join(dir, n), b)),
   ]);
-  return { docs: list.length, files: files.length + 5 };
+  return { docs: list.length, files: files.length + Object.keys(text).length };
 }

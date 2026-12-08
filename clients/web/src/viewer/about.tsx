@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Inline, Markdown } from "./markdown";
-import type { Info } from "./state";
+import { MdLink } from "./raw";
+import { docHref, type Info } from "./state";
 
 export const About = ({ text }: { text: string }) => (
   <div className="about">
@@ -66,6 +67,7 @@ export function Head({ doc, children }: { doc: Info; children?: ReactNode }) {
             {PLATFORM[p] ?? p}
           </span>
         ))}
+        <MdLink href={docHref(doc.id)} />
       </div>
       <div className="title">
         <h1 className="name">{doc.id}</h1>

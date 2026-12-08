@@ -5,7 +5,7 @@ order: 3
 
 # CLI
 
-> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+> All of this is in the [case skill](#/d/docs/guides/agents) too. `npx casekit skill` teaches it to your coding agent.
 
 Every command is `casekit <command>`. The server starts by itself the first time one needs it. Nothing prompts, every command takes `--json`, and each result is one line, verb first.
 

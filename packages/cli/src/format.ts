@@ -1,11 +1,8 @@
-import type { Infer, Json, PropInfo, Shot } from "@motus-kit/case";
+import { type Infer, type Json, type PropInfo, type Shot, short } from "@motus-kit/case";
 
 export type ShotData = Infer<typeof Shot>;
 
-export const short = (v: Json | undefined): string => {
-  const s = typeof v === "string" ? JSON.stringify(v) : (JSON.stringify(v) ?? "");
-  return s.length > 80 ? `${s.slice(0, 79)}…` : s;
-};
+export { short };
 
 export function span(ms: number): string {
   if (ms < 60_000) return `${Math.floor(ms / 1000)}s`;

@@ -1,5 +1,6 @@
 a case
 button Search
+a llms.txt
 a v x.y.z
 button System
 button Light
@@ -15,6 +16,7 @@ a Components
 span /
 code Button.doc.tsx
 span Web
+a See as md
 h1 Button
 section
   h2 Playground

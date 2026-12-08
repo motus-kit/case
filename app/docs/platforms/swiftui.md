@@ -5,7 +5,7 @@ order: 3
 
 # SwiftUI
 
-> All of this is in the [case skill](#/d/docs/guides/agents.md) too. `npx casekit skill` teaches it to your coding agent.
+> All of this is in the [case skill](#/d/docs/guides/agents) too. `npx casekit skill` teaches it to your coding agent.
 
 Add the case repository as a Swift package, link `CaseKit`, and add `CasePlugin` as a build tool plugin. Then a doc beside a view:
 

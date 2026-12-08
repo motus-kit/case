@@ -2,7 +2,7 @@
 import { chmodSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
-import { Code, contract, dispatch, type RpcError } from "@motus-kit/case";
+import { Code, contract, dispatch, markdownFiles, type RpcError } from "@motus-kit/case";
 import type { Server, ServerWebSocket } from "bun";
 import { App } from "./app";
 import { autoPort, type Config } from "./config";
@@ -99,6 +99,14 @@ async function get(
     return m.main
       ? html(page("case frame", m.main, m.css))
       : html(`<pre>${Bun.escapeHTML(m.error ?? "")}</pre>`);
+  }
+  // Plain Markdown for agents, as a static build has it: `/llms.txt`, `/d/<path>.md`, `/c/<id>.md`.
+  if (path === "/llms.txt" || (/^\/[cd]\//.test(path) && path.endsWith(".md"))) {
+    await app.built();
+    const docs = await app.inspect.list({ target: "web", props: true, types: true });
+    const text = markdownFiles(app.pages.list(), docs, app.config.description)[path.slice(1)];
+    if (text !== undefined)
+      return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8" } });
   }
   const platform = path.startsWith("/preview/") ? path.slice(9) : "";
   if (Object.hasOwn(PREVIEWS, platform)) {
