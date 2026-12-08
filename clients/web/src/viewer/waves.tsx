@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useShown } from "./mode";
 
-const CELL = 16;
+const CELL = 11;
 
 /**
  * Behind the home page: a grid of small shapes that slow waves roll through. Low cells are
@@ -29,7 +29,7 @@ export function Waves() {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
       g.fillStyle = color;
-      const t = ms / 5000;
+      const t = ms / 1400;
       const bands = [new Path2D(), new Path2D(), new Path2D()];
       for (let y = CELL / 2; y < h; y += CELL)
         for (let x = CELL / 2; x < w; x += CELL) {
@@ -40,7 +40,7 @@ export function Waves() {
             0.5;
           const band = Math.min(2, Math.floor(v * 3));
           // Fades out toward the edges, so it has no hard border.
-          const r = CELL * 0.3 * (0.4 + 0.6 * v) * Math.min(1, Math.min(x, w - x, y, h - y) / (CELL * 5));
+          const r = CELL * 0.4 * (0.15 + 0.85 * v) * Math.min(1, Math.min(x, w - x, y, h - y) / (CELL * 7));
           const p = bands[band] as Path2D;
           if (band === 0) {
             p.moveTo(x, y - r);
