@@ -1,5 +1,12 @@
 name: check
-on: [push, pull_request]
+# A pull request runs once, not again for its branch's push.
+on:
+  push: { branches: [main] }
+  pull_request:
+# A new push to a pull request stops its older run.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     # Linux only: hosted macOS runners weren't being assigned. Run `pnpm test:swift` on a Mac.
@@ -25,7 +32,10 @@ jobs:
       - run: pnpm check --e2e
       # Ubuntu's image has the Android SDK.
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17, cache: gradle }
+        with: { distribution: temurin, java-version: 17 }
+      # Gradle's cache is saved from main only and cleaned of what the build no longer uses; pull requests read it.
+      # setup-java's own cache saved a ~700 MB copy per branch, which filled the repo's cache and hit its egress limit.
+      - uses: gradle/actions/setup-gradle@v4
       - run: pnpm test:kotlin
       # What npm would get, installed into a new project without Bun.
       - run: pnpm pack:npm && bun scripts/fresh.ts
