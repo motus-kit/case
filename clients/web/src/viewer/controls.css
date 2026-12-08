@@ -465,7 +465,8 @@ select.input {
 .icon[aria-expanded="true"] {
   color: var(--fg);
 }
-.ver {
+.ver,
+.llms {
   display: flex;
   align-items: center;
   color: var(--muted);
@@ -484,7 +485,8 @@ kbd::before {
 }
 @media (max-width: 760px) {
   .top kbd,
-  .ver {
+  .ver,
+  .llms {
     display: none;
   }
   .find {

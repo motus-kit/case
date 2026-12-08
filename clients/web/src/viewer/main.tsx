@@ -136,6 +136,9 @@ function App() {
           {menu ? <Close /> : <Menu />}
         </button>
         <Palette />
+        <a className="input llms" href="llms.txt" title="Every page as plain Markdown, for agents">
+          llms.txt
+        </a>
         {version && (
           <a className="input ver" href={`https://github.com/motus-kit/case/releases/tag/v${version}`}>
             v{version}
