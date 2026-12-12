@@ -133,12 +133,13 @@ eg: casekit shot Button:disabled --fields path`,
     async () => (await import("./shot")).shot,
   ],
   check: [
-    `[--target web,…] [--session name] [--no-fresh]
+    `[--target web,…] [--session name] [--no-fresh] [--new-env]
 shoot every doc against its baseline; one summary, one exit code
 exit 0 all match, 4 a render error, 6 a change: look, then accept or fix
   --target web,…   only these targets
   --session name   with that session's props
   --no-fresh       don't wait for the latest edit
+  --new-env        this OS (web) or device (native) becomes the baselines'
 eg: casekit check`,
     0,
     async () => (await import("./shot")).check,
