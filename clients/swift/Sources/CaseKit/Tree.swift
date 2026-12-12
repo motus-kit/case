@@ -42,6 +42,16 @@ func treeText(_ nodes: [TreeNode], from origin: CGPoint) -> String {
 #if canImport(UIKit)
   import UIKit
 
+  /// SwiftUI builds its accessibility elements only while something reads them, as XCTest does.
+  /// Say we do, once, the way XCTest does; without it a fresh simulator gives an empty tree.
+  @MainActor let reading: Void = {
+    typealias Set = @convention(c) (Bool) -> Void
+    guard let lib = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
+      let f = dlsym(lib, "_AXSSetAutomationEnabled")
+    else { return }
+    unsafeBitCast(f, to: Set.self)(true)
+  }()
+
   /// The window's accessibility elements inside `rect`, as lines. SwiftUI says what it shows here.
   @MainActor
   func accessibilityTree(in rect: CGRect) -> String? {

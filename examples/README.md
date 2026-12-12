@@ -30,6 +30,8 @@ casekit ls                        # Button, Stat, Sparkline from packages/ui; He
 casekit shot Dashboard:slowWeek   # apps/admin/.case/shots/Dashboard/web/slowWeek.png
 ```
 
+`swiftui` and `compose` aren't pnpm packages, so run `casekit` itself there: `pnpm exec casekit` runs from the repo root and serves every doc in the repo.
+
 For `swiftui`, build and run the `Example` scheme in a simulator first. Xcode asks once to trust the CasePlugin. From a terminal:
 
 ```sh

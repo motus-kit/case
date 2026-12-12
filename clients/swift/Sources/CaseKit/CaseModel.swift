@@ -109,6 +109,9 @@ final class CaseModel: ObservableObject {
     } catch let e {
       error = .init(message: "\(e)")
     }
+    #if canImport(UIKit)
+      _ = reading
+    #endif
     key += 1
     shown = Shown(key: key, view: view, width: q.width.map { CGFloat($0) })
     await settle()
