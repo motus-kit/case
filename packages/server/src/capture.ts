@@ -12,13 +12,13 @@ import {
   type Target,
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
-import { type Docs, type Ref, refName } from "./docs";
+import { type DocEntry, type Docs, type Ref, refName } from "./docs";
 import { mapStack, userFrame } from "./frames";
 import type { Log } from "./log";
 import type { Native } from "./native";
 import type { Page, Pool } from "./pool";
 import { folder, type ShotData, type Shots } from "./shots";
-import { hash } from "./util";
+import { hash, stamp } from "./util";
 import type { Web } from "./web";
 
 export type TargetName = Infer<typeof Target>;
@@ -35,6 +35,7 @@ const MAX_EDGE = 1568;
 const SCALE = 2;
 export const PAD = 8;
 export const RENDER_MS = 5000;
+const RN_WEB_RENDER_MS = 180_000;
 
 function targetsOf(names: string[] | undefined): TargetName[] | undefined {
   if (!names?.length) return undefined;
@@ -123,23 +124,27 @@ export class Capture {
     const other = shots.env("web", { os: process.platform }, job);
     if (other) return { ...base, status: "skip", reason: other };
     const start = performance.now();
+    await docs.fresh(job.ref.id);
     const doc = docs.of(job.ref.id).find((e) => e.platforms.includes("web"));
-    const entry = web.manifest.docs[job.ref.id];
-    const broken = web.manifest.error ?? entry?.error ?? doc?.error;
-    if (broken || !entry) {
+    const reactNativeWeb = Boolean(doc?.platforms.includes("react-native"));
+    const entry = reactNativeWeb ? undefined : web.manifest.docs[job.ref.id];
+    const broken = reactNativeWeb ? doc?.error : (web.manifest.error ?? entry?.error ?? doc?.error);
+    if (broken || (!entry && !reactNativeWeb)) {
       const message = broken ?? "not in the build";
       const at = /([^\s]+:\d+)(?:\s|$)/.exec(message)?.[1];
       const error = { code: Code.capture, message: message.replace(` at ${at}`, "") };
       return { ...base, status: "error", error: { ...error, ...(at ? { at } : {}) } };
     }
+    if (!doc) return { ...base, status: "error", error: { code: Code.noDoc, message: "no web doc" } };
     const overrides = docs.overrides(job.ref, job.session);
-    const inputs = [job.name, entry.rev, overrides ?? null, job.width ?? 0, job.maxEdge];
+    const rev = reactNativeWeb ? this.#revision(doc) : entry?.rev;
+    const inputs = [job.name, rev, overrides ?? null, job.width ?? 0, job.maxEdge];
     const key = hash(JSON.stringify([...inputs, this.d.pool.browser]));
     const last = shots.get(folder(base), job.name);
     const ms = () => Math.round(performance.now() - start);
     if (last?.key === key) return shots.save({ ...strip(last), status: "cached", ms: ms() }, last.key);
     try {
-      const r = await this.#shoot(job, overrides, fresh, signal);
+      const r = await this.#shoot(job, overrides, fresh, signal, reactNativeWeb);
       if ("error" in r) return { ...base, status: "error", ms: ms(), error: r.error };
       const sha = hash(r.png).slice(0, 16);
       const file = shots.file(folder(base), job.name);
@@ -151,7 +156,7 @@ export class Capture {
         path,
         size: [Math.round(r.rect.width), Math.round(r.rect.height)],
         sha,
-        rev: entry.rev,
+        ...(rev ? { rev } : {}),
         ...(overrides ? { overrides: true } : {}),
         time: new Date().toISOString(),
         ms: ms(),
@@ -164,16 +169,25 @@ export class Capture {
     }
   }
 
-  async #shoot(job: Job, overrides: Record<string, Json> | undefined, fresh: boolean, signal?: AbortSignal) {
+  async #shoot(
+    job: Job,
+    overrides: Record<string, Json> | undefined,
+    fresh: boolean,
+    signal?: AbortSignal,
+    reactNativeWeb = false,
+  ) {
     const t0 = performance.now();
     let page = await this.d.pool.acquire();
     const t1 = performance.now();
     try {
       if (signal?.aborted) throw new RpcError(Code.cancelled, "cancelled: the caller went away");
       for (let attempt = 0; ; attempt++) {
-        const want = this.d.web.manifest.rev;
-        const r = await this.#render(page, job, overrides).catch((e: RpcError) => e);
-        if (!(r instanceof Error) && (!fresh || r.rev === want)) {
+        const want = reactNativeWeb
+          ? await this.#reactNativeWebRevision(job.ref.id)
+          : this.d.web.manifest.rev;
+        const r = await this.#render(page, job, overrides, reactNativeWeb).catch((e: RpcError) => e);
+        const now = reactNativeWeb ? await this.#reactNativeWebRevision(job.ref.id) : this.d.web.manifest.rev;
+        if (!(r instanceof Error) && (!fresh || (reactNativeWeb ? now === want : r.rev === want))) {
           if (r.error) return { error: await this.explain(r.error) };
           const t2 = performance.now();
           const png = await this.#screenshot(page, job, r.rect);
@@ -211,7 +225,12 @@ export class Capture {
     return pool.acquire();
   }
 
-  async #render(page: Page, job: Job, overrides?: Record<string, Json>): Promise<Rendered> {
+  async #render(
+    page: Page,
+    job: Job,
+    overrides?: Record<string, Json>,
+    reactNativeWeb = false,
+  ): Promise<Rendered> {
     await this.d.pool.setWidth(page, job.width ?? 1280);
     return page.client.call(
       "render",
@@ -219,9 +238,22 @@ export class Capture {
         ref: job.ref,
         ...(overrides ? { props: overrides } : {}),
         ...(job.width ? { width: job.width } : {}),
+        ...(reactNativeWeb ? { reactNativeWeb: true } : {}),
       },
-      RENDER_MS,
+      reactNativeWeb ? RN_WEB_RENDER_MS : RENDER_MS,
     );
+  }
+
+  #revision(doc: DocEntry): string {
+    return hash(JSON.stringify(doc.inputs.map((file) => [relative(this.d.root, file), stamp(file)]).sort()));
+  }
+
+  async #reactNativeWebRevision(id: string): Promise<string> {
+    await this.d.docs.fresh(id);
+    const doc = this.d.docs
+      .of(id)
+      .find((entry) => entry.platforms.includes("react-native") && entry.platforms.includes("web"));
+    return doc ? this.#revision(doc) : "";
   }
 
   #screenshot(page: Page, job: Job, r: Rendered["rect"]): Promise<Uint8Array> {

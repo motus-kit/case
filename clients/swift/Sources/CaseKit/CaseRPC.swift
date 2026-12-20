@@ -113,6 +113,7 @@ enum CaseRPC {
     var ref: DocRef
     var props: [String: JSON]?
     var width: Double?
+    var reactNativeWeb: Bool?
   }
 
   struct RenderError: Codable {

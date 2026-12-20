@@ -1,5 +1,12 @@
 // The page that renders one doc: a capture page (driven over RPC) or a viewer frame (driven by its parent).
-import { action, type FrameTarget, type FromFrame, type Json, type ToFrame } from "@motus-kit/case";
+import {
+  action,
+  type FrameOutcome,
+  type FrameTarget,
+  type FromFrame,
+  type Json,
+  type ToFrame,
+} from "@motus-kit/case";
 import { createElement } from "react";
 import { Host, type Provider } from "./host";
 import { connect } from "./socket";
@@ -41,17 +48,18 @@ export function boot(provider?: Provider | (Provider | undefined)[], failed?: Er
 function capture(host: Host, device: string): void {
   let current = "";
   let ready: Promise<unknown> = Promise.resolve();
+  const reactNativeWeb = new ReactNativeWeb();
   const load = () => host.reload().then(reloaded);
   let reloaded: (rev: string) => void = () => {};
   connect(
     "capture",
     {
-      render: async ({ ref, props, width }) => {
+      render: async ({ ref, props, width, reactNativeWeb: useReactNativeWeb }) => {
         // A reload that failed, say mid-restart, is tried again rather than failing every render after.
         await ready.catch(() => (ready = load()));
         current = ref.id;
         const target = { ...ref, ...(props ? { props } : {}), ...(width ? { width } : {}) };
-        const r = await host.render(target, true);
+        const r = useReactNativeWeb ? await reactNativeWeb.render(target) : await host.render(target, true);
         return {
           ...r,
           scale: devicePixelRatio,
@@ -76,6 +84,87 @@ function capture(host: Host, device: string): void {
     },
     device,
   );
+}
+
+class ReactNativeWeb {
+  #frame?: HTMLIFrameElement;
+  #ready?: Promise<void>;
+  #resolveReady?: () => void;
+  #done: ((result: FrameOutcome) => void) | undefined = undefined;
+
+  async render(target: FrameTarget): Promise<FrameOutcome> {
+    this.#start();
+    await this.#ready;
+    const frame = this.#frame;
+    if (!frame) throw new Error("React Native Web frame did not start");
+    frame.style.width = `${target.width ?? 1280}px`;
+    return new Promise((resolve) => {
+      this.#done = resolve;
+      frame.contentWindow?.postMessage({ case: "render", target, mode: "light" } satisfies ToFrame, "*");
+    });
+  }
+
+  #start(): void {
+    if (this.#ready) return;
+    const frame = document.createElement("iframe");
+    this.#frame = frame;
+    this.#ready = new Promise((resolve) => {
+      this.#resolveReady = resolve;
+    });
+    Object.assign(frame.style, {
+      position: "fixed",
+      left: "0",
+      top: "0",
+      width: "1280px",
+      height: "800px",
+      border: "0",
+      zIndex: "1",
+      pointerEvents: "none",
+    });
+    frame.title = "React Native Web capture";
+    addEventListener("message", this.#message);
+    const url = new URL("./preview/react-native", location.href);
+    url.searchParams.set("viewer", location.origin);
+    const host = document.createElement("iframe");
+    host.name = "case-host";
+    host.src = `${url.href}&host`;
+    host.tabIndex = -1;
+    host.ariaHidden = "true";
+    Object.assign(host.style, {
+      position: "fixed",
+      left: "0",
+      top: "0",
+      width: "390px",
+      height: "844px",
+      border: "0",
+      opacity: "0",
+      pointerEvents: "none",
+      zIndex: "-1",
+    });
+    document.body.append(host);
+    frame.src = url.href;
+    document.body.append(frame);
+  }
+
+  #message = (event: MessageEvent<FromFrame>) => {
+    const frame = this.#frame;
+    if (!frame || event.source !== frame.contentWindow) return;
+    if (event.data.case === "ready") {
+      this.#resolveReady?.();
+      return;
+    }
+    if (event.data.case !== "done" || !this.#done) return;
+    const bounds = frame.getBoundingClientRect();
+    this.#done({
+      ...event.data,
+      rect: {
+        ...event.data.rect,
+        x: bounds.x + event.data.rect.x,
+        y: bounds.y + event.data.rect.y,
+      },
+    });
+    this.#done = undefined;
+  };
 }
 
 function embedded(host: Host): void {

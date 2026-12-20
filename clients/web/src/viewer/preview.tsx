@@ -22,9 +22,9 @@ type Props = {
 export function Preview(p: Props) {
   const { docs } = useStore();
   const platforms = docs?.find((d) => d.id === p.id)?.platforms ?? ["web"];
-  if (platforms.includes("web")) return <Frame {...p} src="./frame.html" />;
   if (platforms.includes("react-native"))
     return <Frame {...p} src={`./preview/react-native?viewer=${encodeURIComponent(location.origin)}`} app />;
+  if (platforms.includes("web")) return <Frame {...p} src="./frame.html" />;
   return (
     <div className="preview">
       <div className="unrendered">

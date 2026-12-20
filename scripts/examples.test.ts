@@ -102,7 +102,7 @@ test("the expo example's docs load without its dependencies", async () => {
   const all = docs.all();
   expect(all.map((e) => e.id)).toEqual(["Button", "Card", "Pulse", "Stat"]);
   expect(all.flatMap((e) => e.error ?? [])).toEqual([]);
-  expect(all.every((e) => e.platforms.join() === "react-native")).toBe(true);
+  expect(all.every((e) => e.platforms.join() === "react-native,web")).toBe(true);
   docs.close();
 });
 

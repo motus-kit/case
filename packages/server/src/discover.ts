@@ -69,8 +69,18 @@ export function platformsOf(file: string, root: string): (Platform | "ios" | "an
       return ["web"];
     }
     const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
-    // Beside React Native, react-dom is there for react-native-web: the app renders those docs on web itself.
-    return "react-native" in deps ? ["react-native"] : ["web"];
+    // The React Native app can also render its package docs on web through react-native-web.
+    if ("react-native" in deps) {
+      let app: Record<string, Record<string, string>> = {};
+      try {
+        app = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) ?? {};
+      } catch {}
+      const appDeps = { ...app.dependencies, ...app.devDependencies, ...app.peerDependencies };
+      return "react-native-web" in deps || "react-native-web" in appDeps
+        ? ["react-native", "web"]
+        : ["react-native"];
+    }
+    return ["web"];
   }
   return ["web"];
 }

@@ -92,10 +92,11 @@ export class App {
   }
 
   #webDocs(): { id: string; file: string }[] {
-    const web = this.docs.all().filter((e) => e.platforms.includes("web"));
+    const web = this.docs
+      .all()
+      .filter(({ platforms: p }) => p.includes("web") && !p.includes("react-native"));
     return [...new Map(web.map(({ id, file }) => [id, { id, file }])).values()];
   }
-
   #changed = (files: string[]): void => {
     this.#apply(files).catch((e: Error) => this.log.error("error", e.message));
   };
@@ -156,8 +157,7 @@ export class App {
     const stale = dirty.flatMap((f) => this.docs.dependents(f));
     if (stale.length) await this.docs.refreshAll(stale);
     const t = performance.now();
-    // With no web docs, build only to clear what the last build listed.
-    const due = docs.length > 0 || Object.keys(this.web.manifest.docs).length > 0;
+    const due = docs.length > 0 || Object.keys(this.web.manifest.docs).length > 0 || dirty.length > 0;
     const changed = due && (await this.web.build(this.#webDocs()));
     if (!changed) return;
     const { rev, error, docs: built } = this.web.manifest;

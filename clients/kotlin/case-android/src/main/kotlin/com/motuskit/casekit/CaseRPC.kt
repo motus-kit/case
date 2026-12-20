@@ -297,10 +297,11 @@ internal object CaseRPC {
     val ref: DocRef,
     val props: Map<String, Any?>? = null,
     val width: Double? = null,
+    val reactNativeWeb: Boolean? = null,
   ) : Call<RenderResult> {
     override val method get() = METHOD
     override val json
-      get() = fields("ref" to ref, "props" to props, "width" to width)
+      get() = fields("ref" to ref, "props" to props, "width" to width, "reactNativeWeb" to reactNativeWeb)
     override fun answer(n: Node): RenderResult = RenderResult.read(n)
 
     companion object {
@@ -311,6 +312,7 @@ internal object CaseRPC {
           ref = DocRef.read(n.field("ref")),
           props = n.optional("props")?.let { it.record { it.value } },
           width = n.optional("width")?.let { it.number() },
+          reactNativeWeb = n.optional("reactNativeWeb")?.let { it.bool() },
         )
     }
   }

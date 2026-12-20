@@ -270,7 +270,7 @@ export const contract = {
   /** Called by the server on a connected client. */
   client: {
     render: fn(
-      { ref: DocRef, props: t.opt(Props), width: t.opt(t.number) },
+      { ref: DocRef, props: t.opt(Props), width: t.opt(t.number), reactNativeWeb: t.opt(t.bool) },
       t.object({
         rect: Rect,
         scale: t.number,
