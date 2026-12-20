@@ -4,6 +4,11 @@ import Foundation
 enum CaseRPC {
   static let protocolVersion = 1
 
+  enum Appearance: String, Codable {
+    case light
+    case dark
+  }
+
   struct ClientAction: CaseNote {
     static let method = "client.action"
     var ref: DocRef
@@ -113,6 +118,7 @@ enum CaseRPC {
     var ref: DocRef
     var props: [String: JSON]?
     var width: Double?
+    var appearance: Appearance?
   }
 
   struct RenderError: Codable {
@@ -137,6 +143,7 @@ enum CaseRPC {
     var client: String?
     var device: String?
     var session: String?
+    var appearance: Appearance?
     var path: String?
     var size: [Int]?
     var sha: String?

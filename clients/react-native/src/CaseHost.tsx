@@ -9,7 +9,7 @@ import {
   type ToFrame,
 } from "@motus-kit/case";
 import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PixelRatio, Platform, View } from "react-native";
+import { Appearance, PixelRatio, Platform, View } from "react-native";
 import { Bar, useColors } from "./Bar";
 import { Browse } from "./Browse";
 import { connect } from "./connect";
@@ -52,7 +52,9 @@ function viewerOrigin(win: Window): string | undefined {
 export function CaseHost({ url, background: bg, win }: { url?: string; background?: string; win?: Window }) {
   const [viewer] = useState(() => viewerOrigin(win ?? window));
   // In the viewer, its own background shows through.
-  const background = bg ?? (viewer ? "transparent" : "#fff");
+  // The appearance a shot asked for: the OS's own when unset.
+  const [mode, setMode] = useState<"light" | "dark">();
+  const background = bg ?? (viewer ? "transparent" : mode === "dark" ? "#000" : "#fff");
   const [shown, setShown] = useState<Shown>();
   // On the device, the docs list until the server asks for a shot.
   const [shooting, setShooting] = useState(false);
@@ -71,6 +73,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     if (!address && !viewer) return;
     let mounts = 0;
     let current = "";
+    let asked: "light" | "dark" | undefined;
 
     const measure = () =>
       new Promise<Rect>((r) => {
@@ -159,9 +162,14 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     return connect(
       () => url ?? registry().url ?? address,
       {
-        render: async ({ ref, props, width }) => {
+        render: async ({ ref, props, width, appearance }) => {
           current = ref.id;
           setShooting(true);
+          if (appearance !== asked) {
+            asked = appearance;
+            setMode(appearance);
+            Appearance.setColorScheme?.(appearance ?? "unspecified");
+          }
           const r = await render(ref.id, ref.variant, props, width);
           return { ...r, scale: PixelRatio.get(), rev: "" };
         },

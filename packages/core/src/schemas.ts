@@ -47,3 +47,13 @@ export const DocPage = t.object({
   order: t.opt(t.number),
   body: t.string,
 });
+
+export const Timing = t.object({
+  wait: t.int,
+  render: t.int,
+  settle: t.int,
+  capture: t.int,
+  encode: t.int,
+});
+
+export const Appearance = t.enum("light", "dark");

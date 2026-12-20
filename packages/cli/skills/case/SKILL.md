@@ -55,6 +55,7 @@ One line per item, verb first: `shot`, `same` (pixels unchanged), `cached` (noth
 PNGs land in `.case/shots/<id>/<target>/<variant>.png`. The first of each is copied to `.case/baseline/` (committed). A later shot that differs by more than 0.1% of pixels prints a `diff` line: the share changed, the box around it, and `<variant>.crop.png`. Numbers first: `casekit diff <id>` prints a line each for share and pixel count, each changed region (`box`, picture pixels, 2x), size change, baseline age, and paths, and tree lines for words that changed; it reuses the last shot, so it is cheap. Open `crop.png` (was | now | changed, cut to the change) only if the numbers don't settle it; `side.png` is the same, whole. Never read the two PNGs. If the change is meant, `casekit accept <id>` makes it the new baseline (`--dry-run` lists what it would take); else fix the code.
 
 Sharing the server with other agents? Add `--session <you>` to `set` and `shot`: your props stay yours, and shots go to `<target>@<you>/`, held against the one baseline but never accepted.
+More than one simulator? `--device <udid|name>` shoots one. `--appearance dark` (or `light`) shoots that way into `<target>-dark/`, against its own baselines; not on Compose yet. A slow screen that times out takes `--timeout 15000` (ms; default 5000).
 Exit codes: 0 ok, 1 internal, 2 usage (read the `hint:`), 3 no client (every shot skipped), 4 render error, 5 not fresh (shoot again).
 
 ## Setup

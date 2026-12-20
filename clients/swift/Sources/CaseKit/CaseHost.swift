@@ -28,8 +28,10 @@ public struct CaseHost: View {
 
   /// The screen case shoots.
   private var stage: some View {
-    ZStack(alignment: .topLeading) {
-      background
+    let dark = model.shown?.dark == true
+    return ZStack(alignment: .topLeading) {
+      // A shot asked dark gets a dark page, unless the app gave its own.
+      dark && background == .white ? Color.black : background
       if let shown = model.shown {
         shown.view
           .frame(width: shown.width, alignment: .leading)
@@ -45,8 +47,8 @@ public struct CaseHost: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
-    // Light, as the background is: a shot doesn't change with the device's appearance.
-    .environment(\.colorScheme, .light)
+    // Light unless a shot asks dark: a shot doesn't change with the device's appearance.
+    .environment(\.colorScheme, dark ? .dark : .light)
     .transaction {
       $0.animation = nil
       $0.disablesAnimations = true

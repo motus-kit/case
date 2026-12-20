@@ -191,6 +191,27 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     ]);
   });
 
+  test("--appearance dark is what the page's media and theme see, into its own files", async () => {
+    put(
+      root,
+      "Dark.doc.tsx",
+      `import { doc } from "@motus-kit/case";
+      const css = "i { color: red } @media (prefers-color-scheme: dark) { i { color: blue } } [data-theme=dark] i { font-size: 30px }";
+      function Dark() { return <><style>{css}</style><i>Hi</i></>; }
+      export default doc(Dark, {});`,
+    );
+    const capture = run.app.handlers["shot.capture"];
+    const [light, dark] = await Promise.all(
+      [undefined, "dark" as const].map(async (appearance) => {
+        const b = await capture?.({ refs: ["Dark"], ...(appearance ? { appearance } : {}) }, ctx);
+        return b?.shots[0];
+      }),
+    );
+    expect([light?.status, dark?.status, dark?.appearance]).toEqual(["shot", "shot", "dark"]);
+    expect(dark?.path).toContain("/web-dark/");
+    expect(dark?.size?.[1]).toBeGreaterThan(light?.size?.[1] ?? 0);
+  });
+
   test("a caller that goes away drops what hadn't started, and the next run still works", async () => {
     const gone = new AbortController();
     gone.abort();

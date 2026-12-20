@@ -14,13 +14,14 @@ const list = contract.server["shots.list"].result;
 const IGNORE =
   "# Made by case. Baselines are committed, the rest is made again.\n/*\n!/.gitignore\n!/baseline/\n";
 
-/** Where a target's shots go. Two devices, or two sessions, of one target must not share files. */
+/** Where a target's shots go. Two devices, sessions or appearances of one target must not share files. */
 export const folder = (s: {
   target: string;
   device?: string | undefined;
+  appearance?: string | undefined;
   session?: string | undefined;
 }): string =>
-  `${s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target}${s.session ? `@${s.session}` : ""}`;
+  `${s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target}${s.appearance ? `-${s.appearance}` : ""}${s.session ? `@${s.session}` : ""}`;
 
 /** What a picture depends on besides the code: the OS, and a native shot's device. */
 export type Env = Record<string, string>;

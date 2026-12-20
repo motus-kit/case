@@ -12,9 +12,9 @@ import {
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import { type Job, RENDER_MS, strip, type TargetName } from "./capture";
-import type { Devices } from "./devices";
+import { type Devices, named } from "./devices";
 import type { DocEntry, Docs, Ref } from "./docs";
-import { userFrame } from "./frames";
+import { explainNative } from "./frames";
 import type { Log } from "./log";
 import { type Picture, picture } from "./pixels";
 import type { Client } from "./pool";
@@ -121,13 +121,21 @@ export class Native {
   ): Promise<Promise<ShotData>[]> {
     const of = () => [...this.#apps.values()].filter((a) => a.info.target === target);
     while (!of().length && Date.now() - this.#started < this.joinMs) await Bun.sleep(20);
-    const apps = of();
-    await Promise.all(apps.map((a) => a.found));
-    if (!apps.length)
-      return [Promise.resolve({ ref: job.name, target, status: "skip", reason: "no client" })];
+    const all = of();
+    await Promise.all(all.map((a) => a.found));
+    const names = job.device ? await Promise.all(all.map((a) => named(this.d.devices, a.info))) : [];
+    const want = job.device?.toLowerCase();
+    const apps = all.filter(
+      (a, i) => !want || [a.info.device, names[i]].some((n) => n?.toLowerCase() === want),
+    );
+    if (!apps.length) {
+      const reason = all.length ? `no client on ${job.device}; apps are on ${names.join(", ")}` : "no client";
+      return [Promise.resolve({ ref: job.name, target, status: "skip", reason })];
+    }
     // The newest app wins when two run on one device: it is the one in front.
     const byDevice = new Map(apps.map((a) => [a.info.device ?? a.info.id, a]));
-    const many = byDevice.size > 1;
+    // Shooting one of many devices keeps that device's own folder.
+    const many = new Set(all.map((a) => a.info.device ?? a.info.id)).size > 1;
     return [...byDevice.values()].map((app) => this.#one(job, app, many, fresh, signal));
   }
 
@@ -140,13 +148,14 @@ export class Native {
       target: app.info.target,
       client: app.info.id,
       ...(many && app.info.device ? { device: app.info.device } : {}),
+      ...(job.appearance ? { appearance: job.appearance } : {}),
       ...(job.session ? { session: job.session } : {}),
     };
     try {
       const { device } = app.info;
       if (!device) throw new RpcError(Code.capture, `${app.info.id} is on no device this machine can shoot`);
       const env = await (this.d.devices.describe?.(device).catch(() => ({})) ?? {});
-      const other = shots.env(folder({ target: base.target, device: base.device }), env, job);
+      const other = shots.env(folder({ ...base, session: undefined }), env, job);
       if (other) return { ...base, status: "skip", reason: other };
       await docs.fresh(job.ref.id);
       const { target } = app.info;
@@ -163,7 +172,7 @@ export class Native {
         t.wait = ms();
         // Waited its turn on the device; the caller may have gone meanwhile.
         if (signal?.aborted) throw new RpcError(Code.cancelled, "cancelled: the caller went away");
-        const now = await this.#ready(app, doc, fresh);
+        const now = await this.#ready(app, doc, fresh, job.timeout);
         const key = this.#key(now, job, props);
         if (last?.key === key) return undefined;
         return this.#take(now, doc, job, props, fresh, (n) => {
@@ -179,7 +188,7 @@ export class Native {
           ...base,
           status: "error",
           ms: ms(),
-          error: this.#explain(got.r.error ?? { message: "no image" }),
+          error: explainNative(this.d.root, got.r.error ?? { message: "no image" }),
         };
       const encode = performance.now();
       const png = got.png();
@@ -211,8 +220,9 @@ export class Native {
   }
 
   #key(app: App, job: Job, props: Record<string, Json> | undefined): string {
-    const { name, width = 0, maxEdge, capture = "" } = job;
-    return hash(JSON.stringify([name, app.session, app.epoch, props ?? null, width, maxEdge, capture]));
+    const { name, width = 0, maxEdge, capture = "", appearance = "" } = job;
+    const inputs = [name, app.session, app.epoch, props ?? null, width, maxEdge, capture, appearance];
+    return hash(JSON.stringify(inputs));
   }
 
   /** Render and shoot, again if the code changed meanwhile or the app reloaded. */
@@ -230,8 +240,9 @@ export class Native {
         ref: job.ref,
         ...(props ? { props } : {}),
         ...(job.width ? { width: job.width } : {}),
+        ...(job.appearance ? { appearance: job.appearance } : {}),
       };
-      const r = await app.client.call("render", params, RENDER_MS).catch((e: RpcError) => e);
+      const r = await app.client.call("render", params, job.timeout ?? RENDER_MS).catch((e: RpcError) => e);
       if (r instanceof Error && (r.code !== Code.noClient || attempt === 2)) throw r;
       const key = this.#key(app, job, props);
       if (!(r instanceof Error) && (!fresh || !this.#stale(app))) {
@@ -243,13 +254,13 @@ export class Native {
         const same = key === this.#key(app, job, props) && this.#apps.has(app.client);
         if (same || attempt === 2) return { png, r, app, key };
       }
-      app = await this.#ready(app, doc, fresh);
+      app = await this.#ready(app, doc, fresh, job.timeout);
     }
   }
 
   /** The app on this device, connected and running the saved code. */
-  async #ready(app: App, doc: DocEntry, fresh: boolean): Promise<App> {
-    const end = Date.now() + this.freshMs;
+  async #ready(app: App, doc: DocEntry, fresh: boolean, timeout = this.freshMs): Promise<App> {
+    const end = Date.now() + timeout;
     for (;;) {
       const here = [...this.#apps.values()].filter(
         (a) => a.info.device === app.info.device && a.info.target === app.info.target,
@@ -279,18 +290,5 @@ export class Native {
       turn.catch(() => {}),
     );
     return turn;
-  }
-
-  #explain(e: NonNullable<Rendered["error"]>): Infer<typeof import("@motus-kit/case").ErrorInfo> {
-    const local = (s: string) => s.replaceAll(`${this.d.root}/`, "");
-    const stack = e.stack && local(e.stack);
-    const componentStack = e.componentStack && local(e.componentStack);
-    const at = userFrame(stack ?? "") ?? userFrame(componentStack ?? "");
-    return {
-      ...{ code: Code.renderThrew, message: e.message },
-      ...(at ? { at } : {}),
-      ...(stack ? { stack } : {}),
-      ...(componentStack ? { componentStack } : {}),
-    };
   }
 }

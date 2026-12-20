@@ -6,6 +6,7 @@ import { bmp } from "../../../scripts/bmp";
 import { project } from "../../../scripts/tmp";
 import { readPng } from "./compare";
 import { loadConfig } from "./config";
+import type { Devices } from "./devices";
 import { Docs } from "./docs";
 import { type Bitmap, readBmp, writePng } from "./image";
 import { Log } from "./log";
@@ -30,12 +31,15 @@ type Fake = { client: Client; renders: Json[] };
 /** What an app answers to `snapshot`: bytes, or an error. */
 let snapshot: () => Uint8Array;
 let snapshots: Json[] = [];
+/** The timeout each render was given. */
+let waits: (number | undefined)[] = [];
 /** What an app says rendered. */
 let tree: string | undefined;
 function connect(id: string, device: string | undefined, ran: string, onRender = () => {}): Fake {
   const renders: Json[] = [];
   const client = {
-    async call(method: string, params: Json) {
+    async call(method: string, params: Json, ms?: number) {
+      if (method === "render") waits.push(ms);
       if (method === "snapshot") {
         snapshots.push(params);
         return snapshot();
@@ -69,6 +73,7 @@ beforeEach(async () => {
   await docs.scan();
   screens = [];
   snapshots = [];
+  waits = [];
   tree = undefined;
   snapshot = () => {
     throw new RpcError(Code.unknownMethod, "unknown method snapshot");
@@ -160,6 +165,35 @@ test("two devices shoot at once, into their own folders", async () => {
   ]);
   expect(shots.map((s) => s.device)).toEqual(["AAAAAAAA-1", "BBBBBBBB-2"]);
   expect(shots[0]?.sha).not.toBe(shots[1]?.sha);
+});
+
+test("--device picks one app by udid or name, and keeps its folder", async () => {
+  const { devices } = (native as unknown as { d: { devices: Devices } }).d;
+  devices.describe = async (u) => ({ device: u.startsWith("A") ? "iPhone 17" : "iPhone 16" });
+  connect("rn-1", "AAAAAAAA-1", "v1");
+  connect("rn-2", "BBBBBBBB-2", "v1");
+  const by = async (device: string) =>
+    Promise.all(await native.shoot({ ...job, device }, "react-native", true));
+  expect((await by("BBBBBBBB-2")).map((s) => s.device)).toEqual(["BBBBBBBB-2"]);
+  expect((await by("iphone 17")).map((s) => s.client)).toEqual(["rn-1"]);
+  expect((await by("Pixel 9"))[0]?.reason).toBe("no client on Pixel 9; apps are on iPhone 17, iPhone 16");
+});
+
+test("--appearance goes to the app, into its own folder; --timeout bounds the render", async () => {
+  const a = connect("rn-1", "D1", "v1");
+  const [light] = await shoot();
+  const [dark] = await Promise.all(
+    await native.shoot({ ...job, appearance: "dark", timeout: 9000 }, "react-native", true),
+  );
+  expect(dark).toMatchObject({
+    status: "shot",
+    appearance: "dark",
+    path: ".case/shots/Button/react-native-dark/default.png",
+  });
+  expect(light?.path).toBe(".case/shots/Button/react-native/default.png");
+  expect(a.renders.at(-1)).toMatchObject({ appearance: "dark" });
+  expect(a.renders[0]).not.toHaveProperty("appearance");
+  expect(waits).toEqual([5000, 9000]);
 });
 
 test("one device shoots one ref at a time", async () => {

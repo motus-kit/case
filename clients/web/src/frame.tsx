@@ -38,6 +38,14 @@ export function boot(provider?: Provider | (Provider | undefined)[], failed?: Er
   else embedded(new Host(provider, false, failed));
 }
 
+/** The page's theme as the viewer sets it, so a doc's dark styles apply. */
+function scheme(mode: string | undefined): void {
+  const page = document.documentElement;
+  if (mode) page.dataset.theme = mode;
+  else delete page.dataset.theme;
+  page.style.colorScheme = mode ?? "";
+}
+
 function capture(host: Host, device: string): void {
   let current = "";
   let ready: Promise<unknown> = Promise.resolve();
@@ -46,9 +54,10 @@ function capture(host: Host, device: string): void {
   connect(
     "capture",
     {
-      render: async ({ ref, props, width }) => {
+      render: async ({ ref, props, width, appearance }) => {
         // A reload that failed, say mid-restart, is tried again rather than failing every render after.
         await ready.catch(() => (ready = load()));
+        scheme(appearance);
         current = ref.id;
         const target = { ...ref, ...(props ? { props } : {}), ...(width ? { width } : {}) };
         const r = await host.render(target, true);
@@ -91,9 +100,7 @@ function embedded(host: Host): void {
     else if (e.data.case === "render") {
       target = e.data.target;
       // Matches the iframe's own scheme, or the browser paints it opaque.
-      const page = document.documentElement;
-      page.dataset.theme = e.data.mode;
-      page.style.colorScheme = e.data.mode;
+      scheme(e.data.mode);
     } else return;
     await render();
   });

@@ -98,7 +98,21 @@ export const capture = (a: Args, refs: string[]): Params<ServerMethods["shot.cap
   ...(a.capture ? { capture: side(String(a.capture)) } : {}),
   ...(a.session ? { session: String(a.session) } : {}),
   ...(a["new-env"] ? { newEnv: true } : {}),
+  ...(a.device ? { device: String(a.device) } : {}),
+  ...(a.appearance ? { appearance: scheme(String(a.appearance)) } : {}),
+  ...(a.timeout ? { timeout: ms(String(a.timeout)) } : {}),
 });
+
+function scheme(text: string): "light" | "dark" {
+  if (text === "light" || text === "dark") return text;
+  throw new Usage(`--appearance is light or dark, not "${text}"`);
+}
+
+function ms(text: string): number {
+  const n = Number(text);
+  if (Number.isInteger(n) && n > 0) return n;
+  throw new Usage(`--timeout is a whole number of ms, not "${text}"`);
+}
 
 function keep(s: ShotData, fields: string): object {
   return Object.fromEntries(Object.entries(s).filter(([k]) => fields.split(",").includes(k)));

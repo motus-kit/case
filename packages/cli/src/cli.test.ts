@@ -251,3 +251,16 @@ test("help stays short", () => {
   expect(summary([ok, bad], 1234, "r9")).toBe("summary 1 shot 1 error 1.2s r9");
   expect(shotLines(skip, "r1")).toEqual(["skip ios Button no client"]);
 });
+
+test("check takes --device, --appearance and --timeout, and says what they take", async () => {
+  const f = fake([ok]);
+  await main(["check", "--device", "iPhone 17", "--appearance", "dark", "--timeout", "9000"], f.io);
+  expect(f.calls[0]).toEqual([
+    "shot.capture",
+    { refs: [], all: true, device: "iPhone 17", appearance: "dark", timeout: 9000 },
+  ]);
+  const g = fake();
+  expect(await main(["shot", "A", "--appearance", "dim"], g.io)).toBe(2);
+  expect(await main(["shot", "A", "--timeout", "soon"], g.io)).toBe(2);
+  expect(g.lines.join("\n")).toContain('--appearance is light or dark, not "dim"');
+});

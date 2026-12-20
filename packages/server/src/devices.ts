@@ -30,3 +30,13 @@ export function localDevices(): Devices {
     close: () => android.close(),
   };
 }
+
+/** A device's name as simctl or adb lists it, else its id: what `--device` matches. */
+export async function named(
+  devices: Devices,
+  app: { id: string; device?: string | undefined },
+): Promise<string> {
+  if (!app.device) return app.id;
+  const e = await (devices.describe?.(app.device).catch(() => ({})) ?? {});
+  return (e as Record<string, string>).device ?? app.device;
+}

@@ -10,7 +10,14 @@ import { single } from "./util";
 
 type Methods = "call" | "notify" | "close" | "receive";
 export type Client = Pick<Peer<ClientMethods, ServerMethods, unknown>, Methods>;
-export type Page = { name: string; session: string; client: Client; clientId: string; width: number };
+export type Page = {
+  name: string;
+  session: string;
+  client: Client;
+  clientId: string;
+  width: number;
+  appearance?: string | undefined;
+};
 type Slot = { session: string; target: string; page?: Page; busy: boolean };
 type Waiter = { resolve(p: Page): void; reject(e: Error): void };
 
@@ -146,6 +153,14 @@ export class Pool {
     if (p.width === width) return;
     await this.#browser?.viewport(p.session, width, 800);
     p.width = width;
+  }
+
+  /** prefers-color-scheme as the OS would set it; unset, the browser's own. */
+  async setAppearance(p: Page, appearance: string | undefined): Promise<void> {
+    if (p.appearance === appearance || !this.#browser) return;
+    const features = [{ name: "prefers-color-scheme", value: appearance ?? "" }];
+    await this.#browser.send("Emulation.setEmulatedMedia", { features }, p.session);
+    p.appearance = appearance;
   }
 
   async screenshot(p: Page, clip: object, beyond: boolean): Promise<Uint8Array> {

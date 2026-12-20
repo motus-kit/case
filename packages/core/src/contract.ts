@@ -1,8 +1,8 @@
 // The one JSON-RPC contract. CLI, agents, clients and codegen all read it from here.
-import { Config, Diff, DocPage, Rect } from "./schemas";
+import { Appearance, Config, Diff, DocPage, Rect, Timing } from "./schemas";
 import { type Infer, type InferShape, type Schema, type Shape, t } from "./t";
 
-export { Config, Diff, DocPage, Rect };
+export { Appearance, Config, Diff, DocPage, Rect, Timing };
 
 export const Target = t.enum("web", "react-native", "ios", "android");
 export const LogLevel = t.enum("error", "warn", "info", "debug");
@@ -101,14 +101,6 @@ export const Status = t.object({
   stale: t.opt(t.array(DocRef)),
 });
 
-export const Timing = t.object({
-  wait: t.int,
-  render: t.int,
-  settle: t.int,
-  capture: t.int,
-  encode: t.int,
-});
-
 export const Shot = t.object({
   ref: t.string,
   target: Target,
@@ -118,6 +110,8 @@ export const Shot = t.object({
   device: t.opt(t.string),
   /** The session it was shot in, with that session's props. */
   session: t.opt(t.string),
+  /** Set when it was shot light or dark on purpose. */
+  appearance: t.opt(Appearance),
   path: t.opt(t.string),
   size: t.opt(t.array(t.int)),
   sha: t.opt(t.string),
@@ -224,6 +218,12 @@ export const contract = {
         session: t.opt(t.string),
         /** Makes this OS (web) or device and OS (native) the baselines'; unset, shots from another are skipped. */
         newEnv: t.opt(t.bool),
+        /** Only the app on this device: its udid or name. */
+        device: t.opt(t.string),
+        /** Light or dark, as the OS would set it. Unset, the app's own. */
+        appearance: t.opt(Appearance),
+        /** How long a render may take, and an app may take to run the saved code, in ms. */
+        timeout: t.opt(t.int),
       },
       Batch,
     ),
@@ -270,7 +270,7 @@ export const contract = {
   /** Called by the server on a connected client. */
   client: {
     render: fn(
-      { ref: DocRef, props: t.opt(Props), width: t.opt(t.number) },
+      { ref: DocRef, props: t.opt(Props), width: t.opt(t.number), appearance: t.opt(Appearance) },
       t.object({
         rect: Rect,
         scale: t.number,
