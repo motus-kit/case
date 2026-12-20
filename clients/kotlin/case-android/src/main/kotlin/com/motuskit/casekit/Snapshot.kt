@@ -33,7 +33,8 @@ internal suspend fun View.snapshot(q: CaseRPC.Snapshot): ByteArray {
     viewTreeObserver.registerFrameCommitCallback { if (c.isActive) c.resume(Unit) }
     invalidate()
   }
-  val scale = min(1f, q.maxEdge.toFloat() / max(from.width(), from.height()))
+  // maxEdge caps the width, so a tall picture stays sharp; 16384 px caps the height.
+  val scale = minOf(1f, q.maxEdge.toFloat() / from.width(), 16384f / from.height())
   val size = { n: Int -> max(1, (n * scale).toInt()) }
   val to = Bitmap.createBitmap(size(from.width()), size(from.height()), Bitmap.Config.ARGB_8888)
   val status = suspendCancellableCoroutine { c ->

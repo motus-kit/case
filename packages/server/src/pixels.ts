@@ -3,7 +3,7 @@ import { type ClientMethods, Code, type Result, RpcError } from "@motus-kit/case
 import { type Job, PAD, RENDER_MS } from "./capture";
 import { readPng } from "./compare";
 import type { Devices } from "./devices";
-import { type Bitmap, clip, crop, writePng } from "./image";
+import { type Bitmap, clip, crop, shrink, writePng } from "./image";
 import type { Client } from "./pool";
 
 type Rendered = Result<ClientMethods["render"]>;
@@ -44,10 +44,10 @@ function cut(bmp: Bitmap, { rect, scale }: Rendered, maxEdge: number): Uint8Arra
   return writePng(crop(bmp, on, maxEdge));
 }
 
-/** A client's picture, no edge longer than `maxEdge`: React Native's view-shot can't be told. */
+/** A client's picture, shrunk by `shrink`: React Native's view-shot can't be told. */
 export function fit(png: Uint8Array, maxEdge: number): Uint8Array {
   const v = new DataView(png.buffer, png.byteOffset, png.byteLength);
-  if (png.length < 24 || Math.max(v.getUint32(16), v.getUint32(20)) <= maxEdge) return png;
+  if (png.length < 24 || shrink(v.getUint32(16), v.getUint32(20), maxEdge) === 1) return png;
   const { width, height, data } = readPng(png);
   const bitmap: Bitmap = { width, height, data, row: (y) => y * width * 4, order: [0, 1, 2] };
   return writePng(crop(bitmap, { x: 0, y: 0, width, height }, maxEdge));

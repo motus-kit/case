@@ -83,8 +83,7 @@ const MARGIN = 16;
 
 /** Differing pixel share and count, where, and pictures of it: was, now and marks side by side, whole and cropped to the change. */
 export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
-  const a = readPng(baseline);
-  const b = readPng(shot);
+  const [a, b] = alike(readPng(baseline), readPng(shot));
   const width = Math.max(a.width, b.width);
   const height = Math.max(a.height, b.height);
   const out = new Uint8Array(width * height * 3);
@@ -149,6 +148,35 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
     sizes: [a.width, a.height, b.width, b.height],
     ...(changed ? { box, boxes: regions(tiles, tw), crop: crop(side, width, height, box) } : {}),
   };
+}
+
+/** The two at one scale: a shot taken with another --max-edge is the same picture, not a change. */
+function alike(a: Rgba, b: Rgba): [Rgba, Rgba] {
+  if (a.width === b.width && a.height === b.height) return [a, b];
+  const [big, small] = a.width > b.width ? [a, b] : [b, a];
+  if (Math.abs((big.height * small.width) / big.width - small.height) > 1) return [a, b];
+  const less = shrunk(big, small.width, small.height);
+  return big === a ? [less, b] : [a, less];
+}
+
+/** Each pixel the mean of those it covers. */
+function shrunk(img: Rgba, width: number, height: number): Rgba {
+  const data = new Uint8Array(width * height * 4);
+  const [sx, sy] = [img.width / width, img.height / height];
+  for (let y = 0; y < height; y++) {
+    const [top, bottom] = [Math.floor(y * sy), Math.max(Math.floor(y * sy) + 1, Math.floor((y + 1) * sy))];
+    for (let x = 0; x < width; x++) {
+      const [left, right] = [Math.floor(x * sx), Math.max(Math.floor(x * sx) + 1, Math.floor((x + 1) * sx))];
+      const sum = [0, 0, 0, 0];
+      for (let j = top; j < Math.min(bottom, img.height); j++)
+        for (let i = left; i < Math.min(right, img.width); i++)
+          for (let k = 0; k < 4; k++)
+            sum[k] = (sum[k] as number) + (img.data[(j * img.width + i) * 4 + k] as number);
+      const n = (Math.min(bottom, img.height) - top) * (Math.min(right, img.width) - left);
+      for (let k = 0; k < 4; k++) data[(y * width + x) * 4 + k] = (sum[k] as number) / n + 0.5;
+    }
+  }
+  return { width, height, data };
 }
 
 /** Touching changed tiles joined into boxes, biggest first, at most `max`. */

@@ -14,6 +14,7 @@ import {
 import { displayPath } from "./bundle";
 import { type Docs, type Ref, refName } from "./docs";
 import { mapStack, userFrame } from "./frames";
+import { shrink } from "./image";
 import type { Log } from "./log";
 import type { Native } from "./native";
 import type { Page, Pool } from "./pool";
@@ -257,7 +258,7 @@ export class Capture {
     const y = Math.max(0, r.y - PAD);
     const width = Math.ceil(r.x + r.width + PAD - x);
     const height = Math.ceil(r.y + r.height + PAD - y);
-    const scale = Math.min(1, job.maxEdge / (Math.max(width, height) * SCALE));
+    const scale = 1 / shrink(width * SCALE, height * SCALE, job.maxEdge);
     const beyond = x + width > page.width || y + height > 800;
     return this.d.pool.screenshot(page, { x, y, width, height, scale }, beyond);
   }

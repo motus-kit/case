@@ -69,3 +69,11 @@ test("no change: no box, no crop", () => {
   const d = diff(picture(20, 10), picture(20, 10));
   expect([d.pixels, d.box, d.boxes, d.crop]).toEqual([0, undefined, undefined, undefined]);
 });
+
+test("a shot at another scale is compared at the baseline's", () => {
+  const big = picture(40, 80, [[0, 0, 20]]);
+  const d = diff(picture(20, 40, [[0, 0, 10]]), big);
+  expect([d.sizes, d.pixels]).toEqual([[20, 40, 20, 40], 0]);
+  expect(diff(big, picture(20, 40, [[10, 10, 10]])).box).toEqual({ x: 0, y: 0, width: 20, height: 20 });
+  expect(diff(picture(20, 40), picture(40, 40)).sizes).toEqual([20, 40, 40, 40]);
+});

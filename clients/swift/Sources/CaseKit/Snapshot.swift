@@ -22,7 +22,8 @@
     let format = UIGraphicsImageRendererFormat()
     format.opaque = true
     format.preferredRange = .standard
-    format.scale = min(scale, CGFloat(q.maxEdge) / max(box.width, box.height))
+    // maxEdge caps the width, so a tall picture stays sharp; 16384 px caps the height.
+    format.scale = min(scale, CGFloat(q.maxEdge) / box.width, 16384 / box.height)
     let whole = CGRect(origin: .init(x: -box.minX, y: -box.minY), size: window.bounds.size)
     let image = UIGraphicsImageRenderer(size: box.size, format: format).image { _ in
       window.drawHierarchy(in: whole, afterScreenUpdates: true)

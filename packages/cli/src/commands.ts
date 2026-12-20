@@ -120,7 +120,7 @@ screenshots, held against .case/baseline
   --all                    every doc
   --target web,…           only these targets
   --width n                canvas width
-  --max-edge n             scale down past this many pixels
+  --max-edge n             scale down past this many pixels wide (default 1568)
   --capture device|client  who draws the shot
   --no-fresh               don't wait for the latest edit
   --session name           shoot with that session's props, into its own files
