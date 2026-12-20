@@ -98,6 +98,7 @@ export const capture = (a: Args, refs: string[]): Params<ServerMethods["shot.cap
   ...(a.capture ? { capture: side(String(a.capture)) } : {}),
   ...(a.session ? { session: String(a.session) } : {}),
   ...(a["new-env"] ? { newEnv: true } : {}),
+  ...(a["add-env"] ? { addEnv: true } : {}),
   ...(a.device ? { device: String(a.device) } : {}),
   ...(a.appearance ? { appearance: scheme(String(a.appearance)) } : {}),
   ...(a.timeout ? { timeout: ms(String(a.timeout)) } : {}),

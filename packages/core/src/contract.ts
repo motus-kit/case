@@ -1,11 +1,10 @@
 // The one JSON-RPC contract. CLI, agents, clients and codegen all read it from here.
-import { Appearance, Config, Diff, DocPage, Rect, Timing } from "./schemas";
+import { Appearance, Config, Diff, DocPage, LogLevel, LogLine, Rect, Timing } from "./schemas";
 import { type Infer, type InferShape, type Schema, type Shape, t } from "./t";
 
-export { Appearance, Config, Diff, DocPage, Rect, Timing };
+export { Appearance, Config, Diff, DocPage, LogLevel, LogLine, Rect, Timing };
 
 export const Target = t.enum("web", "react-native", "ios", "android");
-export const LogLevel = t.enum("error", "warn", "info", "debug");
 export const DocRef = t.object({ id: t.string, variant: t.opt(t.string) });
 export const Props = t.record(t.json);
 /** Source files a client has run, and a hash of the text it ran. */
@@ -112,6 +111,8 @@ export const Shot = t.object({
   session: t.opt(t.string),
   /** Set when it was shot light or dark on purpose. */
   appearance: t.opt(Appearance),
+  /** The environment whose own baselines it is held against (`--add-env`). */
+  env: t.opt(t.string),
   path: t.opt(t.string),
   size: t.opt(t.array(t.int)),
   sha: t.opt(t.string),
@@ -131,15 +132,6 @@ export const Shot = t.object({
 });
 
 export const Batch = t.object({ req: t.string, ms: t.int, shots: t.array(Shot) });
-
-export const LogLine = t.object({
-  time: t.string,
-  level: LogLevel,
-  verb: t.string,
-  text: t.string,
-  req: t.opt(t.string),
-  count: t.opt(t.int),
-});
 
 /** What a web page needs to load docs. Served at /manifest.json, not over RPC. */
 export const Manifest = t.object({
@@ -218,6 +210,8 @@ export const contract = {
         session: t.opt(t.string),
         /** Makes this OS (web) or device and OS (native) the baselines'; unset, shots from another are skipped. */
         newEnv: t.opt(t.bool),
+        /** Gives this OS or device and OS baselines of its own, beside the others'. */
+        addEnv: t.opt(t.bool),
         /** Only the app on this device: its udid or name. */
         device: t.opt(t.string),
         /** Light or dark, as the OS would set it. Unset, the app's own. */

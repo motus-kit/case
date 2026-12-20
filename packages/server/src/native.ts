@@ -155,8 +155,9 @@ export class Native {
       const { device } = app.info;
       if (!device) throw new RpcError(Code.capture, `${app.info.id} is on no device this machine can shoot`);
       const env = await (this.d.devices.describe?.(device).catch(() => ({})) ?? {});
-      const other = shots.env(folder({ ...base, session: undefined }), env, job);
-      if (other) return { ...base, status: "skip", reason: other };
+      const at = shots.env(folder({ ...base, session: undefined }), env, job);
+      if (at.skip) return { ...base, status: "skip", reason: at.skip };
+      if (at.env) Object.assign(base, { env: at.env });
       await docs.fresh(job.ref.id);
       const { target } = app.info;
       const doc = docs.of(job.ref.id).find((e) => e.platforms.includes(target));

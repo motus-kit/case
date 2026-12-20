@@ -26,7 +26,7 @@ type Method = (typeof contract.server)["shot.capture"];
 type Deps = { root: string; docs: Docs; web: Web; pool: Pool; native: Native; shots: Shots; log: Log };
 export type Job = { ref: Ref; name: string; maxEdge: number } & Pick<
   Params<Method>,
-  "width" | "capture" | "session" | "newEnv" | "device" | "appearance" | "timeout"
+  "width" | "capture" | "session" | "newEnv" | "addEnv" | "device" | "appearance" | "timeout"
 >;
 type Rendered = Result<ClientMethods["render"]>;
 
@@ -73,6 +73,7 @@ export class Capture {
         const opt = {
           ...(session ? { session } : {}),
           ...(q.newEnv ? { newEnv: true } : {}),
+          ...(q.addEnv ? { addEnv: true } : {}),
           ...(device ? { device } : {}),
           ...(appearance ? { appearance } : {}),
           ...(timeout ? { timeout } : {}),
@@ -135,8 +136,9 @@ export class Capture {
       ...(job.appearance ? { appearance: job.appearance } : {}),
       ...(job.session ? { session: job.session } : {}),
     };
-    const other = shots.env("web", { os: process.platform }, job);
-    if (other) return { ...base, status: "skip", reason: other };
+    const at = shots.env(folder({ ...base, session: undefined }), { os: process.platform }, job);
+    if (at.skip) return { ...base, status: "skip", reason: at.skip };
+    if (at.env) Object.assign(base, { env: at.env });
     const start = performance.now();
     const doc = docs.of(job.ref.id).find((e) => e.platforms.includes("web"));
     const entry = web.manifest.docs[job.ref.id];

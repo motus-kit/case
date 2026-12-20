@@ -144,6 +144,7 @@ enum CaseRPC {
     var device: String?
     var session: String?
     var appearance: Appearance?
+    var env: String?
     var path: String?
     var size: [Int]?
     var sha: String?

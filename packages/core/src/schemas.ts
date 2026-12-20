@@ -57,3 +57,14 @@ export const Timing = t.object({
 });
 
 export const Appearance = t.enum("light", "dark");
+
+export const LogLevel = t.enum("error", "warn", "info", "debug");
+
+export const LogLine = t.object({
+  time: t.string,
+  level: LogLevel,
+  verb: t.string,
+  text: t.string,
+  req: t.opt(t.string),
+  count: t.opt(t.int),
+});

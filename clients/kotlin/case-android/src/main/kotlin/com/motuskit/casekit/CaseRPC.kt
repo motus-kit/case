@@ -377,6 +377,7 @@ internal object CaseRPC {
     val device: String? = null,
     val session: String? = null,
     val appearance: Appearance? = null,
+    val env: String? = null,
     val path: String? = null,
     val size: List<Int>? = null,
     val sha: String? = null,
@@ -392,7 +393,7 @@ internal object CaseRPC {
     val tree: ShotTree? = null,
   ) : Writable {
     override val json
-      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "session" to session, "appearance" to appearance, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff, "tree" to tree)
+      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "session" to session, "appearance" to appearance, "env" to env, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff, "tree" to tree)
 
     companion object {
       fun read(n: Node) =
@@ -404,6 +405,7 @@ internal object CaseRPC {
           device = n.optional("device")?.let { it.string() },
           session = n.optional("session")?.let { it.string() },
           appearance = n.optional("appearance")?.let { Appearance.read(it) },
+          env = n.optional("env")?.let { it.string() },
           path = n.optional("path")?.let { it.string() },
           size = n.optional("size")?.let { it.list { it.int() } },
           sha = n.optional("sha")?.let { it.string() },
