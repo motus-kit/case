@@ -193,3 +193,31 @@ test("a restart takes unchanged docs from the cache and reads changed ones", asy
   await next.scan();
   expect(next.list({ props: true }).map((x) => x.props?.title)).toEqual(["kept", "b2"]);
 });
+
+test("a doc that failed is read again once what it imports is fixed, and after a restart", async () => {
+  const { root, d } = await docs({
+    "A.doc.tsx": `${head}import { t } from "./A.fx"; export default doc(() => null, { props: { t } });`,
+    "A.fx.ts": `export const t = ;`,
+  });
+  expect(d.all()[0]?.error).toBeTruthy();
+  d.close();
+  put(root, "A.fx.ts", `export const t = "ok";`);
+  const next = new Docs(await loadConfig(root));
+  open.push(next);
+  await next.scan();
+  expect(next.list({ props: true })[0]?.props?.t).toBe("ok");
+  put(root, "A.fx.ts", `export const t = ;`);
+  await next.refresh(join(root, "A.doc.tsx"));
+  put(root, "A.fx.ts", `export const t = "again";`);
+  // The watcher saw only the fixture: the doc that failed must still be read again.
+  expect(next.dependents(join(root, "A.fx.ts"))).toEqual([join(root, "A.doc.tsx")]);
+  await next.fresh("A");
+  expect(next.list({ props: true })[0]?.props?.t).toBe("again");
+});
+
+test("a variant saved before the watcher says so is found", async () => {
+  const { root, d } = await docs({ "A.doc.tsx": `${head}export default doc(() => null)` });
+  await Bun.sleep(5);
+  put(root, "A.doc.tsx", `${head}export default doc(() => null, { variants: { full: {} } })`);
+  expect(await d.find("A:full")).toEqual([{ id: "A", variant: "full" }]);
+});

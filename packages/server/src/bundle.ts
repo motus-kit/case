@@ -73,7 +73,11 @@ export async function bundle(file: string): Promise<Bundle> {
     plugins: [stubs()],
   });
   const out = r.outputs[0];
-  if (!r.success || !out) throw new Error(buildError(r.logs));
+  if (!r.success || !out) {
+    // What it failed on is an input too: fixing it must read the doc again.
+    const at = r.logs.flatMap((l) => (l.position?.file ? [resolve(process.cwd(), l.position.file)] : []));
+    throw Object.assign(new Error(buildError(r.logs)), { inputs: [file, ...new Set(at)] });
+  }
   const inputs = Object.keys(r.metafile?.inputs ?? {}).filter((f) => !f.startsWith("case-stub:"));
   return { code: await out.text(), inputs: inputs.map((f) => resolve(process.cwd(), f)) };
 }
