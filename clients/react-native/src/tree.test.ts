@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Host, tree } from "./tree";
+import { type Host, overflow, tree } from "./tree";
 
 const el = (nodeName: string, x: number, props: Record<string, unknown> = {}, ...kids: Host[]): Host => ({
   nodeType: 1,
@@ -63,4 +63,17 @@ test("an app before the node APIs sends no tree", () => {
 test("Fabric's Paragraph is a Text, nested Texts and all", () => {
   const root = el("RN:View", 0, {}, el("RN:Paragraph", 2, {}, raw("12.4"), el("RN:Text", 0, {}, raw(" km"))));
   expect(tree(root)).toBe('text "12.4 km" 2,2 40x20');
+});
+
+test("a screen's overflow is its tallest scroll view's hidden part", () => {
+  const scroll = (scrollHeight: number, clientHeight: number, ...kids: Host[]): Host => ({
+    ...el("RN:RCTScrollView", 0, {}, ...kids),
+    scrollHeight,
+    clientHeight,
+  });
+  expect(overflow(el("RN:View", 0, {}, scroll(2400, 800, scroll(300, 300))))).toBe(1600);
+  expect(overflow(el("RN:View", 0, {}, { ...el("RN:View", 0), scrollHeight: 900, clientHeight: 10 }))).toBe(
+    0,
+  );
+  expect(overflow(undefined)).toBe(0);
 });

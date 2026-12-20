@@ -6,6 +6,8 @@ export type Host = {
   textContent?: string | null;
   childNodes?: ArrayLike<Host>;
   getBoundingClientRect?(): Box;
+  scrollHeight?: number;
+  clientHeight?: number;
   __internalInstanceHandle?: { memoizedProps?: Record<string, unknown> } | null;
 };
 
@@ -79,4 +81,16 @@ export function tree(root: Host): string | undefined {
   };
   for (const c of Array.from(root.childNodes)) walk(c, 0);
   return out.join("\n");
+}
+
+/** How much more a scroll view in the tree holds than it shows: what a `canvas: { height: "content" }` shot grows by. */
+export function overflow(root: Host | null | undefined): number {
+  let most = 0;
+  const walk = (n: Host): void => {
+    if (/ScrollView/.test(n.nodeName ?? "") && n.scrollHeight && n.clientHeight)
+      most = Math.max(most, n.scrollHeight - n.clientHeight);
+    for (const c of Array.from(n.childNodes ?? [])) walk(c);
+  };
+  if (root) walk(root);
+  return most;
 }

@@ -212,6 +212,19 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     expect(dark?.size?.[1]).toBeGreaterThan(light?.size?.[1] ?? 0);
   });
 
+  test("canvas height: a screen's own height, or as long as what it scrolls", async () => {
+    const body = `<div style={{ height: "100%", overflowY: "auto" }}><div style={{ height: 3000 }} /></div>`;
+    for (const [name, height] of Object.entries({ Screen: "screen", Long: "content" }))
+      put(
+        root,
+        `${name}.doc.tsx`,
+        `import { doc } from "@motus-kit/case"; export default doc(() => ${body}, { canvas: { width: 300, height: "${height}" } });`,
+      );
+    const b = await run.app.handlers["shot.capture"]?.({ refs: ["Screen", "Long"] }, ctx);
+    const [high = 0, long = 0] = (b?.shots ?? []).map((s) => s.size?.[1] ?? 0);
+    expect([high > 500, 3000 > high, long >= 3000]).toEqual([true, true, true]);
+  });
+
   test("a caller that goes away drops what hadn't started, and the next run still works", async () => {
     const gone = new AbortController();
     gone.abort();

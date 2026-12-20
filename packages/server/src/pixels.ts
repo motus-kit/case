@@ -17,9 +17,7 @@ export async function picture(
   r: Rendered,
 ): Promise<Picture> {
   if (job.capture !== "device") {
-    const png = await app.client
-      .call("snapshot", { rect: padded(r.rect), maxEdge: job.maxEdge }, RENDER_MS)
-      .catch((e: RpcError) => e);
+    const png = await tiles(app.client, padded(r.rect), r.scale, job.maxEdge).catch((e: RpcError) => e);
     if (!(png instanceof Error)) return () => fit(png, job.maxEdge);
     // React Native, and old Android, can't take their own picture.
     if (png.code !== Code.unknownMethod) throw png;
@@ -27,6 +25,39 @@ export async function picture(
   }
   const bmp = await devices.screen(app.info.device ?? "");
   return () => cut(bmp, r, job.maxEdge);
+}
+
+/** The most pixels high one picture is taken in: past 8192 a device's renderer gives up. */
+export const TILE = 4096;
+
+/** The app's own picture, in tiles of TILE pixels high stitched top to bottom when it is taller. */
+async function tiles(client: Client, rect: Rendered["rect"], scale: number, maxEdge: number) {
+  const step = Math.floor(TILE / (scale || 1));
+  if (rect.height <= step * 2) return client.call("snapshot", { rect, maxEdge }, RENDER_MS);
+  const parts: Uint8Array[] = [];
+  for (let y = 0; y < rect.height; y += step) {
+    const tile = { ...rect, y: rect.y + y, height: Math.min(step, rect.height - y) };
+    parts.push(await client.call("snapshot", { rect: tile, maxEdge }, RENDER_MS));
+  }
+  return stitch(parts);
+}
+
+/** Pictures one above the next, at the first one's width. */
+export function stitch(pngs: Uint8Array[]): Uint8Array {
+  const all = pngs.map(readPng);
+  const width = all[0]?.width ?? 0;
+  const height = all.reduce((n, p) => n + p.height, 0);
+  const data = new Uint8Array(width * height * 3);
+  let at = 0;
+  for (const p of all)
+    for (let y = 0; y < p.height; y++)
+      for (let x = 0; x < width; x++, at += 3) {
+        const i = (y * p.width + Math.min(x, p.width - 1)) * 4;
+        data[at] = p.data[i] as number;
+        data[at + 1] = p.data[i + 1] as number;
+        data[at + 2] = p.data[i + 2] as number;
+      }
+  return writePng({ width, height, data });
 }
 
 const padded = (r: Rendered["rect"]) => ({
