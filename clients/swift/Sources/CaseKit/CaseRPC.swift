@@ -119,6 +119,7 @@ enum CaseRPC {
     var props: [String: JSON]?
     var width: Double?
     var appearance: Appearance?
+    var screen: Bool?
   }
 
   struct RenderError: Codable {

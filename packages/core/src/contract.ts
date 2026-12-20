@@ -264,7 +264,14 @@ export const contract = {
   /** Called by the server on a connected client. */
   client: {
     render: fn(
-      { ref: DocRef, props: t.opt(Props), width: t.opt(t.number), appearance: t.opt(Appearance) },
+      {
+        ref: DocRef,
+        props: t.opt(Props),
+        width: t.opt(t.number),
+        appearance: t.opt(Appearance),
+        /** The picture is the device's whole screen: a `canvas: { height: "screen" }` doc fills it, over the client's own bar. */
+        screen: t.opt(t.bool),
+      },
       t.object({
         rect: Rect,
         scale: t.number,

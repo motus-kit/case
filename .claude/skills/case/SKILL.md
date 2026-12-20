@@ -68,7 +68,7 @@ SwiftUI: the case repo as a Swift package, `CaseKit` linked, `CasePlugin` as a b
 
 Compose: `debugImplementation` of `com.motus-kit:case-android`, `kspDebug` of `com.motus-kit:case-ksp`. A `.doc.kt` is an `@CaseDoc` object: `Props` data class, `variants`, `@Composable Render(p)`. Then the same as SwiftUI with `--target android`, on an emulator or device that `adb devices` lists.
 
-SwiftUI and Compose shots are drawn by the app: no status bar, keyboard, or Compose dialogs and popups. Add `--capture device` to shoot the device's screen instead.
+SwiftUI and Compose shots are drawn by the app: no status bar, keyboard, or Compose dialogs and popups. Add `--capture device` to shoot the device's screen instead. On React Native too: with `canvas: { height: "screen" }` the doc fills the whole screen, so its sheets, alerts, menus and the status bar are in the shot (add a `steps` tap and `wait` to open one).
 
 `set` values last until `--reset` and change later shots, so reset when done.
 

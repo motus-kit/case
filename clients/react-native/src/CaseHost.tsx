@@ -27,7 +27,9 @@ import { bytes, viewShot } from "./snapshot";
 import { player } from "./steps";
 import { type Host, overflow, tree } from "./tree";
 
-type Shown = { key: number; el: ReactNode; width?: number; height?: number; start?: boolean; done(): void };
+/** `whole`: drawn as the app's whole screen, for a picture of the device's screen. */
+type Size = { width?: number; height?: number };
+type Shown = Size & { key: number; el: ReactNode; start?: boolean; whole?: boolean; done(): void };
 /** Part of the picture, `top` down from its own top: a tall one is taken in tiles. */
 type Tile = { cut?: { top: number; height: number }; done(): void };
 type Rendered = { rect: Rect; settle: number; error?: Infer<typeof RenderError>; tree?: string };
@@ -74,6 +76,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
   const framed = useRef<ComponentRef<typeof View>>(null);
   const failure = useRef<Failure>(undefined);
   const resized = useRef<() => void>(undefined);
+  const screen = useRef(false);
   const address = url ?? registry().url;
 
   useLayoutEffect(() => shown?.done(), [shown]);
@@ -139,7 +142,8 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
         await new Promise<void>((done) => {
           const start = doc.canvas?.align === "start";
           const size = { ...(wide ? { width: wide } : {}), ...(high ? { height: high } : {}) };
-          setShown({ key: ++mounts, el, done, start, ...size });
+          const whole = screen.current && tall === "screen";
+          setShown({ key: ++mounts, el, done, start, whole, ...size });
         });
       } catch (e) {
         failure.current = { e: e as Error };
@@ -199,8 +203,9 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     return connect(
       () => url ?? registry().url ?? address,
       {
-        render: async ({ ref, props, width, appearance }) => {
+        render: async ({ ref, props, width, appearance, screen: all }) => {
           current = ref.id;
+          screen.current = Boolean(all);
           setShooting(true);
           if (appearance !== asked) {
             asked = appearance;
@@ -242,6 +247,20 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     ? { padding: shown?.width ? 0 : 16, alignItems: "center" as const }
     : { paddingHorizontal: 16 };
   if (!viewer && !shooting) return <Browse background={bg} />;
+  const doc = (
+    <Boundary key={shown?.key} onError={onError}>
+      {shown?.el}
+    </Boundary>
+  );
+  // The screen's picture shows what the app draws over it too: a sheet, an alert, a menu.
+  if (shown?.whole)
+    return (
+      <View ref={framed} collapsable={false} style={{ flex: 1, backgroundColor: background }}>
+        <View ref={box} collapsable={false} style={{ flex: 1 }}>
+          {doc}
+        </View>
+      </View>
+    );
   return (
     <View style={{ flex: 1, backgroundColor: background, ...page }}>
       {!viewer && <Still />}
@@ -272,9 +291,7 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
             ...(tile?.cut && { marginTop: PAD - tile.cut.top }),
           }}
         >
-          <Boundary key={shown?.key} onError={onError}>
-            {shown?.el}
-          </Boundary>
+          {doc}
         </View>
       </View>
     </View>

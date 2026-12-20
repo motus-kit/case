@@ -308,10 +308,11 @@ internal object CaseRPC {
     val props: Map<String, Any?>? = null,
     val width: Double? = null,
     val appearance: Appearance? = null,
+    val screen: Boolean? = null,
   ) : Call<RenderResult> {
     override val method get() = METHOD
     override val json
-      get() = fields("ref" to ref, "props" to props, "width" to width, "appearance" to appearance)
+      get() = fields("ref" to ref, "props" to props, "width" to width, "appearance" to appearance, "screen" to screen)
     override fun answer(n: Node): RenderResult = RenderResult.read(n)
 
     companion object {
@@ -323,6 +324,7 @@ internal object CaseRPC {
           props = n.optional("props")?.let { it.record { it.value } },
           width = n.optional("width")?.let { it.number() },
           appearance = n.optional("appearance")?.let { Appearance.read(it) },
+          screen = n.optional("screen")?.let { it.bool() },
         )
     }
   }

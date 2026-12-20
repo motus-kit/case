@@ -243,8 +243,8 @@ test("an app that crashes on a doc is launched again once, and the next shots go
   expect([launched, (await shoot())[0]?.status]).toEqual([1, "shot"]);
 });
 
-test("the app takes its own picture, unless the device is asked for", async () => {
-  connect("ios-1", "D1", "v1");
+test("the app takes its own picture, unless the device's whole screen is asked for", async () => {
+  const a = connect("ios-1", "D1", "v1");
   snapshot = () => Uint8Array.of(1, 2, 3);
   const [own] = await shoot();
   expect(own?.status).toBe("shot");
@@ -254,6 +254,7 @@ test("the app takes its own picture, unless the device is asked for", async () =
   expect((await shoot(true, "device"))[0]?.status).toBe("shot");
   expect(screens).toEqual(["D1"]);
   expect(snapshots.length).toBe(1);
+  expect(a.renders.map((r) => (r as { screen?: boolean }).screen)).toEqual([undefined, true]);
 });
 
 test("an app that can't is shot from outside, unless it was asked to", async () => {

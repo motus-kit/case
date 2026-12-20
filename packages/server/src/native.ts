@@ -235,6 +235,7 @@ export class Native {
         ...(props ? { props } : {}),
         ...(job.width ? { width: job.width } : {}),
         ...(job.appearance ? { appearance: job.appearance } : {}),
+        ...(job.capture === "device" ? { screen: true } : {}),
       };
       const r = await app.client.call("render", params, job.timeout ?? RENDER_MS).catch((e: RpcError) => e);
       if (r instanceof Error && (r.code !== Code.noClient || attempt === 2)) throw r;
