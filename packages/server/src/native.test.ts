@@ -12,7 +12,6 @@ import { type Bitmap, readBmp, writePng } from "./image";
 import { Log } from "./log";
 import { Native } from "./native";
 import type { Client } from "./pool";
-import { writeRegistry } from "./registry";
 import { Shots } from "./shots";
 import { hash } from "./util";
 
@@ -21,6 +20,7 @@ let native: Native;
 let docs: Docs;
 let screens: string[] = [];
 let shades: Record<string, number> = {};
+let devices: Devices;
 const job = { ref: { id: "Button" }, name: "Button", maxEdge: 1000 };
 const sha = (s: string) => hash(s).slice(0, 12);
 const source = () => join(root, "Button.tsx");
@@ -79,7 +79,7 @@ beforeEach(async () => {
     throw new RpcError(Code.unknownMethod, "unknown method snapshot");
   };
   shades = {};
-  const devices = {
+  devices = {
     find: async () => undefined,
     async screen(d: string) {
       screens.push(d);
@@ -168,7 +168,6 @@ test("two devices shoot at once, into their own folders", async () => {
 });
 
 test("--device picks one app by udid or name, and keeps its folder", async () => {
-  const { devices } = (native as unknown as { d: { devices: Devices } }).d;
   devices.describe = async (u) => ({ device: u.startsWith("A") ? "iPhone 17" : "iPhone 16" });
   connect("rn-1", "AAAAAAAA-1", "v1");
   connect("rn-2", "BBBBBBBB-2", "v1");
@@ -199,7 +198,6 @@ test("--appearance goes to the app, into its own folder; --timeout bounds the re
 test("one device shoots one ref at a time", async () => {
   connect("rn-1", "D1", "v1");
   let on = 0;
-  const devices = (native as unknown as { d: { devices: { screen(d: string): Promise<Bitmap> } } }).d.devices;
   const real = devices.screen;
   devices.screen = async (d) => {
     expect(++on).toBe(1);
@@ -227,19 +225,22 @@ test("the app reloading in the middle is followed", async () => {
   expect(s?.status).toBe("shot");
 });
 
-test("the registry lists docs and is rewritten only when the list changes", async () => {
-  const config = await loadConfig(root);
-  const file = join(root, ".case/registry.ts");
-  writeRegistry(config, docs, "http://x:1");
-  const text = readFileSync(file, "utf8");
-  expect(text).toContain('export const url = "http://x:1";');
-  expect(text).toContain('"Button": () => require("../Button.doc.tsx"),');
-  rmSync(file);
-  writeRegistry(config, docs, "http://x:1");
-  const { mtimeMs } = statSync(file);
-  await Bun.sleep(5);
-  writeRegistry(config, docs, "http://x:1");
-  expect(statSync(file).mtimeMs).toBe(mtimeMs);
+test("an app that crashes on a doc is launched again once, and the next shots go on", async () => {
+  let launched = 0;
+  Object.assign(devices, {
+    relaunch: async () => {
+      launched++;
+      setTimeout(() => connect("rn-2", "D1", "v1"), 20);
+      return true;
+    },
+  });
+  const a = connect("rn-1", "D1", "v1", () => {
+    native.gone(a.client);
+    throw new RpcError(Code.noClient, "disconnected");
+  });
+  const [s] = await shoot();
+  expect(s?.error?.message).toBe("rn-1 crashed rendering Button; launched it again for the next shots");
+  expect([launched, (await shoot())[0]?.status]).toEqual([1, "shot"]);
 });
 
 test("the app takes its own picture, unless the device is asked for", async () => {
@@ -286,7 +287,7 @@ test("what rendered is kept beside the picture, and a change in it is one", asyn
   expect((await shoot())[0]).toMatchObject({ status: "cached", tree: { path: first?.tree?.path } });
 });
 
-test("a picture the app made too big is shrunk to the longest edge", async () => {
+test("a picture the app made too big is shrunk to the width", async () => {
   connect("rn-1", "D1", "v1");
   const big = writePng({ width: 40, height: 20, data: new Uint8Array(40 * 20 * 3).fill(200) });
   snapshot = () => big;

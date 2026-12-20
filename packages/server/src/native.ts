@@ -1,6 +1,5 @@
 // Shots on devices: one queue per device, and nothing is shot until the app runs the saved code.
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { relative } from "node:path";
 import {
   type ClientMethods,
   Code,
@@ -12,7 +11,8 @@ import {
 } from "@motus-kit/case";
 import { displayPath } from "./bundle";
 import { type Job, RENDER_MS, strip, type TargetName } from "./capture";
-import { type Devices, named } from "./devices";
+import { type Devices, named, Relaunch } from "./devices";
+import { Disk } from "./disk";
 import type { DocEntry, Docs, Ref } from "./docs";
 import { explainNative } from "./frames";
 import type { Log } from "./log";
@@ -50,14 +50,17 @@ const JOIN_MS = 3000;
 export class Native {
   #apps = new Map<Client, App>();
   #tails = new Map<string, Promise<unknown>>();
-  #disk = new Map<string, { at: string; hash: string }>();
+  #disk = new Disk();
   #started = Date.now();
+  #back: Relaunch;
 
   constructor(
     private readonly d: Deps,
     private readonly freshMs = FRESH_MS,
     private readonly joinMs = JOIN_MS,
-  ) {}
+  ) {
+    this.#back = new Relaunch(d.devices, d.log);
+  }
 
   /** The app may know its device; else it is found from the port it connected from. */
   hello(client: Client, info: ClientInfo, files: Files = {}, port?: number, docs?: Files): void {
@@ -89,18 +92,7 @@ export class Native {
 
   /** A file the app ran that has other text on disk now. */
   #stale(app: App): string | undefined {
-    for (const [name, ran] of app.files) {
-      const f = resolve(this.d.root, name);
-      const at = stamp(f);
-      if (!at) continue;
-      let disk = this.#disk.get(f);
-      if (disk?.at !== at) {
-        disk = { at, hash: hash(readFileSync(f, "utf8")).slice(0, 12) };
-        this.#disk.set(f, disk);
-      }
-      if (disk.hash !== ran) return f;
-    }
-    return undefined;
+    return this.#disk.changed(this.d.root, app.files);
   }
 
   /** Docs an app must be rebuilt for. */
@@ -120,7 +112,8 @@ export class Native {
     signal?: AbortSignal,
   ): Promise<Promise<ShotData>[]> {
     const of = () => [...this.#apps.values()].filter((a) => a.info.target === target);
-    while (!of().length && Date.now() - this.#started < this.joinMs) await Bun.sleep(20);
+    const join = Math.max(this.#started + this.joinMs, this.#back.until());
+    while (!of().length && Date.now() < join) await Bun.sleep(20);
     const all = of();
     await Promise.all(all.map((a) => a.found));
     const names = job.device ? await Promise.all(all.map((a) => named(this.d.devices, a.info))) : [];
@@ -255,14 +248,22 @@ export class Native {
         const same = key === this.#key(app, job, props) && this.#apps.has(app.client);
         if (same || attempt === 2) return { png, r, app, key };
       }
-      app = await this.#ready(app, doc, fresh, job.timeout);
+      app = await this.#ready(app, doc, fresh, job.timeout, false).catch(async (e: RpcError) => {
+        if (!(r instanceof Error) || e.code !== Code.noClient) throw e;
+        // It went away rendering this doc, and didn't come back: this doc crashed it.
+        const back = await this.#back.once(app.info.device ?? "");
+        const then = back ? "; launched it again for the next shots" : "";
+        throw new RpcError(Code.capture, `${app.info.id} crashed rendering ${job.name}${then}`);
+      });
     }
   }
 
   /** The app on this device, connected and running the saved code. */
-  async #ready(app: App, doc: DocEntry, fresh: boolean, timeout = this.freshMs): Promise<App> {
-    const end = Date.now() + timeout;
+  async #ready(app: App, doc: DocEntry, fresh: boolean, timeout = this.freshMs, revive = true): Promise<App> {
+    const start = Date.now();
+    const device = app.info.device ?? "";
     for (;;) {
+      const end = Math.max(start + timeout, this.#back.until(device));
       const here = [...this.#apps.values()].filter(
         (a) => a.info.device === app.info.device && a.info.target === app.info.target,
       );
@@ -270,10 +271,11 @@ export class Native {
       const stale = now && fresh ? this.#stale(now) : undefined;
       const old = now?.docs && (await this.d.docs.sources.outdated(doc, now.docs, fresh));
       if (old) throw old;
-      if (now && !stale) return now;
+      if (now && !stale) return this.#back.seen(device, now);
       const saved = stale ? Number(stamp(stale).split(" ")[0]) : 0;
       const cached = stale && now && saved + 2000 < now.since;
       if (Date.now() >= end || (stale && (now?.docs || cached))) {
+        if (!stale && revive && (await this.#back.once(device))) continue;
         if (!stale) throw new RpcError(Code.noClient, `${app.info.id} disconnected; it may have crashed`);
         const ago = ((Date.now() - saved) / 1000).toFixed(1);
         const file = displayPath(this.d.root, stale);

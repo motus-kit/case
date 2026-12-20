@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { project } from "../../../scripts/tmp";
 import { loadConfig } from "./config";
-import type { Docs } from "./docs";
+import { Docs } from "./docs";
 import { writeRegistry } from "./registry";
 
 test("each project gets a registry of its docs, the root server's url, and its provider inside the root's", async () => {
@@ -26,4 +26,23 @@ test("each project gets a registry of its docs, the root server's url, and its p
   const top = readFileSync(join(root, ".case/registry.ts"), "utf8");
   expect(top).toContain(`"B": () => require("../src/B.doc.tsx")`);
   expect(top).toContain(`export const provider = () => require("../theme.tsx").default;`);
+});
+
+test("the registry lists docs and is rewritten only when the list changes", async () => {
+  const root = project({ "package.json": '{"dependencies":{"react-native":"1"}}', "Button.doc.tsx": "" });
+  const config = await loadConfig(root);
+  const docs = new Docs(config);
+  await docs.scan();
+  const file = join(root, ".case/registry.ts");
+  writeRegistry(config, docs, "http://x:1");
+  const text = readFileSync(file, "utf8");
+  expect(text).toContain('export const url = "http://x:1";');
+  expect(text).toContain('"Button": () => require("../Button.doc.tsx"),');
+  rmSync(file);
+  writeRegistry(config, docs, "http://x:1");
+  const { mtimeMs } = statSync(file);
+  await Bun.sleep(5);
+  writeRegistry(config, docs, "http://x:1");
+  expect(statSync(file).mtimeMs).toBe(mtimeMs);
+  docs.close();
 });
