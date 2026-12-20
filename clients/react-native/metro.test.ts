@@ -21,6 +21,37 @@ test("an optional module the app doesn't have is empty; any other missing one st
   }
 });
 
+test("the web host clips page overflow at the preview viewport", () => {
+  const root = project({ "package.json": "{}" });
+  try {
+    const { server } = withCase({ projectRoot: root }) as {
+      server: {
+        enhanceMiddleware(
+          metro: object,
+          server: object,
+        ): (req: object, res: object, next: () => void) => void;
+      };
+    };
+    let html = "";
+    const middleware = server.enhanceMiddleware({}, {});
+    middleware(
+      { url: "/case.html" },
+      {
+        setHeader() {},
+        end(value: string) {
+          html = value;
+        },
+      },
+      () => {
+        throw new Error("the Case host page should be handled here");
+      },
+    );
+    expect(html).toContain("html,body,#root{height:100%;margin:0;overflow:hidden}");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("on web, a re-export loads its module when read, so a native-only one fails alone", () => {
   const babel = require("@babel/core") as typeof import("@babel/core");
   const theirs = {

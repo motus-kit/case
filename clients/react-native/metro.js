@@ -71,7 +71,7 @@ exports.withCase = (config, { root = "." } = {}) => {
   // Beside the viewer's case-host page, a page loads nothing and the host draws into it.
   const load = `const s=document.createElement("script");s.src=${JSON.stringify(src)};document.body.append(s)`;
   const script = `window.post=(m,o)=>parent.postMessage(m,o);const h=!new URLSearchParams(location.search).has("host")&&parent!==window&&parent["case-host"];if(!h){${load}}else(function w(){try{if(h.caseHost)return h.caseHost(window)}catch{}setTimeout(w,30)})()`;
-  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{height:100%;margin:0}#root{display:flex}</style><div id="root"></div><script>${script}</script>`;
+  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{height:100%;margin:0;overflow:hidden}#root{display:flex}</style><div id="root"></div><script>${script}</script>`;
   const enhance = config.server?.enhanceMiddleware;
   const enhanceMiddleware = (metro, server) => {
     const next = enhance ? enhance(metro, server) : metro;
