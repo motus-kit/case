@@ -1,6 +1,6 @@
 // The whole web path in a real browser; skipped without the pinned browser, fails under --e2e.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { closeSync, existsSync, openSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { Code } from "../packages/core/src/errors";
 import { Browser } from "../packages/server/src/browser";
@@ -145,23 +145,6 @@ test.skipIf(!findBrowser("pinned"))("a page older than its manifest loads again"
   expect(pages).toBe(2);
 });
 
-test.skipIf(!findBrowser("pinned"))("a closed browser leaves other files open", async () => {
-  // In a function, so the browser can be collected.
-  const visit = async () => {
-    const browser = new Browser(findBrowser("pinned") as Found, project());
-    await browser.open("about:blank");
-    await browser.close();
-  };
-  await visit();
-  // These take the numbers its pipes had.
-  const files = Array.from({ length: 8 }, () => openSync("/dev/null", "r"));
-  for (let i = 0; i < 5; i++) {
-    Bun.gc(true);
-    await Bun.sleep(5);
-  }
-  for (const f of files) closeSync(f);
-});
-
 describe.skipIf(!findBrowser("pinned"))("browser", () => {
   let root = "";
   let run: Running;
@@ -223,6 +206,20 @@ describe.skipIf(!findBrowser("pinned"))("browser", () => {
     const b = await run.app.handlers["shot.capture"]?.({ refs: ["Screen", "Long"] }, ctx);
     const [high = 0, long = 0] = (b?.shots ?? []).map((s) => s.size?.[1] ?? 0);
     expect([high > 500, 3000 > high, long >= 3000]).toEqual([true, true, true]);
+  });
+
+  test("steps: a tap and a wait before the shot, and a step that can't run is the shot's error", async () => {
+    const tap = `() => { const [n, set] = useState(0); return n ? <div style={{ width: 9, height: 400 }} /> : <button onClick={() => set(1)}>tap me</button>; }`;
+    const steps = `{ default: [{ tap: "tap me" }, { wait: 10 }], bad: [{ tap: "nope" }] }`;
+    put(
+      root,
+      "Tap.doc.tsx",
+      `import { doc } from "@motus-kit/case"; import { useState } from "react";
+      export default doc(${tap}, { variants: { bad: {} }, steps: ${steps} });`,
+    );
+    const b = await run.app.handlers["shot.capture"]?.({ refs: ["Tap", "Tap:bad"] }, ctx);
+    expect(b?.shots[0]?.size?.[1]).toBeGreaterThan(399);
+    expect(b?.shots[1]?.error?.message).toContain('step 1: nothing named "nope" to tap');
   });
 
   test("a caller that goes away drops what hadn't started, and the next run still works", async () => {

@@ -4,8 +4,11 @@ import {
   type FromFrame,
   type Infer,
   type Json,
+  play,
   type RenderError,
   RpcError,
+  type Step,
+  stepsOf,
   type ToFrame,
 } from "@motus-kit/case";
 import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -21,6 +24,7 @@ import { ran } from "./ran";
 import { Still } from "./Still";
 import { settle } from "./settle";
 import { bytes, viewShot } from "./snapshot";
+import { player } from "./steps";
 import { type Host, overflow, tree } from "./tree";
 
 type Shown = { key: number; el: ReactNode; width?: number; height?: number; start?: boolean; done(): void };
@@ -123,12 +127,14 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
       failure.current = undefined;
       let grow = false;
       let high: number | undefined;
+      let steps: Step[] = [];
       try {
         const doc = load(id);
         const el = element(doc, variant, props);
         const wide = width ?? doc.canvas?.width;
         const tall = doc.canvas?.height;
         grow = tall === "content";
+        steps = stepsOf(doc, variant);
         high = typeof tall === "number" ? tall : tall ? Dimensions.get("window").height : undefined;
         await new Promise<void>((done) => {
           const start = doc.canvas?.align === "start";
@@ -148,6 +154,16 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
       let rect = await measure();
       // A native view can take its size after React is done (a SwiftUI host, say): give it a second.
       for (let i = 0; i < 60 && !(rect.width && rect.height); i++) rect = await frame().then(measure);
+      if (steps.length && !failure.current) {
+        const host = () => box.current as unknown as Host;
+        await play(
+          steps,
+          player(host, () => settle(box.current, frame)),
+        ).catch((e: Error) => {
+          failure.current = { e };
+        });
+        rect = await measure();
+      }
       // A screen as long as its scroll view: grown until it all shows; a list may draw more as it grows.
       for (let i = 0; grow && high && i < 5 && !failure.current; i++) {
         const next = Math.min(TALLEST, Math.ceil(high + overflow(box.current as unknown as Host)));

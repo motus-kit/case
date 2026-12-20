@@ -8,8 +8,15 @@ export type Host = {
   getBoundingClientRect?(): Box;
   scrollHeight?: number;
   clientHeight?: number;
-  __internalInstanceHandle?: { memoizedProps?: Record<string, unknown> } | null;
+  scrollTop?: number;
+  scrollWidth?: number;
+  clientWidth?: number;
+  scrollLeft?: number;
+  /** A ScrollView's own host carries its methods. */
+  scrollTo?(to: { x: number; y: number; animated: boolean }): void;
+  __internalInstanceHandle?: Fiber | null;
 };
+export type Fiber = { memoizedProps?: Record<string, unknown>; return?: Fiber | null };
 
 const ROLES: Record<string, string> = {
   header: "heading",
