@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { inflateSync } from "node:zlib";
 import { bmp } from "../../../scripts/bmp";
-import { clip, crop, readBmp, writePng } from "./image";
+import { clip, crop, readBmp, shrink, TALLEST, writePng } from "./image";
 
 const pixels = (d: Uint8Array) =>
   Array.from({ length: d.length / 3 }, (_, i) => Buffer.from(d.slice(i * 3, i * 3 + 3)).readUIntBE(0, 3));
@@ -19,11 +19,17 @@ test.each([false, true])("reads and crops, flipped %p", (flip) => {
   expect(pixels(crop(b, { x: 1, y: 1, width: 2, height: 1 }, 100).data)).toEqual([0xffffff, 2]);
 });
 
-test("shrinks to the longest edge, by the mean", () => {
+test("shrinks to the width, by the mean", () => {
   const b = readBmp(bmp([[0, 0x646464, 0x000000, 0xc8c8c8]]));
   const out = crop(b, { x: 0, y: 0, width: 4, height: 1 }, 2);
   expect([out.width, out.height]).toEqual([2, 1]);
   expect(pixels(out.data)).toEqual([0x323232, 0x646464]);
+});
+
+test("a tall picture keeps its width, up to the tallest a viewer opens", () => {
+  expect(shrink(1179, 9000, 1568)).toBe(1);
+  expect(shrink(3136, 100, 1568)).toBe(2);
+  expect(shrink(1000, TALLEST * 3, 1568)).toBe(3);
 });
 
 test("clips to the screen", () => {

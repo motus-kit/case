@@ -6,12 +6,12 @@ import { bmp } from "../../../scripts/bmp";
 import { project } from "../../../scripts/tmp";
 import { readPng } from "./compare";
 import { loadConfig } from "./config";
+import type { Devices } from "./devices";
 import { Docs } from "./docs";
 import { type Bitmap, readBmp, writePng } from "./image";
 import { Log } from "./log";
 import { Native } from "./native";
 import type { Client } from "./pool";
-import { writeRegistry } from "./registry";
 import { Shots } from "./shots";
 import { hash } from "./util";
 
@@ -20,6 +20,7 @@ let native: Native;
 let docs: Docs;
 let screens: string[] = [];
 let shades: Record<string, number> = {};
+let devices: Devices;
 const job = { ref: { id: "Button" }, name: "Button", maxEdge: 1000 };
 const sha = (s: string) => hash(s).slice(0, 12);
 const source = () => join(root, "Button.tsx");
@@ -30,12 +31,15 @@ type Fake = { client: Client; renders: Json[] };
 /** What an app answers to `snapshot`: bytes, or an error. */
 let snapshot: () => Uint8Array;
 let snapshots: Json[] = [];
+/** The timeout each render was given. */
+let waits: (number | undefined)[] = [];
 /** What an app says rendered. */
 let tree: string | undefined;
 function connect(id: string, device: string | undefined, ran: string, onRender = () => {}): Fake {
   const renders: Json[] = [];
   const client = {
-    async call(method: string, params: Json) {
+    async call(method: string, params: Json, ms?: number) {
+      if (method === "render") waits.push(ms);
       if (method === "snapshot") {
         snapshots.push(params);
         return snapshot();
@@ -69,12 +73,13 @@ beforeEach(async () => {
   await docs.scan();
   screens = [];
   snapshots = [];
+  waits = [];
   tree = undefined;
   snapshot = () => {
     throw new RpcError(Code.unknownMethod, "unknown method snapshot");
   };
   shades = {};
-  const devices = {
+  devices = {
     find: async () => undefined,
     async screen(d: string) {
       screens.push(d);
@@ -162,10 +167,37 @@ test("two devices shoot at once, into their own folders", async () => {
   expect(shots[0]?.sha).not.toBe(shots[1]?.sha);
 });
 
+test("--device picks one app by udid or name, and keeps its folder", async () => {
+  devices.describe = async (u) => ({ device: u.startsWith("A") ? "iPhone 17" : "iPhone 16" });
+  connect("rn-1", "AAAAAAAA-1", "v1");
+  connect("rn-2", "BBBBBBBB-2", "v1");
+  const by = async (device: string) =>
+    Promise.all(await native.shoot({ ...job, device }, "react-native", true));
+  expect((await by("BBBBBBBB-2")).map((s) => s.device)).toEqual(["BBBBBBBB-2"]);
+  expect((await by("iphone 17")).map((s) => s.client)).toEqual(["rn-1"]);
+  expect((await by("Pixel 9"))[0]?.reason).toBe("no client on Pixel 9; apps are on iPhone 17, iPhone 16");
+});
+
+test("--appearance goes to the app, into its own folder; --timeout bounds the render", async () => {
+  const a = connect("rn-1", "D1", "v1");
+  const [light] = await shoot();
+  const [dark] = await Promise.all(
+    await native.shoot({ ...job, appearance: "dark", timeout: 9000 }, "react-native", true),
+  );
+  expect(dark).toMatchObject({
+    status: "shot",
+    appearance: "dark",
+    path: ".case/shots/Button/react-native-dark/default.png",
+  });
+  expect(light?.path).toBe(".case/shots/Button/react-native/default.png");
+  expect(a.renders.at(-1)).toMatchObject({ appearance: "dark" });
+  expect(a.renders[0]).not.toHaveProperty("appearance");
+  expect(waits).toEqual([5000, 9000]);
+});
+
 test("one device shoots one ref at a time", async () => {
   connect("rn-1", "D1", "v1");
   let on = 0;
-  const devices = (native as unknown as { d: { devices: { screen(d: string): Promise<Bitmap> } } }).d.devices;
   const real = devices.screen;
   devices.screen = async (d) => {
     expect(++on).toBe(1);
@@ -193,23 +225,26 @@ test("the app reloading in the middle is followed", async () => {
   expect(s?.status).toBe("shot");
 });
 
-test("the registry lists docs and is rewritten only when the list changes", async () => {
-  const config = await loadConfig(root);
-  const file = join(root, ".case/registry.ts");
-  writeRegistry(config, docs, "http://x:1");
-  const text = readFileSync(file, "utf8");
-  expect(text).toContain('export const url = "http://x:1";');
-  expect(text).toContain('"Button": () => require("../Button.doc.tsx"),');
-  rmSync(file);
-  writeRegistry(config, docs, "http://x:1");
-  const { mtimeMs } = statSync(file);
-  await Bun.sleep(5);
-  writeRegistry(config, docs, "http://x:1");
-  expect(statSync(file).mtimeMs).toBe(mtimeMs);
+test("an app that crashes on a doc is launched again once, and the next shots go on", async () => {
+  let launched = 0;
+  Object.assign(devices, {
+    relaunch: async () => {
+      launched++;
+      setTimeout(() => connect("rn-2", "D1", "v1"), 20);
+      return true;
+    },
+  });
+  const a = connect("rn-1", "D1", "v1", () => {
+    native.gone(a.client);
+    throw new RpcError(Code.noClient, "disconnected");
+  });
+  const [s] = await shoot();
+  expect(s?.error?.message).toBe("rn-1 crashed rendering Button; launched it again for the next shots");
+  expect([launched, (await shoot())[0]?.status]).toEqual([1, "shot"]);
 });
 
-test("the app takes its own picture, unless the device is asked for", async () => {
-  connect("ios-1", "D1", "v1");
+test("the app takes its own picture, unless the device's whole screen is asked for", async () => {
+  const a = connect("ios-1", "D1", "v1");
   snapshot = () => Uint8Array.of(1, 2, 3);
   const [own] = await shoot();
   expect(own?.status).toBe("shot");
@@ -219,6 +254,7 @@ test("the app takes its own picture, unless the device is asked for", async () =
   expect((await shoot(true, "device"))[0]?.status).toBe("shot");
   expect(screens).toEqual(["D1"]);
   expect(snapshots.length).toBe(1);
+  expect(a.renders.map((r) => (r as { screen?: boolean }).screen)).toEqual([undefined, true]);
 });
 
 test("an app that can't is shot from outside, unless it was asked to", async () => {
@@ -252,7 +288,7 @@ test("what rendered is kept beside the picture, and a change in it is one", asyn
   expect((await shoot())[0]).toMatchObject({ status: "cached", tree: { path: first?.tree?.path } });
 });
 
-test("a picture the app made too big is shrunk to the longest edge", async () => {
+test("a picture the app made too big is shrunk to the width", async () => {
   connect("rn-1", "D1", "v1");
   const big = writePng({ width: 40, height: 20, data: new Uint8Array(40 * 20 * 3).fill(200) });
   snapshot = () => big;

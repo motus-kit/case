@@ -52,7 +52,7 @@ export class Evaluator {
       if (!r.ok) return { error: r.error ?? "eval failed", inputs };
       return { data: { ...r.ok, fills: await withCode(file, r.ok.fills ?? {}) }, inputs };
     } catch (e) {
-      return { error: (e as Error).message, inputs: [file] };
+      return { error: (e as Error).message, inputs: (e as { inputs?: string[] }).inputs ?? [file] };
     }
   }
 

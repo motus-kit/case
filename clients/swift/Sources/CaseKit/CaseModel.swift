@@ -6,6 +6,7 @@ final class CaseModel: ObservableObject {
     let key: Int
     let view: AnyView
     let width: CGFloat?
+    var dark = false
   }
 
   struct Placed: Equatable {
@@ -113,7 +114,7 @@ final class CaseModel: ObservableObject {
       _ = reading
     #endif
     key += 1
-    shown = Shown(key: key, view: view, width: q.width.map { CGFloat($0) })
+    shown = Shown(key: key, view: view, width: q.width.map { CGFloat($0) }, dark: q.appearance == .dark)
     await settle()
     let r = rect ?? .zero
     var tree: String?

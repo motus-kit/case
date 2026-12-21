@@ -120,11 +120,15 @@ screenshots, held against .case/baseline
   --all                    every doc
   --target web,…           only these targets
   --width n                canvas width
-  --max-edge n             scale down past this many pixels
+  --max-edge n             scale down past this many pixels wide (default 1568)
   --capture device|client  who draws the shot
   --no-fresh               don't wait for the latest edit
   --session name           shoot with that session's props, into its own files
   --new-env                this OS (web) or device (native) becomes the baselines'; else shots from another skip
+  --add-env                this OS or device gets baselines of its own, beside the others'; later shots from it use them
+  --device udid|name       only the app on this device
+  --appearance light|dark  shoot in light or dark, into their own files
+  --timeout ms             how long a render, or the app's reload, may take; default 5000
   --verbose                print unchanged shots too
   --watch                  shoot again on each save, printing what changed; --json, a shot a line
   --fields path,size       print only these fields
@@ -133,13 +137,17 @@ eg: casekit shot Button:disabled --fields path`,
     async () => (await import("./shot")).shot,
   ],
   check: [
-    `[--target web,…] [--session name] [--no-fresh] [--new-env]
+    `[--target web,…] [--session name] [--no-fresh] [--new-env] [--add-env] [--device d] [--appearance a] [--timeout ms]
 shoot every doc against its baseline; one summary, one exit code
 exit 0 all match, 4 a render error, 6 a change: look, then accept or fix
-  --target web,…   only these targets
-  --session name   with that session's props
-  --no-fresh       don't wait for the latest edit
-  --new-env        this OS (web) or device (native) becomes the baselines'
+  --target web,…           only these targets
+  --session name           with that session's props
+  --no-fresh               don't wait for the latest edit
+  --new-env                this OS (web) or device (native) becomes the baselines'
+  --add-env                this OS or device gets baselines of its own, beside the others'
+  --device udid|name       only the app on this device
+  --appearance light|dark  in light or dark, against their own baselines
+  --timeout ms             how long a render, or the app's reload, may take; default 5000
 eg: casekit check`,
     0,
     async () => (await import("./shot")).check,

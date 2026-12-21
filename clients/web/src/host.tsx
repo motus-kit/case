@@ -4,14 +4,18 @@ import {
   type Infer,
   type Json,
   type Manifest,
+  play,
   type RenderError,
   type Run,
   revive,
+  type Step,
   slotProps,
+  stepsOf,
 } from "@motus-kit/case";
 import { Component, type ComponentType, createElement, Fragment, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { player } from "./steps";
 
 type Props = Record<string, Json>;
 export type Target = { id: string; variant?: string; props?: Props; width?: number };
@@ -167,6 +171,8 @@ export class Host {
   async render(target: Target, fresh: boolean): Promise<Outcome> {
     // A boundary that caught stays down; mount again so the error is seen again.
     const again = fresh || Boolean(this.#error);
+    let grow = false;
+    let steps: Step[] = [];
     this.#error = undefined;
     try {
       if (this.failed) throw this.failed;
@@ -174,6 +180,10 @@ export class Host {
       const width = target.width ?? doc.canvas?.width;
       this.#box.style.width = width ? `${width}px` : "";
       this.#box.toggleAttribute("data-width", Boolean(width));
+      grow = doc.canvas?.height === "content";
+      steps = stepsOf(doc, target.variant);
+      const tall = doc.canvas?.height;
+      this.#box.style.height = typeof tall === "number" ? `${tall}px` : tall ? `${innerHeight}px` : "";
       document.body.style.padding = target.width ? "0" : "";
       document.body.style.justifyItems = doc.canvas?.align === "start" ? "start" : "";
       const key = again ? String(++this.#mounts) : `${target.id}:${target.variant}`;
@@ -191,6 +201,21 @@ export class Host {
     }
     const start = performance.now();
     await settle(this.#box);
+    if (!this.#error && steps.length)
+      await play(
+        steps,
+        player(this.#box, () => settle(this.#box)),
+      ).catch((e: Error) => {
+        this.#error = toError(e);
+      });
+    // A screen as long as what it scrolls: grown until it all shows.
+    for (let i = 0; grow && i < 5; i++) {
+      const high = this.#box.offsetHeight;
+      const next = Math.min(TALLEST, high + overflow(this.#box));
+      if (next <= high) break;
+      this.#box.style.height = `${next}px`;
+      await settle(this.#box);
+    }
     const settled = Math.round(performance.now() - start);
     return { rect: bounds(this.#box), settle: settled, ...(this.#error ? { error: this.#error } : {}) };
   }
@@ -200,6 +225,19 @@ const toError = (e: Error): Infer<typeof RenderError> => ({
   message: e instanceof Error ? `${e.name}: ${e.message}` : String(e),
   ...(e?.stack ? { stack: e.stack } : {}),
 });
+
+/** The tallest a `"content"` canvas grows, in pixels. */
+const TALLEST = 20000;
+
+/** How much more an element that scrolls holds than it shows. */
+function overflow(box: HTMLElement): number {
+  let most = 0;
+  for (const e of box.querySelectorAll("*")) {
+    if (!/auto|scroll/.test(getComputedStyle(e).overflowY)) continue;
+    most = Math.max(most, e.scrollHeight - e.clientHeight);
+  }
+  return most;
+}
 
 /** React has work it hasn't shown yet, such as a Suspense boundary whose data came (it waits ~300 ms to reveal it). */
 function pending(box: HTMLElement): boolean {

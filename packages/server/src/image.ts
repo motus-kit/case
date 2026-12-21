@@ -43,9 +43,17 @@ export function clip(b: Box, width: number, height: number): Box {
   return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
 }
 
-/** RGB rows of the box, no edge longer than `maxEdge`. Each pixel is the mean of those it covers. */
+/** The tallest picture kept at full width: past it a viewer can't open the PNG. */
+export const TALLEST = 16384;
+
+/** How much a picture shrinks: to `maxEdge` wide, so a tall one stays sharp, and no taller than TALLEST. */
+export function shrink(width: number, height: number, maxEdge: number): number {
+  return Math.max(1, width / maxEdge, height / TALLEST);
+}
+
+/** RGB rows of the box, shrunk by `shrink`. Each pixel is the mean of those it covers. */
 export function crop(b: Bitmap, box: Box, maxEdge: number) {
-  const scale = Math.max(1, Math.max(box.width, box.height) / maxEdge);
+  const scale = shrink(box.width, box.height, maxEdge);
   const width = Math.max(1, Math.floor(box.width / scale));
   const height = Math.max(1, Math.floor(box.height / scale));
   const out = new Uint8Array(width * height * 3);

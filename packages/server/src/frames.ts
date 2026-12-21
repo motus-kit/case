@@ -1,4 +1,6 @@
 // Turn bundle stack frames into source positions.
+import { Code, type ErrorInfo, type Infer, type RenderError } from "@motus-kit/case";
+
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 type SourceMap = { sources: string[]; mappings: string; sourceRoot?: string };
 
@@ -73,4 +75,18 @@ export function userFrame(stack: string): string | undefined {
       return m[1];
   }
   return undefined;
+}
+
+/** A native app's render error, its paths made relative to the root. */
+export function explainNative(root: string, e: Infer<typeof RenderError>): Infer<typeof ErrorInfo> {
+  const local = (s: string) => s.replaceAll(`${root}/`, "");
+  const stack = e.stack && local(e.stack);
+  const componentStack = e.componentStack && local(e.componentStack);
+  const at = userFrame(stack ?? "") ?? userFrame(componentStack ?? "");
+  return {
+    ...{ code: Code.renderThrew, message: e.message },
+    ...(at ? { at } : {}),
+    ...(stack ? { stack } : {}),
+    ...(componentStack ? { componentStack } : {}),
+  };
 }

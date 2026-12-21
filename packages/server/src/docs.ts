@@ -80,8 +80,8 @@ export class Docs {
   async #evaluate(file: string): Promise<Evaluated> {
     const since = Date.now();
     const r = await this.#eval.evaluate(file);
-    // A doc that timed out may be fine on a quieter run.
-    if (!r.error?.includes("eval took over")) this.#kept.set(file, structuredClone(r), since);
+    // Only what read cleanly is kept: an error may come from something outside its inputs, or a busy moment.
+    if (!r.error) this.#kept.set(file, structuredClone(r), since);
     return r;
   }
 
@@ -91,10 +91,10 @@ export class Docs {
     await Promise.all([...new Set(files)].filter((f) => existsSync(f)).map((f) => this.refresh(f)));
   }
 
-  /** Reads docs saved since, for when the watcher may be late. */
-  async fresh(id: string): Promise<void> {
+  /** Reads docs saved since, for when the watcher may be late, and docs that failed: the cause may be fixed. */
+  async fresh(id?: string): Promise<void> {
     const changed = [...this.entries.values()].filter(
-      (e) => e.id === id && stamp(e.file) !== this.#read.get(e.file),
+      (e) => (id === undefined || e.id === id) && (e.error || stamp(e.file) !== this.#read.get(e.file)),
     );
     await this.refreshAll(changed.map((e) => e.file));
   }
@@ -195,9 +195,10 @@ export class Docs {
       return this.resolve(text);
     } catch (e) {
       if (!(e instanceof RpcError && e.code === Code.noDoc)) throw e;
-      // The watcher may be reading it already; either way, look again after.
+      // The watcher may be reading it already, or have missed it in a burst of saves: look again after.
       const known = (f: string) => this.entries.has(f) || !isDoc(this.config, f);
       await this.refreshAll((await listFiles(this.config)).filter((f) => !known(f)));
+      await this.fresh();
       return this.resolve(text);
     }
   }

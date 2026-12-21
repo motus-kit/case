@@ -14,6 +14,7 @@ import {
 import { displayPath } from "./bundle";
 import { type Docs, type Ref, refName } from "./docs";
 import { mapStack, userFrame } from "./frames";
+import { shrink } from "./image";
 import type { Log } from "./log";
 import type { Native } from "./native";
 import type { Page, Pool } from "./pool";
@@ -26,7 +27,7 @@ type Method = (typeof contract.server)["shot.capture"];
 type Deps = { root: string; docs: Docs; web: Web; pool: Pool; native: Native; shots: Shots; log: Log };
 export type Job = { ref: Ref; name: string; maxEdge: number } & Pick<
   Params<Method>,
-  "width" | "capture" | "session" | "newEnv"
+  "width" | "capture" | "session" | "newEnv" | "addEnv" | "device" | "appearance" | "timeout"
 >;
 type Rendered = Result<ClientMethods["render"]>;
 
@@ -68,12 +69,23 @@ export class Capture {
     const jobs = refs.flatMap((ref) =>
       this.#targets(ref, asked).map(async (target) => {
         const name = refName(ref);
-        const { width, capture, session, maxEdge = MAX_EDGE } = q;
+        const { width, capture, session, maxEdge = MAX_EDGE, device, appearance, timeout } = q;
         const job = { ref, name, maxEdge, ...(width ? { width } : {}), ...(capture ? { capture } : {}) };
-        const opt = { ...(session ? { session } : {}), ...(q.newEnv ? { newEnv: true } : {}) };
+        const opt = {
+          ...(session ? { session } : {}),
+          ...(q.newEnv ? { newEnv: true } : {}),
+          ...(q.addEnv ? { addEnv: true } : {}),
+          ...(device ? { device } : {}),
+          ...(appearance ? { appearance } : {}),
+          ...(timeout ? { timeout } : {}),
+        };
         if (!this.#platforms(ref).includes(target))
           return [done({ ref: name, target, status: "skip", reason: `no ${target} doc` })];
         const fresh = q.fresh !== false;
+        if (target === "web" && device)
+          return [done({ ref: name, target, status: "skip", reason: "--device is for native apps" })];
+        if (target === "android" && appearance)
+          return [done({ ref: name, target, status: "skip", reason: "--appearance is not on android yet" })];
         if (target === "web") return [done(await this.#web({ ...job, ...opt }, fresh, signal))];
         const native = await this.d.native.shoot({ ...job, ...opt }, target, fresh, signal);
         return Promise.all(native.map(async (s) => done(await s)));
@@ -119,9 +131,15 @@ export class Capture {
 
   async #web(job: Job, fresh: boolean, signal?: AbortSignal): Promise<ShotData> {
     const { docs, web, shots } = this.d;
-    const base = { ref: job.name, target: "web" as const, ...(job.session ? { session: job.session } : {}) };
-    const other = shots.env("web", { os: process.platform }, job);
-    if (other) return { ...base, status: "skip", reason: other };
+    const base = {
+      ref: job.name,
+      target: "web" as const,
+      ...(job.appearance ? { appearance: job.appearance } : {}),
+      ...(job.session ? { session: job.session } : {}),
+    };
+    const at = shots.env(folder({ ...base, session: undefined }), { os: process.platform }, job);
+    if (at.skip) return { ...base, status: "skip", reason: at.skip };
+    if (at.env) Object.assign(base, { env: at.env });
     const start = performance.now();
     const doc = docs.of(job.ref.id).find((e) => e.platforms.includes("web"));
     const entry = web.manifest.docs[job.ref.id];
@@ -133,7 +151,14 @@ export class Capture {
       return { ...base, status: "error", error: { ...error, ...(at ? { at } : {}) } };
     }
     const overrides = docs.overrides(job.ref, job.session);
-    const inputs = [job.name, entry.rev, overrides ?? null, job.width ?? 0, job.maxEdge];
+    const inputs = [
+      job.name,
+      entry.rev,
+      overrides ?? null,
+      job.width ?? 0,
+      job.maxEdge,
+      job.appearance ?? "",
+    ];
     const key = hash(JSON.stringify([...inputs, this.d.pool.browser]));
     const last = shots.get(folder(base), job.name);
     const ms = () => Math.round(performance.now() - start);
@@ -213,14 +238,16 @@ export class Capture {
 
   async #render(page: Page, job: Job, overrides?: Record<string, Json>): Promise<Rendered> {
     await this.d.pool.setWidth(page, job.width ?? 1280);
+    await this.d.pool.setAppearance(page, job.appearance);
     return page.client.call(
       "render",
       {
         ref: job.ref,
         ...(overrides ? { props: overrides } : {}),
         ...(job.width ? { width: job.width } : {}),
+        ...(job.appearance ? { appearance: job.appearance } : {}),
       },
-      RENDER_MS,
+      job.timeout ?? RENDER_MS,
     );
   }
 
@@ -231,7 +258,7 @@ export class Capture {
     const y = Math.max(0, r.y - PAD);
     const width = Math.ceil(r.x + r.width + PAD - x);
     const height = Math.ceil(r.y + r.height + PAD - y);
-    const scale = Math.min(1, job.maxEdge / (Math.max(width, height) * SCALE));
+    const scale = 1 / shrink(width * SCALE, height * SCALE, job.maxEdge);
     const beyond = x + width > page.width || y + height > 800;
     return this.d.pool.screenshot(page, { x, y, width, height, scale }, beyond);
   }

@@ -64,6 +64,23 @@ Each tone, as it renders.
 A real `<button>`: focus, Enter and Space.
 ```
 
+## Steps
+
+A shot of a state a user reaches, not one you can set by props: `steps` run after the doc settles and before the shot.
+
+```tsx
+export default doc(Settings, {
+  variants: { open: {} },
+  steps: { open: [{ tap: "Advanced" }, { wait: 300 }, { swipe: "up" }] },
+});
+```
+
+- `{ tap: name }` presses what has that test id (`testID`, `data-testid`), label (`accessibilityLabel`, `aria-label`) or text. On the device it calls the nearest `onPress` above it; on web it clicks.
+- `{ wait: ms }` waits, for what settles late on its own: a map's tiles, say.
+- `{ swipe: "up" | "down" | "left" | "right", on?: name }` scrolls the scroll view at `on`, or the first one, most of its length, as a finger swiping that way would.
+
+An array runs for every variant; an object keys them by variant (`default` for the doc's own props). A step that finds nothing fails the shot with what it looked for. Each shot mounts fresh, so steps never leak into the next.
+
 ## Pages and folders
 
 Markdown pages sit in the viewer's sidebar beside components. Name them in `case.config.tsx`; there are none by default:

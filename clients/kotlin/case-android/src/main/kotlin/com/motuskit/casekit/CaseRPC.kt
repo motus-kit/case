@@ -4,6 +4,16 @@ package com.motuskit.casekit
 internal object CaseRPC {
   const val PROTOCOL = 1
 
+  enum class Appearance(override val json: String) : Writable {
+    Light("light"),
+    Dark("dark"),
+    ;
+
+    companion object {
+      fun read(n: Node): Appearance = n.choice(entries) { it.json }
+    }
+  }
+
   data class ClientAction(
     val ref: DocRef,
     val name: String,
@@ -297,10 +307,12 @@ internal object CaseRPC {
     val ref: DocRef,
     val props: Map<String, Any?>? = null,
     val width: Double? = null,
+    val appearance: Appearance? = null,
+    val screen: Boolean? = null,
   ) : Call<RenderResult> {
     override val method get() = METHOD
     override val json
-      get() = fields("ref" to ref, "props" to props, "width" to width)
+      get() = fields("ref" to ref, "props" to props, "width" to width, "appearance" to appearance, "screen" to screen)
     override fun answer(n: Node): RenderResult = RenderResult.read(n)
 
     companion object {
@@ -311,6 +323,8 @@ internal object CaseRPC {
           ref = DocRef.read(n.field("ref")),
           props = n.optional("props")?.let { it.record { it.value } },
           width = n.optional("width")?.let { it.number() },
+          appearance = n.optional("appearance")?.let { Appearance.read(it) },
+          screen = n.optional("screen")?.let { it.bool() },
         )
     }
   }
@@ -364,6 +378,8 @@ internal object CaseRPC {
     val client: String? = null,
     val device: String? = null,
     val session: String? = null,
+    val appearance: Appearance? = null,
+    val env: String? = null,
     val path: String? = null,
     val size: List<Int>? = null,
     val sha: String? = null,
@@ -379,7 +395,7 @@ internal object CaseRPC {
     val tree: ShotTree? = null,
   ) : Writable {
     override val json
-      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "session" to session, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff, "tree" to tree)
+      get() = fields("ref" to ref, "target" to target, "status" to status, "client" to client, "device" to device, "session" to session, "appearance" to appearance, "env" to env, "path" to path, "size" to size, "sha" to sha, "rev" to rev, "overrides" to overrides, "time" to time, "ms" to ms, "timing" to timing, "reason" to reason, "error" to error, "baseline" to baseline, "diff" to diff, "tree" to tree)
 
     companion object {
       fun read(n: Node) =
@@ -390,6 +406,8 @@ internal object CaseRPC {
           client = n.optional("client")?.let { it.string() },
           device = n.optional("device")?.let { it.string() },
           session = n.optional("session")?.let { it.string() },
+          appearance = n.optional("appearance")?.let { Appearance.read(it) },
+          env = n.optional("env")?.let { it.string() },
           path = n.optional("path")?.let { it.string() },
           size = n.optional("size")?.let { it.list { it.int() } },
           sha = n.optional("sha")?.let { it.string() },

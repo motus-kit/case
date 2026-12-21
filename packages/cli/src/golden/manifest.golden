@@ -141,24 +141,32 @@
         "fresh": "bool",
         "session": "string",
         "new-env": "bool",
+        "add-env": "bool",
+        "device": "string",
+        "appearance": "string",
+        "timeout": "string",
         "verbose": "bool",
         "watch": "bool",
         "fields": "string"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; pixels?: number; path?: string; side?: string; crop?: string; box?: { x: number; y: number; width: number; height: number }; boxes?: { x: number; y: number; width: number; height: number }[]; was?: number[]; now?: number[]; since?: string }; tree?: { path: string; changes?: string[] } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; appearance?: \"light\" | \"dark\"; env?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; pixels?: number; path?: string; side?: string; crop?: string; box?: { x: number; y: number; width: number; height: number }; boxes?: { x: number; y: number; width: number; height: number }[]; was?: number[]; now?: number[]; since?: string }; tree?: { path: string; changes?: string[] } }[]"
     },
     {
       "name": "check",
-      "usage": "[--target web,…] [--session name] [--no-fresh] [--new-env]",
+      "usage": "[--target web,…] [--session name] [--no-fresh] [--new-env] [--add-env] [--device d] [--appearance a] [--timeout ms]",
       "about": "shoot every doc against its baseline; one summary, one exit code",
       "args": 0,
       "flags": {
         "target": "string",
         "session": "string",
         "fresh": "bool",
-        "new-env": "bool"
+        "new-env": "bool",
+        "add-env": "bool",
+        "device": "string",
+        "appearance": "string",
+        "timeout": "string"
       },
-      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; pixels?: number; path?: string; side?: string; crop?: string; box?: { x: number; y: number; width: number; height: number }; boxes?: { x: number; y: number; width: number; height: number }[]; was?: number[]; now?: number[]; since?: string }; tree?: { path: string; changes?: string[] } }[]"
+      "output": "{ ref: string; target: \"web\" | \"react-native\" | \"ios\" | \"android\"; status: \"shot\" | \"same\" | \"cached\" | \"skip\" | \"error\"; client?: string; device?: string; session?: string; appearance?: \"light\" | \"dark\"; env?: string; path?: string; size?: number[]; sha?: string; rev?: string; overrides?: boolean; time?: string; ms?: number; timing?: { wait: number; render: number; settle: number; capture: number; encode: number }; reason?: string; error?: { code: number; message: string; at?: string; stack?: string; componentStack?: string }; baseline?: string; diff?: { ratio: number; pixels?: number; path?: string; side?: string; crop?: string; box?: { x: number; y: number; width: number; height: number }; boxes?: { x: number; y: number; width: number; height: number }[]; was?: number[]; now?: number[]; since?: string }; tree?: { path: string; changes?: string[] } }[]"
     },
     {
       "name": "diff",

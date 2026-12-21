@@ -783,7 +783,7 @@ The agent loop is: edit → `casekit shot` → read PNG → edit. Every saved mi
 14. **Prewarm** after `listen`, in the background: cache the pinned browser, launch it, load the page pool, and run `adb reverse`. The first shot isn't a cold start (~500 ms saved).
 15. **Raw native frames, then crop, then encode the small crop.** `simctl --type=bmp` and raw `screencap` skip decoding a ~3 MP PNG (~30 ms).
 16. **Fast PNG encode:** deflate level 1–3, 3–5× faster than the default.
-17. **Cap the long edge by default** (`maxEdge: 1568`, overridable). Vision models downscale beyond that anyway. Fewer pixels means faster capture, crop, encode and agent read, and fewer image tokens.
+17. **Cap the width by default** (`maxEdge: 1568`, overridable; tall shots keep it, up to 16384 px high). Vision models downscale beyond that anyway. Fewer pixels means faster capture, crop, encode and agent read, and fewer image tokens.
 
 ### Web runner
 

@@ -14,13 +14,20 @@ const list = contract.server["shots.list"].result;
 const IGNORE =
   "# Made by case. Baselines are committed, the rest is made again.\n/*\n!/.gitignore\n!/baseline/\n";
 
-/** Where a target's shots go. Two devices, or two sessions, of one target must not share files. */
+/** Where a target's shots go. Two devices, sessions or appearances of one target must not share files. */
 export const folder = (s: {
   target: string;
   device?: string | undefined;
+  appearance?: string | undefined;
+  env?: string | undefined;
   session?: string | undefined;
 }): string =>
-  `${s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target}${s.session ? `@${s.session}` : ""}`;
+  [
+    s.device ? `${s.target}-${s.device.slice(0, 8)}` : s.target,
+    s.appearance ? `-${s.appearance}` : "",
+    s.env ? `~${s.env}` : "",
+    s.session ? `@${s.session}` : "",
+  ].join("");
 
 /** What a picture depends on besides the code: the OS, and a native shot's device. */
 export type Env = Record<string, string>;
@@ -107,13 +114,16 @@ export class Shots {
     return out;
   }
 
-  /** Why shots taken in `env` can't be held against the baselines; the first env, or `newEnv`, becomes theirs. A session only reads. */
+  /**
+   * Which baselines shots taken in `env` are held against: the folder's, or those `addEnv` gave this env (`env`, a
+   * folder suffix); `skip` says why there are none. The first env, or `newEnv`, becomes the folder's. A session only reads.
+   */
   env(
     folder: string,
     env: Env,
-    job: { newEnv?: boolean; session?: string; ref?: { id: string } } = {},
-  ): string | undefined {
-    if (!Object.keys(env).length) return undefined;
+    job: { newEnv?: boolean; addEnv?: boolean; session?: string; ref?: { id: string } } = {},
+  ): { skip?: string; env?: string } {
+    if (!Object.keys(env).length) return {};
     const { session } = job;
     const file = join(job.ref ? this.outOf(job.ref.id) : this.out, "baseline/env.json");
     let envs = this.#envs.get(file);
@@ -125,19 +135,35 @@ export class Shots {
       }
       this.#envs.set(file, envs);
     }
+    const differ = (was: Env) =>
+      [...new Set([...Object.keys(was), ...Object.keys(env)])].filter((k) => was[k] !== env[k]);
     const was = envs[folder];
-    const keys = [...new Set([...Object.keys(was ?? {}), ...Object.keys(env)])];
-    const changed = keys.filter((k) => was?.[k] !== env[k]);
-    if (was && (!job.newEnv || session)) {
-      if (!changed.length) return undefined;
-      const what = changed.map((k) => `${k} ${was[k] ?? "none"} → ${env[k] ?? "none"}`).join(", ");
-      return `baselines are from another environment: ${what}. --new-env makes this one theirs`;
+    const slug = Object.values(env)
+      .join("-")
+      .toLowerCase()
+      .replace(/[^\w.]+/g, "-");
+    const own = envs[`${folder}~${slug}`];
+    if (own && !differ(own).length) return { env: slug };
+    const changed = was ? differ(was) : [];
+    if (was && !changed.length) return {};
+    const save = (key: string) => {
+      if (session) return;
+      envs[key] = env;
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, `${JSON.stringify(envs, null, 2)}\n`);
+    };
+    if (was && job.addEnv && !session) {
+      save(`${folder}~${slug}`);
+      return { env: slug };
     }
-    if (!changed.length || session) return undefined;
-    envs[folder] = env;
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(envs, null, 2)}\n`);
-    return undefined;
+    if (was && (!job.newEnv || session)) {
+      const what = changed.map((k) => `${k} ${was[k] ?? "none"} → ${env[k] ?? "none"}`).join(", ");
+      return {
+        skip: `baselines are from another environment: ${what}. --new-env makes this one theirs; --add-env gives it baselines of its own`,
+      };
+    }
+    save(folder);
+    return {};
   }
 
   /** Makes captures the baselines: no refs means every changed one; a missing capture is skipped. */

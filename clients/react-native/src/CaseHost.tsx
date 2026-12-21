@@ -4,12 +4,15 @@ import {
   type FromFrame,
   type Infer,
   type Json,
+  play,
   type RenderError,
   RpcError,
+  type Step,
+  stepsOf,
   type ToFrame,
 } from "@motus-kit/case";
 import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PixelRatio, Platform, View } from "react-native";
+import { Appearance, Dimensions, PixelRatio, Platform, View } from "react-native";
 import { Bar, useColors } from "./Bar";
 import { Browse } from "./Browse";
 import { connect } from "./connect";
@@ -21,15 +24,22 @@ import { ran } from "./ran";
 import { Still } from "./Still";
 import { settle } from "./settle";
 import { bytes, viewShot } from "./snapshot";
-import { type Host, tree } from "./tree";
+import { player } from "./steps";
+import { type Host, overflow, tree } from "./tree";
 
-type Shown = { key: number; el: ReactNode; width?: number; start?: boolean; done(): void };
+/** `whole`: drawn as the app's whole screen, for a picture of the device's screen. */
+type Size = { width?: number; height?: number };
+type Shown = Size & { key: number; el: ReactNode; start?: boolean; whole?: boolean; done(): void };
+/** Part of the picture, `top` down from its own top: a tall one is taken in tiles. */
+type Tile = { cut?: { top: number; height: number }; done(): void };
 type Rendered = { rect: Rect; settle: number; error?: Infer<typeof RenderError>; tree?: string };
 type Rect = { x: number; y: number; width: number; height: number };
 type Render = (id: string, variant?: string, props?: Props, width?: number) => Promise<Rendered>;
 
 const IMAGES_MS = 4000;
 const PAD = 8;
+/** The tallest a `"content"` canvas grows, in points. */
+const TALLEST = 20000;
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 
@@ -52,8 +62,11 @@ function viewerOrigin(win: Window): string | undefined {
 export function CaseHost({ url, background: bg, win }: { url?: string; background?: string; win?: Window }) {
   const [viewer] = useState(() => viewerOrigin(win ?? window));
   // In the viewer, its own background shows through.
-  const background = bg ?? (viewer ? "transparent" : "#fff");
+  // The appearance a shot asked for: the OS's own when unset.
+  const [mode, setMode] = useState<"light" | "dark">();
+  const background = bg ?? (viewer ? "transparent" : mode === "dark" ? "#000" : "#fff");
   const [shown, setShown] = useState<Shown>();
+  const [tile, setTile] = useState<Tile>();
   // On the device, the docs list until the server asks for a shot.
   const [shooting, setShooting] = useState(false);
   const colors = useColors();
@@ -63,9 +76,14 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
   const framed = useRef<ComponentRef<typeof View>>(null);
   const failure = useRef<Failure>(undefined);
   const resized = useRef<() => void>(undefined);
+  const screen = useRef(false);
   const address = url ?? registry().url;
 
   useLayoutEffect(() => shown?.done(), [shown]);
+  useLayoutEffect(() => tile?.done(), [tile]);
+  useEffect(() => {
+    if (!shooting) Appearance.setColorScheme?.("unspecified");
+  }, [shooting]);
 
   useEffect(() => {
     if (!address && !viewer) return;
@@ -112,13 +130,22 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
 
     const once = async (id: string, variant?: string, props?: Props, width?: number): Promise<Rendered> => {
       failure.current = undefined;
+      let grow = false;
+      let high: number | undefined;
+      let steps: Step[] = [];
       try {
         const doc = load(id);
         const el = element(doc, variant, props);
         const wide = width ?? doc.canvas?.width;
+        const tall = doc.canvas?.height;
+        grow = tall === "content";
+        steps = stepsOf(doc, variant);
+        high = typeof tall === "number" ? tall : tall ? Dimensions.get("window").height : undefined;
         await new Promise<void>((done) => {
           const start = doc.canvas?.align === "start";
-          setShown({ key: ++mounts, el, done, start, ...(wide ? { width: wide } : {}) });
+          const size = { ...(wide ? { width: wide } : {}), ...(high ? { height: high } : {}) };
+          const whole = screen.current && tall === "screen";
+          setShown({ key: ++mounts, el, done, start, whole, ...size });
         });
       } catch (e) {
         failure.current = { e: e as Error };
@@ -133,6 +160,26 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
       let rect = await measure();
       // A native view can take its size after React is done (a SwiftUI host, say): give it a second.
       for (let i = 0; i < 60 && !(rect.width && rect.height); i++) rect = await frame().then(measure);
+      if (steps.length && !failure.current) {
+        const host = () => box.current as unknown as Host;
+        await play(
+          steps,
+          player(host, () => settle(box.current, frame)),
+        ).catch((e: Error) => {
+          failure.current = { e };
+        });
+        rect = await measure();
+      }
+      // A screen as long as its scroll view: grown until it all shows; a list may draw more as it grows.
+      for (let i = 0, more = 0, was = Infinity; grow && high && i < 5 && !failure.current; i++, was = more) {
+        more = overflow(box.current as unknown as Host);
+        const next = Math.min(TALLEST, Math.ceil(high + more));
+        if (next <= high || more >= was) break;
+        high = next;
+        await new Promise<void>((done) => setShown((s) => s && { ...s, height: next, done }));
+        await settle(box.current, frame);
+        rect = await measure();
+      }
       const f = failure.current as Failure | undefined;
       const error = f && (await explain(f.e, f.componentStack));
       if (error) return { rect, settle: Date.now() - start, error };
@@ -159,16 +206,30 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     return connect(
       () => url ?? registry().url ?? address,
       {
-        render: async ({ ref, props, width }) => {
+        render: async ({ ref, props, width, appearance, screen: all }) => {
           current = ref.id;
+          screen.current = Boolean(all);
           setShooting(true);
+          setMode(appearance);
+          Appearance.setColorScheme?.(appearance ?? "unspecified");
           const r = await render(ref.id, ref.variant, props, width);
           return { ...r, scale: PixelRatio.get(), rev: "" };
         },
         ...(capture && {
-          snapshot: async () => {
-            if (!framed.current) throw new RpcError(Code.capture, "nothing is shown");
-            return bytes(await capture(framed.current, { format: "png", result: "base64" }));
+          snapshot: async ({ rect }) => {
+            const view = framed.current;
+            if (!view) throw new RpcError(Code.capture, "nothing is shown");
+            const at = await new Promise<number>((r) => view.measureInWindow((_x, y) => r(y)));
+            const all = await measure();
+            const top = Math.round(rect.y - at);
+            const cut =
+              top > 0 || rect.height < all.height + 2 * PAD - 1 ? { top, height: rect.height } : undefined;
+            if (cut) await new Promise<void>((done) => setTile({ cut, done })).then(frame);
+            try {
+              return bytes(await capture(view, { format: "png", result: "base64" }));
+            } finally {
+              if (cut) await new Promise<void>((done) => setTile({ done }));
+            }
           },
         }),
       },
@@ -186,6 +247,20 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
     ? { padding: shown?.width ? 0 : 16, alignItems: "center" as const }
     : { paddingHorizontal: 16 };
   if (!viewer && !shooting) return <Browse background={bg} />;
+  const doc = (
+    <Boundary key={shown?.key} onError={onError}>
+      {shown?.el}
+    </Boundary>
+  );
+  // The screen's picture shows what the app draws over it too: a sheet, an alert, a menu.
+  if (shown?.whole)
+    return (
+      <View ref={framed} collapsable={false} style={{ flex: 1, backgroundColor: background }}>
+        <View ref={box} collapsable={false} style={{ flex: 1 }}>
+          {doc}
+        </View>
+      </View>
+    );
   return (
     <View style={{ flex: 1, backgroundColor: background, ...page }}>
       {!viewer && <Still />}
@@ -202,17 +277,21 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
           margin: -PAD,
           padding: PAD,
           backgroundColor: background,
+          // A tile: this part of the picture alone, the rest cut off.
+          ...(tile?.cut && { height: tile.cut.height, paddingTop: 0, overflow: "hidden" as const }),
         }}
       >
         <View
           ref={box}
           collapsable={false}
           onLayout={() => resized.current?.()}
-          style={shown?.width ? { width: shown.width } : { maxWidth: "100%" }}
+          style={{
+            ...(shown?.width ? { width: shown.width } : { maxWidth: "100%" }),
+            ...(shown?.height && { height: shown.height }),
+            ...(tile?.cut && { marginTop: PAD - tile.cut.top }),
+          }}
         >
-          <Boundary key={shown?.key} onError={onError}>
-            {shown?.el}
-          </Boundary>
+          {doc}
         </View>
       </View>
     </View>

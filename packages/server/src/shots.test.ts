@@ -180,15 +180,39 @@ test("shots from another environment skip until it becomes the baselines'", () =
   const root = project();
   const mac = { os: "darwin" };
   const linux = { os: "linux" };
-  expect(new Shots(root, `${root}/.case`).env("web", linux, { newEnv: true, session: "s" })).toBeUndefined();
+  const skip = (r: { skip?: string }) => r.skip;
+  expect(
+    skip(new Shots(root, `${root}/.case`).env("web", linux, { newEnv: true, session: "s" })),
+  ).toBeUndefined();
   expect(existsSync(`${root}/.case/baseline/env.json`)).toBe(false);
-  expect(new Shots(root, `${root}/.case`).env("web", mac)).toBeUndefined();
+  expect(skip(new Shots(root, `${root}/.case`).env("web", mac))).toBeUndefined();
   const shots = new Shots(root, `${root}/.case`);
-  expect(shots.env("web", mac)).toBeUndefined();
-  expect(shots.env("web", linux)).toContain("os darwin → linux");
-  expect(shots.env("web", linux, { newEnv: true, session: "s" })).toContain("os darwin → linux");
-  expect(shots.env("ios", linux)).toBeUndefined();
-  expect(shots.env("web", linux, { newEnv: true })).toBeUndefined();
-  expect(new Shots(root, `${root}/.case`).env("web", mac)).toContain("os linux → darwin");
-  expect(shots.env("web", {})).toBeUndefined();
+  expect(skip(shots.env("web", mac))).toBeUndefined();
+  expect(skip(shots.env("web", linux))).toContain("os darwin → linux");
+  expect(skip(shots.env("web", linux))).toContain("--add-env gives it baselines of its own");
+  expect(skip(shots.env("web", linux, { newEnv: true, session: "s" }))).toContain("os darwin → linux");
+  expect(skip(shots.env("ios", linux))).toBeUndefined();
+  expect(skip(shots.env("web", linux, { newEnv: true }))).toBeUndefined();
+  expect(skip(new Shots(root, `${root}/.case`).env("web", mac))).toContain("os linux → darwin");
+  expect(shots.env("web", {})).toEqual({});
+});
+
+test("--add-env gives a device baselines of its own, which its later shots find", () => {
+  const root = project();
+  const a = { device: "iPhone 17", os: "iOS 27.2" };
+  const b = { device: "iPhone 16 Pro", os: "iOS 27.2" };
+  const shots = new Shots(root, `${root}/.case`);
+  expect(shots.env("react-native", a)).toEqual({});
+  expect(shots.env("react-native", b, { addEnv: true, session: "s" }).skip).toContain(
+    "iPhone 17 → iPhone 16 Pro",
+  );
+  expect(shots.env("react-native", b, { addEnv: true })).toEqual({ env: "iphone-16-pro-ios-27.2" });
+  const again = new Shots(root, `${root}/.case`);
+  expect([again.env("react-native", b), again.env("react-native", a)]).toEqual([
+    { env: "iphone-16-pro-ios-27.2" },
+    {},
+  ]);
+  expect(folder({ target: "react-native", env: "iphone-16-pro-ios-27.2" })).toBe(
+    "react-native~iphone-16-pro-ios-27.2",
+  );
 });
