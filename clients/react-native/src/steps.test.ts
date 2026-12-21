@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { swipe, tap } from "./steps";
+import { offset, swipe, tap } from "./steps";
 import type { Fiber, Host } from "./tree";
 
 const el = (nodeName: string, props: Record<string, unknown>, up?: Fiber, ...kids: Host[]): Host => ({
@@ -46,5 +46,50 @@ test("a swipe up scrolls most of a screen down; one with no scroll view says so"
   expect(to).toEqual([
     { x: 0, y: 90, animated: false },
     { x: 0, y: 0, animated: false },
+  ]);
+});
+
+test("a tap passes over a disabled view to the next onPress above, with an event that can be stopped", () => {
+  const pressed: unknown[] = [];
+  const card = { memoizedProps: { onPress: (e: unknown) => pressed.push(e) } };
+  const off = { memoizedProps: { disabled: true, onPress: () => pressed.push("off") }, return: card };
+  const root = el("RN:View", {}, undefined, el("RN:View", { testID: "b" }, off));
+  expect(tap(root, "b")).toBe(true);
+  expect(pressed).toHaveLength(1);
+  const e = pressed[0] as {
+    nativeEvent: object;
+    stopPropagation(): void;
+    persist(): void;
+    preventDefault(): void;
+  };
+  expect(e.nativeEvent).toEqual({});
+  e.stopPropagation();
+  e.persist();
+  e.preventDefault();
+});
+
+test("a swipe stops at the ends of the content", () => {
+  expect([
+    offset(10, -80),
+    offset(10, 80, 500, 100),
+    offset(350, 80, 500, 100),
+    offset(0, 80, 50, 100),
+  ]).toEqual([0, 90, 400, 0]);
+  expect(offset(350, 80)).toBe(430);
+  const to: unknown[] = [];
+  const list: Host = {
+    ...el("RN:ScrollView", {}),
+    clientHeight: 100,
+    scrollHeight: 150,
+    clientWidth: 50,
+    scrollWidth: 50,
+    scrollTop: 10,
+    scrollTo: (t) => to.push(t),
+  };
+  swipe(el("RN:View", {}, undefined, list), "up");
+  swipe(list, "left");
+  expect(to).toEqual([
+    { x: 0, y: 50, animated: false },
+    { x: 0, y: 10, animated: false },
   ]);
 });

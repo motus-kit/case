@@ -28,12 +28,18 @@ export function named(root: Host, name: string): Host | undefined {
 export function tap(root: Host, name: string): boolean {
   for (let f: Fiber | null | undefined = named(root, name)?.__internalInstanceHandle; f; f = f.return) {
     const press = f.memoizedProps?.onPress;
-    if (typeof press === "function") {
-      press({ nativeEvent: {} });
+    if (typeof press === "function" && !f.memoizedProps?.disabled) {
+      press({ nativeEvent: {}, stopPropagation() {}, persist() {}, preventDefault() {} });
       return true;
     }
   }
   return false;
+}
+
+/** The scroll offset `by` from `at`, kept between 0 and the most the content can scroll, when its size is known. */
+export function offset(at: number, by: number, content?: number, shown?: number): number {
+  const most = content && shown ? Math.max(0, content - shown) : Infinity;
+  return Math.min(most, Math.max(0, at + by));
 }
 
 const scrolls = (n: Host) => /ScrollView/.test(n.nodeName ?? "") && typeof n.scrollTo === "function";
@@ -46,8 +52,8 @@ export function swipe(root: Host, direction: "up" | "down" | "left" | "right", o
   if (!view) return false;
   const [w, h] = [(view.clientWidth ?? 0) * 0.8, (view.clientHeight ?? 0) * 0.8];
   const by = { up: [0, h], down: [0, -h], left: [w, 0], right: [-w, 0] }[direction];
-  const x = Math.max(0, (view.scrollLeft ?? 0) + (by[0] ?? 0));
-  const y = Math.max(0, (view.scrollTop ?? 0) + (by[1] ?? 0));
+  const x = offset(view.scrollLeft ?? 0, by[0] ?? 0, view.scrollWidth, view.clientWidth);
+  const y = offset(view.scrollTop ?? 0, by[1] ?? 0, view.scrollHeight, view.clientHeight);
   view.scrollTo?.({ x, y, animated: false });
   return true;
 }

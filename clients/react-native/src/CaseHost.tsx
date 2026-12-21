@@ -81,12 +81,14 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
 
   useLayoutEffect(() => shown?.done(), [shown]);
   useLayoutEffect(() => tile?.done(), [tile]);
+  useEffect(() => {
+    if (!shooting) Appearance.setColorScheme?.("unspecified");
+  }, [shooting]);
 
   useEffect(() => {
     if (!address && !viewer) return;
     let mounts = 0;
     let current = "";
-    let asked: "light" | "dark" | undefined;
 
     const measure = () =>
       new Promise<Rect>((r) => {
@@ -169,9 +171,10 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
         rect = await measure();
       }
       // A screen as long as its scroll view: grown until it all shows; a list may draw more as it grows.
-      for (let i = 0; grow && high && i < 5 && !failure.current; i++) {
-        const next = Math.min(TALLEST, Math.ceil(high + overflow(box.current as unknown as Host)));
-        if (next <= high) break;
+      for (let i = 0, more = 0, was = Infinity; grow && high && i < 5 && !failure.current; i++, was = more) {
+        more = overflow(box.current as unknown as Host);
+        const next = Math.min(TALLEST, Math.ceil(high + more));
+        if (next <= high || more >= was) break;
         high = next;
         await new Promise<void>((done) => setShown((s) => s && { ...s, height: next, done }));
         await settle(box.current, frame);
@@ -207,11 +210,8 @@ export function CaseHost({ url, background: bg, win }: { url?: string; backgroun
           current = ref.id;
           screen.current = Boolean(all);
           setShooting(true);
-          if (appearance !== asked) {
-            asked = appearance;
-            setMode(appearance);
-            Appearance.setColorScheme?.(appearance ?? "unspecified");
-          }
+          setMode(appearance);
+          Appearance.setColorScheme?.(appearance ?? "unspecified");
           const r = await render(ref.id, ref.variant, props, width);
           return { ...r, scale: PixelRatio.get(), rev: "" };
         },

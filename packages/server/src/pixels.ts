@@ -33,7 +33,7 @@ export const TILE = 4096;
 /** The app's own picture, in tiles of TILE pixels high stitched top to bottom when it is taller. */
 async function tiles(client: Client, rect: Rendered["rect"], scale: number, maxEdge: number) {
   const step = Math.floor(TILE / (scale || 1));
-  if (rect.height <= step * 2) return client.call("snapshot", { rect, maxEdge }, RENDER_MS);
+  if (rect.height <= step) return client.call("snapshot", { rect, maxEdge }, RENDER_MS);
   const parts: Uint8Array[] = [];
   for (let y = 0; y < rect.height; y += step) {
     const tile = { ...rect, y: rect.y + y, height: Math.min(step, rect.height - y) };

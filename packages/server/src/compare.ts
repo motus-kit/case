@@ -152,8 +152,8 @@ export function diff(baseline: Uint8Array, shot: Uint8Array): Diff {
 
 /** The two at one scale: a shot taken with another --max-edge is the same picture, not a change. */
 function alike(a: Rgba, b: Rgba): [Rgba, Rgba] {
-  if (a.width === b.width && a.height === b.height) return [a, b];
-  const [big, small] = a.width > b.width ? [a, b] : [b, a];
+  if (a.width === b.width) return [a, b];
+  const [big, small] = a.width * a.height > b.width * b.height ? [a, b] : [b, a];
   if (Math.abs((big.height * small.width) / big.width - small.height) > 1) return [a, b];
   const less = shrunk(big, small.width, small.height);
   return big === a ? [less, b] : [a, less];
