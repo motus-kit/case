@@ -23,7 +23,7 @@ Every package shares one version. Each release covers the pull requests merged s
 - `home` opens the site on a Markdown page or a component, and `tiles: "rows"` lays Components out one a row (#42)
 - `web: { css: [...] }` loads global stylesheets into every web preview and shot, without a provider (#42)
 - Code samples on Markdown pages are coloured: comments and strings everywhere, keywords in JS and TS (#42, #43)
-- case's own site, built with `casekit build`: https://motus-kit.github.io/case/ (#42)
+- case's own site, built with `casekit build`: https://motus-case.com/ (#42)
 - On npm: `@motus-kit/case`, published from this repo by trusted publishing (#37, #38)
 
 ### Changed
